@@ -28,7 +28,7 @@ runs:
         cache: false
     - name: Build ai-inventory
       shell: bash
-      run: cd "$GITHUB_ACTION_PATH" && go build -trimpath -o "$RUNNER_TEMP/ai-inventory" .
+      run: cd "$GITHUB_ACTION_PATH" && go build -trimpath -o "$RUNNER_TEMP/ai-inventory-cli" .
     - name: Inventory AI providers
       id: inv
       shell: bash
@@ -92,7 +92,7 @@ runs:
         if [ -n "$prev" ]; then args+=(--diff "$prev"); fi
         if [ "$IN_FAIL" = "true" ] && [ -n "$prev" ]; then args+=(--fail-on-added); fi
         set +e
-        "$RUNNER_TEMP/ai-inventory" "${args[@]}" -- "$IN_PATH" | tee -a "$GITHUB_STEP_SUMMARY"
+        "$RUNNER_TEMP/ai-inventory-cli" "${args[@]}" -- "$IN_PATH" | tee -a "$GITHUB_STEP_SUMMARY"
         rc=${PIPESTATUS[0]}
         set -e
         # Upload only reports ai-inventory wrote (0 = ok, 3 = subprocessor added).

@@ -37,13 +37,13 @@ func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, g
 			t.Fatal(err)
 		}
 	}
-	write(t, tmp, "ai-inventory", "#!/bin/sh\nexit 0\n")
+	write(t, tmp, "ai-inventory-cli", "#!/bin/sh\nexit 0\n")
 	var cases []string
 	for _, p := range gh404 {
 		cases = append(cases, "  *\""+p+"\"*) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;")
 	}
 	write(t, bin, "gh", "#!/bin/bash\ncase \"$*\" in\n"+strings.Join(cases, "\n")+"\nesac\necho '{}'\n")
-	for _, f := range []string{filepath.Join(tmp, "ai-inventory"), filepath.Join(bin, "gh")} {
+	for _, f := range []string{filepath.Join(tmp, "ai-inventory-cli"), filepath.Join(bin, "gh")} {
 		os.Chmod(f, 0o755)
 	}
 	ghOut = filepath.Join(dir, "gh_output")
