@@ -4,6 +4,20 @@ All notable changes to ai-inventory. Versions follow [semantic versioning](https
 
 ## Unreleased
 
+## v0.1.4 (2026-12-18)
+
+Fixes from a 20-repo bench run.
+
+- A host outside the vendor table is an "Unlisted AI endpoint" only when its call site carries an AI payload (model, messages, prompt), an AI-shaped path (completions, embeddings, inference, speech), an LLM client or tracer name, or the host is named for AI. Other requests from AI code (weather, Airtable, Google Drive, OAuth logins, MCP catalogs) move to "Other hosts called from AI-related code".
+- The project's own hosts are never reported: derived from the repo folder name, the npm scope, the root package name and package `homepage` / `url` fields.
+- `upsert`, `query`, `similarity_search` and `as_retriever` count for a vector store only when its client is imported or built in the same file. A Qdrant or Chroma upsert is no longer Pinecone's.
+- Dev-only: any dot-folder (`.github`, `.agents`, `.claude`...), `*-docs/` and `*fixture*/` folders, and test runner / CI files (`pytest.ini`, `tox.ini`, `noxfile.py`, `.gitlab-ci.yml`, ...).
+- Svelte, Vue and Astro `<script>` blocks (and Astro frontmatter) and Jupyter notebook code cells are read. Line numbers point into the original file.
+- `google/gemma*`, `google/embeddinggemma*` and other open-weights ids under a vendor prefix (T5, BERT, SigLIP, `openai/whisper-*`, `openai/gpt-oss-*`) are no longer read as the vendor's API.
+- New vendor: Milvus / Zilliz Cloud (`pymilvus`, `@zilliz/milvus2-sdk-node`, `MILVUS_URI`, `ZILLIZ_*`, Zilliz Cloud hosts).
+- Reports: from 8 LLM vendors called in code, the header says the list is what the code can call (a provider picker), not what one deployment uses.
+- README "Limits": the rules above, plugin architectures and speed on large monorepos.
+
 ## v0.1.3 (2026-12-18)
 
 - Fewer false positives. Gateway routing (Vercel AI Gateway, OpenRouter) claims calls repo-wide only when the gateway, set up in product code, is the product's only LLM client. A vendor used only in examples, scripts or evals no longer receives calls made elsewhere.

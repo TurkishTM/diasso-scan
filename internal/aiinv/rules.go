@@ -180,6 +180,12 @@ var providers = []provider{
 		Note:  "Can be self-hosted: a subprocessor only if you use Qdrant Cloud."},
 	{ID: "chroma-cloud", Name: "Chroma Cloud", Kind: "vector-db",
 		Env: []string{"CHROMA_API_KEY"}, Hosts: []string{`api\.trychroma\.com`}},
+	{ID: "milvus", Name: "Milvus / Zilliz Cloud", Kind: "vector-db",
+		Py: []string{"pymilvus", "langchain_milvus", "llama_index.vector_stores.milvus"}, NPM: []string{"@zilliz/milvus2-sdk-node"},
+		Go: []string{"github.com/milvus-io/milvus-sdk-go", "github.com/milvus-io/milvus/client"}, Env: []string{"MILVUS_URI", "MILVUS_TOKEN", "ZILLIZ_URI", "ZILLIZ_TOKEN", "ZILLIZ_CLOUD_URI", "ZILLIZ_CLOUD_API_KEY"},
+		Hosts: []string{`[a-z0-9.-]+\.zillizcloud\.com`, `[a-z0-9.-]+\.cloud\.zilliz\.com`, `[a-z0-9.-]+\.zilliz\.com\.cn`},
+		Calls: []string{`\bMilvusClient\(`, `\b(?:Milvus|Zilliz)(?:VectorStore)?\(`},
+		Note:  "Can be self-hosted: a subprocessor only if you use Zilliz Cloud."},
 
 	{ID: "langsmith", Name: "LangSmith", Kind: "observability",
 		Py: []string{"langsmith"}, NPM: []string{"langsmith"},
@@ -321,6 +327,8 @@ type genericCall struct {
 	aiSDK    bool // Vercel AI SDK function: counts only in a file that imports it from "ai"
 }
 
+var vectorDBs = []string{"pinecone", "qdrant", "weaviate", "chroma-cloud", "milvus"}
+
 var openaiCompat = []string{"openai", "azure-openai", "openrouter", "groq", "together", "fireworks", "deepseek", "xai", "perplexity", "huggingface", "mistral", "google-gemini",
 	"moonshot", "dashscope", "minimax", "nebius", "siliconflow", "zhipu", "baichuan", "cerebras", "sambanova", "deepinfra", "novita", "hyperbolic",
 	"aimlapi", "atlascloud", "avian", "forge", "nvidia", "github-models", "local", "ollama", "vllm"}
@@ -371,8 +379,11 @@ var genericCalls = []genericCall{
 	{re: regexp.MustCompile(`\bembed(?:Many)?\(\s*\{`), purpose: "embeddings", aiSDK: true},
 	lite(`(?:\blitellm\.|^|[^.\w])a?embedding\(`, "embeddings"),
 	lite(`(?:\blitellm\.|^|[^.\w])a?(?:completion|text_completion|responses)\(|\b(?:dspy\.)?LM\(|\bLLM\(`, "chat / text generation"),
-	gc(`\.upsert\(|\.Upsert\(`, "vector storage", []string{"pinecone", "qdrant", "weaviate", "chroma-cloud"}, ""),
-	gc(`\b(?:similarity_search\w*|max_marginal_relevance_search|as_retriever)\(|\.query\(\s*\{?\s*(?:vector|queryVector|query_vector|topK|top_k)\b|\.search\(\s*(?:collection_name|query_vector|["'][\w-]+["']\s*,\s*\{\s*vector)`, "retrieval", []string{"pinecone", "qdrant", "weaviate", "chroma-cloud"}, ""),
+	// Generic store methods (upsert, query, similarity_search) exist on every
+	// vector store: the vendor's client must be imported or built in the same
+	// file (bench bug 2: a Qdrant or Chroma upsert is not Pinecone's).
+	{re: regexp.MustCompile(`\.upsert\(|\.Upsert\(`), purpose: "vector storage", cands: vectorDBs, fileOnly: true},
+	{re: regexp.MustCompile(`\b(?:similarity_search\w*|max_marginal_relevance_search|as_retriever)\(|\.query\(\s*\{?\s*(?:vector|queryVector|query_vector|topK|top_k)\b|\.search\(\s*(?:collection_name|query_vector|["'][\w-]+["']\s*,\s*\{\s*vector)`), purpose: "retrieval", cands: vectorDBs, fileOnly: true},
 	gc(`\.create_feedback\(|\.createFeedback\(`, "feedback", []string{"langsmith"}, "feedback-to-vendor"),
 	gc(`\blangfuse\.score\(|\.score\(\s*(?:trace_id|traceId|name)`, "feedback", []string{"langfuse"}, "feedback-to-vendor"),
 }
