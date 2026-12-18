@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security report
-    url: https://github.com/jtizdev/ai-inventory/security/advisories/new
+    url: https://github.com/diasso-dev/ai-inventory/security/advisories/new
     about: Report a vulnerability privately (see SECURITY.md).
   - name: Have the whole AI questionnaire answered
     url: https://diasso.dev

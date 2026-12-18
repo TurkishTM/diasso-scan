@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jtizdev/ai-inventory/internal/aiinv"
+	"github.com/diasso-dev/ai-inventory/internal/aiinv"
 )
 
 // errNewSubprocessor is returned by --fail-on-added when the diff adds a provider.

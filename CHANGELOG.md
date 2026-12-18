@@ -2,6 +2,11 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.2.0 (2026-12-19)
+
+- Moved to github.com/diasso-dev/ai-inventory; update `go install` paths and `uses:` lines. Old jtizdev paths keep working for v0.1.x only.
+- No detection or report changes from v0.1.6.
+
 ## v0.1.6 (2026-12-18)
 
 Fixes from a bench run that checked a questionnaire draft for khoj by hand, and from a 20-repo run.

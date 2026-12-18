@@ -1,9 +1,9 @@
 # ai-inventory
 
-[![CI](https://github.com/jtizdev/ai-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/jtizdev/ai-inventory/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/jtizdev/ai-inventory)](https://github.com/jtizdev/ai-inventory/releases)
+[![CI](https://github.com/diasso-dev/ai-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/diasso-dev/ai-inventory/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/diasso-dev/ai-inventory)](https://github.com/diasso-dev/ai-inventory/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Go Reference](https://pkg.go.dev/badge/github.com/jtizdev/ai-inventory.svg)](https://pkg.go.dev/github.com/jtizdev/ai-inventory)
+[![Go Reference](https://pkg.go.dev/badge/github.com/diasso-dev/ai-inventory.svg)](https://pkg.go.dev/github.com/diasso-dev/ai-inventory)
 
 **Find every AI vendor your code sends data to, with `file:line` evidence, and draft the AI section of a security questionnaire from it.**
 
@@ -15,18 +15,20 @@ It reads files and writes three reports. It does not run your code, call any ven
 
 ## Install
 
+> **Moved.** This repo moved from `github.com/jtizdev/ai-inventory` to `github.com/diasso-dev/ai-inventory` in v0.2.0. Update `go install` paths and `uses:` lines. The old paths keep working for v0.1.x only.
+
 With Go 1.24 or later:
 
 ```
-go install github.com/jtizdev/ai-inventory@latest
+go install github.com/diasso-dev/ai-inventory@latest
 ```
 
-Or take a binary (Linux, macOS, Windows; amd64 and arm64) from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`. Set `p` to `darwin_arm64` (Apple silicon), `darwin_amd64` (Intel Mac), `linux_amd64` or `linux_arm64`:
+Or take a binary (Linux, macOS, Windows; amd64 and arm64) from the [releases page](https://github.com/diasso-dev/ai-inventory/releases) and check it against `checksums.txt`. Set `p` to `darwin_arm64` (Apple silicon), `darwin_amd64` (Intel Mac), `linux_amd64` or `linux_arm64`:
 
 ```
-v=0.1.6 p=darwin_arm64
-curl -sSLO https://github.com/jtizdev/ai-inventory/releases/download/v$v/ai-inventory_${v}_$p.tar.gz
-curl -sSLO https://github.com/jtizdev/ai-inventory/releases/download/v$v/checksums.txt
+v=0.2.0 p=darwin_arm64
+curl -sSLO https://github.com/diasso-dev/ai-inventory/releases/download/v$v/ai-inventory_${v}_$p.tar.gz
+curl -sSLO https://github.com/diasso-dev/ai-inventory/releases/download/v$v/checksums.txt
 shasum -a 256 -c checksums.txt --ignore-missing   # Linux: sha256sum -c --ignore-missing checksums.txt
 tar xzf ai-inventory_${v}_$p.tar.gz ai-inventory
 ./ai-inventory --version
@@ -40,7 +42,7 @@ On macOS the release binary is not notarized, so Gatekeeper blocks a copy downlo
 git clone --depth 1 https://github.com/vercel/chatbot && ai-inventory chatbot --out ai-inventory
 ```
 
-PATH is a local checkout, not a URL. If you write the reports inside the repo you scan, add `ai-inventory/` to `.gitignore`. Then open `ai-inventory/ai-questionnaire-draft.md`. Every answer carries a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer". When code can't answer a row, the draft says so instead of answering.
+PATH is a local checkout, not a URL. With the downloaded binary, run `./ai-inventory` or move it onto your `PATH` first; `go install` puts it in `$(go env GOPATH)/bin`. If you write the reports inside the repo you scan, add `ai-inventory/` to `.gitignore`. Then open `ai-inventory/ai-questionnaire-draft.md`. Every answer carries a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer". When code can't answer a row, the draft says so instead of answering.
 
 ## Run it
 
@@ -75,7 +77,7 @@ Mistral AI                         26 refs  mistral-large-latest, mistral-medium
 OpenAI                             62 refs  gpt-3.5-turbo, gpt-4, gpt-4o, text-embedding-3-small, ...
 OpenRouter                         10 refs  -
 Perplexity                          9 refs  -
-8 AI subprocessors, 1 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 269 files scanned -> out
+8 AI subprocessors, 1 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 269 files scanned (45 skipped by type) -> out
 ```
 
 A row of the evidence list in `AI-SUBPROCESSORS.md`:
@@ -109,7 +111,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jtizdev/ai-inventory@v0.1.6
+      - uses: diasso-dev/ai-inventory@v0.2.0
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -140,7 +142,7 @@ Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bed
 
 **You confirm the final list. This report points to evidence.** Code shows what your app requests (endpoints, models, `store=false`, zero-retention flags, regions). It can't show what a vendor keeps, your contract terms or your account settings.
 
-- **Languages:** Python, JavaScript/TypeScript and Go source, the `<script>` blocks of Svelte, Vue and Astro components, Astro frontmatter, and the code cells of Jupyter notebooks (since v0.1.4). For Ruby, literal `gem` declarations in `Gemfile` and direct dependencies in `Gemfile.lock` can show a vendor as Mentioned. For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ the tool reads config and dependency files only, and the report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
+- **Languages:** Python, JavaScript/TypeScript and Go source, the `<script>` blocks of Svelte, Vue and Astro components, Astro frontmatter, and the code cells of Jupyter notebooks (since v0.1.4). For Ruby, literal `gem` declarations in `Gemfile` and direct dependencies in `Gemfile.lock` can show a vendor as Mentioned. For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ the tool reads config files only (`.properties`, YAML, TOML, JSON); Maven `pom.xml`, Gradle and `.csproj` files are not read. The report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
 - **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A call shape several vendors share (`messages.create`, `rerank`, `chat.completions.create`) counts for a vendor only when its receiver was built from that vendor's client in the same file, or the file imports that vendor; a client passed in from another file leaves the call unattributed (since v0.1.5). A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
 - **Skipped:** tests, fixtures, comments, docstrings, Markdown, notebook markdown cells and outputs, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB and lines over 2,000 characters. From `.env.*` templates it reads variable names only.
 - **Not inventoried:** search and scrape APIs other than Serper, SerpAPI, Google Programmable Search and Firecrawl (Tavily, Exa, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.

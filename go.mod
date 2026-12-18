@@ -1,3 +1,3 @@
-module github.com/jtizdev/ai-inventory
+module github.com/diasso-dev/ai-inventory
 
 go 1.24
