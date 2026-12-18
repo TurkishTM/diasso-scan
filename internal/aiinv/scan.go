@@ -395,7 +395,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// "x = 1; /* new Anthropic() */", a docstring's usage example.
 	lines := make([]string, len(raw))
 	switch kind {
-	case "js", "go":
+	case "js":
+		lines = blankSampleCode(stripBlockComments(raw))
+	case "go":
 		lines = stripBlockComments(raw)
 	case "py":
 		lines = blankDocstrings(raw)
@@ -414,7 +416,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// A host can be "sent" (a request or client config) only in code and
 	// config, never in JSON data (translations, fixtures) or a locale dir.
 	canSend := code || kind == "config" && !strings.HasSuffix(strings.ToLower(rel), ".json")
-	if localePath(rel) {
+	if localePath(rel) || kind == "config" && apiContract(raw) {
 		canSend = false
 	}
 	section, inDeps := "", false // pyproject.toml: only dependency tables/arrays count
@@ -1118,6 +1120,76 @@ func stripBlockComments(raw []string) []string {
 	return out
 }
 
+// sampleCodeRe: a line of source code that only a code sample or generated
+// file holds inside a JS template literal: an import / require line or an
+// install / curl command.
+var sampleCodeRe = regexp.MustCompile(`(?m)^\s*(?:import\s+[^\n]*\bfrom\s+["']|import\s+["']|import\s+[\w.]+(?:\s+as\s+\w+)?;?\s*$|from\s+[\w.]+\s+import\s|(?:const|let|var)\s+\w+\s*=\s*require\(|pip3?\s+install\s|npm\s+(?:i|install)\s|curl\s)`)
+
+// blankSampleCode blanks multi-line JS template literals that hold sample
+// code (a snippet shown in docs or a dashboard, a scaffold written to disk):
+// the program never runs it, so its imports and calls are not evidence.
+// Prompt templates (no import line) are kept. ponytail: a small lexer that
+// tracks quotes and line comments, not ${...} nesting; a backtick inside an
+// interpolation ends the literal early, which only keeps lines (no blanking).
+func blankSampleCode(lines []string) []string {
+	out := append([]string(nil), lines...)
+	in, si, sj := false, 0, 0 // inside a template literal opened at line si, column sj
+	for i, s := range lines {
+		var q byte
+		for j := 0; j < len(s); j++ {
+			c := s[j]
+			switch {
+			case c == '\\':
+				j++
+			case in:
+				if c != '`' {
+					continue
+				}
+				in = false
+				if i == si {
+					continue
+				}
+				body := lines[si][sj+1:] + "\n" + strings.Join(lines[si+1:i], "\n") + "\n" + s[:j]
+				if !sampleCodeRe.MatchString(body) {
+					continue
+				}
+				out[si] = lines[si][:sj+1]
+				for k := si + 1; k < i; k++ {
+					out[k] = ""
+				}
+				out[i] = strings.Repeat(" ", j) + s[j:]
+			case q != 0:
+				if c == q {
+					q = 0
+				}
+			case c == '"' || c == '\'':
+				q = c
+			case c == '/' && j+1 < len(s) && s[j+1] == '/':
+				j = len(s)
+			case c == '`':
+				in, si, sj = true, i, j
+			}
+		}
+	}
+	return out
+}
+
+// apiContractRe: the version key an OpenAPI / Swagger / AsyncAPI document
+// starts with. Such a contract describes an API; its servers block is a host
+// mention, not a client calling it.
+var apiContractRe = regexp.MustCompile(`^\s*["']?(?:openapi|swagger|asyncapi)["']?\s*[:=]\s*["']?\d`)
+
+// apiContract: the version key sits among the file's first 30 lines (after a
+// license header or comments at most).
+func apiContract(raw []string) bool {
+	for _, l := range raw[:min(len(raw), 30)] {
+		if apiContractRe.MatchString(l) {
+			return true
+		}
+	}
+	return false
+}
+
 // pyDocRe: a line that starts a string statement (module, class or function
 // docstring, or a bare string expression).
 var pyDocRe = regexp.MustCompile(`^\s*[rRuUbB]{0,2}("""|''')`)
@@ -1774,15 +1846,30 @@ func resolve(all []Finding) []Finding {
 	}
 
 	// A "vendor/model" id under a gateway belongs to the gateway (same file
-	// first, then repo): the model's maker never receives the data.
+	// first, then repo): the model's maker never receives the data. Repo-wide
+	// only when the gateway, set up in product code, is the product's only LLM
+	// client: next to other vendors (a model factory) or only in examples, a
+	// model id or AI SDK call elsewhere does not say which one it goes to.
 	gwFile, gwRepo := map[string]string{}, ""
+	otherLLM := false
+	for _, f := range all {
+		if f.Dev || f.Provider == "" {
+			continue
+		}
+		// Table vendors only: an unlisted host ("endpoint:...") is any outbound
+		// request (blob storage, the app's own API), not a second LLM client.
+		if p := byID[f.Provider]; p != nil && (p.Kind == "llm" || p.Kind == "self-hosted") && !contains(gateways, f.Provider) &&
+			(f.Kind == "import" || f.Kind == "vendor-call" || f.Kind == "endpoint") {
+			otherLLM = true
+		}
+	}
 	for _, f := range all {
 		for _, g := range gateways {
 			if f.Provider == g && f.Kind != "model" && f.Kind != "host" {
 				if gwFile[f.File] == "" {
 					gwFile[f.File] = g
 				}
-				if gwRepo == "" {
+				if gwRepo == "" && !f.Dev && !otherLLM {
 					gwRepo = g
 				}
 			}
@@ -1807,6 +1894,7 @@ func resolve(all []Finding) []Finding {
 	// env name or a declared dependency never attributes code elsewhere.
 	fileSet := map[string][]string{}
 	repoSet, repoAny := map[string]bool{}, map[string]bool{} // repoAny: for model ids only
+	repoProd := map[string]bool{}                            // repoSet without dev code: places product calls
 	fileCode := map[string][]string{}                        // per file: imports, constructors, endpoints only
 	for _, f := range all {
 		// A host string is not a client: it never places a call or a model.
@@ -1819,6 +1907,7 @@ func resolve(all []Finding) []Finding {
 		repoAny[f.Provider] = true
 		if f.Kind == "import" || f.Kind == "vendor-call" || f.Kind == "endpoint" {
 			repoSet[f.Provider] = true
+			repoProd[f.Provider] = repoProd[f.Provider] || !f.Dev
 			if !contains(fileCode[f.File], f.Provider) {
 				fileCode[f.File] = append(fileCode[f.File], f.Provider)
 			}
@@ -1906,9 +1995,16 @@ func resolve(all []Finding) []Finding {
 				}
 			}
 		case "call":
+			// A vendor set up only in examples / scripts / evals never places a
+			// product call made elsewhere (a "google/..." id is not OpenRouter's
+			// because an example uses OpenRouter).
+			rs := repoSet
+			if !f.Dev {
+				rs = repoProd
+			}
 			var fromModel string
 			if f.family != "" {
-				fromModel = resolveModel(f.File, f.family, repoSet)
+				fromModel = resolveModel(f.File, f.family, rs)
 			}
 			switch t := redirected(f); {
 			case t != "":
@@ -1931,18 +2027,18 @@ func resolve(all []Finding) []Finding {
 					f.Provider = gwRepo
 				}
 			default:
-				f.Provider = pick(f.File, f.cands, "")
+				f.Provider = pickIn(rs, f.File, f.cands, "")
 				if f.Provider == "" {
 					f.Provider = redirectedRepo(repoRedir, f.cands)
 				}
 			}
-			if f.Provider != fromModel && f.Provider != gwRepo && !contains(fileSet[f.File], f.Provider) && !repoSet[f.Provider] && len(f.cands) != 1 && !f.named {
+			if f.Provider != fromModel && f.Provider != gwRepo && !contains(fileSet[f.File], f.Provider) && !rs[f.Provider] && len(f.cands) != 1 && !f.named {
 				f.Provider = ""
 			}
 			// A single-vendor call shape (invoke_model, replicate.run) still needs
 			// an import, constructor or endpoint of that vendor in the repo, unless
 			// the call itself names it (init_chat_model("anthropic:claude-...")).
-			if len(f.cands) == 1 && !repoSet[f.Provider] && !f.named {
+			if len(f.cands) == 1 && !rs[f.Provider] && !f.named {
 				f.Provider = ""
 			}
 		case "region":
