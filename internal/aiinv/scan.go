@@ -946,8 +946,8 @@ var (
 	// aiPathRe: a chat / generation-shaped request path.
 	aiPathRe = regexp.MustCompile(`(?i)/chat/completions\b|/v1/messages\b|/backend-api/|/(?:generate|stream)(?:$|[/?#])`)
 	// nonAIHostRe: search, scrape and code-host APIs, status pages. Not AI vendors, so never
-	// an "Unlisted AI endpoint" (only Serper and Firecrawl are in the table, see README).
-	nonAIHostRe = regexp.MustCompile(`^status\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|serpapi\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
+	// an "Unlisted AI endpoint" (see the supported web vendors in the README).
+	nonAIHostRe = regexp.MustCompile(`^status\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
 	urlCtorRe   = regexp.MustCompile(`(?:\bnew\s+)?\bURL\(\s*$`)
 )
 
