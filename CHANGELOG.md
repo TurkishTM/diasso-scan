@@ -4,7 +4,7 @@ All notable changes to ai-inventory. Versions follow [semantic versioning](https
 
 ## Unreleased
 
-- Detect SerpAPI search usage in Python and JavaScript projects.
+- New vendor: SerpAPI (`google-search-results` and `serpapi` packages, `SERPAPI_API_KEY` / `SERP_API_KEY`, `serpapi.com`, LangChain `SerpAPIWrapper`).
 
 ## v0.1.4 (2026-12-18)
 
