@@ -31,8 +31,8 @@ var providers = []provider{
 		Env:   []string{"OPENAI_API_KEY", "OPENAI_ORG_ID", "OPENAI_ORGANIZATION", "OPENAI_PROJECT_ID"},
 		Hosts: []string{`(?:(eu|us)\.)?api\.openai\.com`}, Web: []string{`chat\.openai\.com`, `chatgpt\.com`}}, // constructors: carrierCtorRe (they may point elsewhere)
 	{ID: "azure-openai", Name: "Azure OpenAI / Azure AI Foundry", Kind: "llm",
-		Py:    []string{"azure.ai.inference", "azure.ai.openai", "llama_index.llms.azure_openai", "llama_index.embeddings.azure_openai", "llama_index.llms.azure_inference", "llama_index.embeddings.azure_inference", "langchain_azure_ai"},
-		NPM:   []string{"@azure/openai", "@ai-sdk/azure", "@azure-rest/ai-inference"},
+		Py:    []string{"azure.ai.inference", "azure.ai.openai", "azure.ai.projects", "azure.ai.agents", "llama_index.llms.azure_openai", "llama_index.embeddings.azure_openai", "llama_index.llms.azure_inference", "llama_index.embeddings.azure_inference", "langchain_azure_ai"},
+		NPM:   []string{"@azure/openai", "@ai-sdk/azure", "@azure-rest/ai-inference", "@azure/ai-projects", "@azure/ai-agents"},
 		Go:    []string{"github.com/Azure/azure-sdk-for-go/sdk/ai/azopenai", "github.com/openai/openai-go/azure"},
 		Env:   []string{"AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_DEPLOYMENT", "AZURE_OPENAI_DEPLOYMENT_NAME"},
 		Hosts: []string{`[a-z0-9-]+\.openai\.azure\.com`, `[a-z0-9-]+\.services\.ai\.azure\.com`, `[a-z0-9-]+\.cognitiveservices\.azure\.com`},

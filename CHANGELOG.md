@@ -2,10 +2,18 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## v0.1.5 (2026-12-18)
 
-- New vendor: SerpAPI (`google-search-results` and `serpapi` packages, `SERPAPI_API_KEY` / `SERP_API_KEY`, `serpapi.com`, LangChain `SerpAPIWrapper`).
-- Report supported Ruby gems declared in `Gemfile` or the `DEPENDENCIES` section of `Gemfile.lock` as Mentioned. Ruby calls are not analysed.
+Fixes from a Show HN dry run on five public repos, plus two community contributions.
+
+- New vendor: SerpAPI (`google-search-results` and `serpapi` packages, `SERPAPI_API_KEY` / `SERP_API_KEY`, `serpapi.com`, LangChain `SerpAPIWrapper`). Thanks @limeefun (#7).
+- Report supported Ruby gems declared in `Gemfile` or the `DEPENDENCIES` section of `Gemfile.lock` as Mentioned. Ruby calls are not analysed. Thanks @pradeep123935 (#6).
+- A call shape several vendors share (`messages.create`, `rerank`, `chat.completions.create`, `embed_content`...) is credited to a vendor only when its receiver was built from that vendor's client in the same file (`x = Client(...)`, `with Client(...) as x`, `self.x: Client`, two hops such as `index = pc.Index(...)`), or the file imports that vendor. A client of another class (Azure AI Foundry `AIProjectClient`, ZeroEntropy) no longer lends its call to Anthropic or Cohere, and a client passed in from another file leaves the call unattributed.
+- `azure.ai.projects` / `azure.ai.agents` (`@azure/ai-projects`, `@azure/ai-agents`) are Azure AI Foundry.
+- `documentation/` folders are dev-only, like `docs/` and `doc/`.
+- Evidence lists put product rows first and tag rows from examples, docs, scripts, evals and CI with `(dev-only)`.
+- When most references are in sample or dev paths (openai-cookbook), the report header says so, lists the product subprocessors and the vendors mentioned in samples with their counts.
+- README: curl install for macOS and Linux with a checksum check, a complete Action workflow with its `on:` trigger, how to create the first baseline, an openai-cookbook FAQ entry.
 
 ## v0.1.4 (2026-12-18)
 

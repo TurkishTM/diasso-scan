@@ -46,6 +46,9 @@ type Finding struct {
 	routed   bool     // "vendor/model" id: under a gateway the gateway receives the data
 	named    bool     // call: a literal in the call itself names the vendor ("anthropic:claude-...")
 	fileOnly bool     // call shape attributed only within its own file
+	multi    bool     // generic call shared by several vendors: placed within its own file only
+	traced   bool     // call: its receiver was traced to a constructor in the same file
+	recv     string   // traced: the vendor that constructor belongs to ("" = not a known vendor's client)
 	byok     bool     // vendor-call: the API key is passed in at run time, not the server's own (env / SDK default)
 	envRead  bool     // env: code reads the variable (process.env.X, os.environ[...]), the server's own key
 	assign   string   // endpoint not yet sent: the name it is assigned to (sent if that name reaches a request)
@@ -152,7 +155,7 @@ func devPath(rel string) bool {
 		switch {
 		// Any dot-folder (.github, .claude, .agents, .circleci, .devcontainer):
 		// CI, coding-agent and editor state, never the product.
-		case strings.HasPrefix(d, ".") && d != ".", d == "examples", d == "example", d == "scripts", d == "notebooks", d == "docs", d == "doc",
+		case strings.HasPrefix(d, ".") && d != ".", d == "examples", d == "example", d == "scripts", d == "notebooks", d == "docs", d == "doc", d == "documentation",
 			d == "cookbook", d == "cookbooks", d == "bench", strings.HasSuffix(d, "-bench"), strings.HasPrefix(d, "eval"), strings.HasPrefix(d, "benchmark"),
 			strings.HasSuffix(d, "-docs"), strings.HasSuffix(d, "_docs"), strings.Contains(d, "fixture"):
 			return true
@@ -1000,6 +1003,10 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 			c := f("call", "", strings.TrimRight(strings.TrimLeft(line[loc[0]:loc[1]], "."), "( "))
 			c.Purpose, c.cands, c.fileOnly = g.purpose, g.cands, g.fileOnly
+			if !g.lite && !g.aiSDK && g.cands != nil {
+				c.recv, c.traced = traceRecv(lines, line[:loc[0]], sdk, 0)
+				c.multi = len(g.cands) > 1
+			}
 			w := window(lines, i, loc[1]-1)
 			c.Flags = callFlags(w, g.flag)
 			if strings.Contains(strings.ToLower(c.Match), "stream") && !contains(c.Flags, "streaming") {
@@ -1041,6 +1048,80 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	}
 	return settleSent(out, lines), cut
 }
+
+// recvChainRe: the receiver chain right before a generic call shape
+// ("await self._client.agents" -> "self._client.agents").
+var recvChainRe = regexp.MustCompile(`([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*$`)
+
+// traceRecv follows the receiver of a generic call (messages.create, rerank)
+// to what it was assigned from in the same file: "x = Ctor(", "x := pkg.New(",
+// "const x = new Ctor(", "with Ctor(...) as x", or a "x: Ctor = ..."
+// annotation. Any assignment naming a vendor SDK client wins. traced with id
+// "" means only classes that are not a known vendor client (AIProjectClient,
+// ZeroEntropy): the call is not credited to a vendor used elsewhere.
+// ponytail: line regexes, no data flow; a factory function (lowercase, not a
+// vendor SDK name) leaves the receiver untraced.
+func traceRecv(lines []string, pre string, sdk map[string]string, depth int) (id string, traced bool) {
+	m := recvChainRe.FindStringSubmatch(pre)
+	if m == nil {
+		return "", false
+	}
+	segs := strings.Split(m[1], ".")
+	root := segs[0]
+	if (root == "self" || root == "this" || root == "cls") && len(segs) > 1 {
+		root += "." + segs[1]
+	} else if v := sdk[root]; v != "" {
+		return v, true // module-level call on the SDK itself (cohere.rerank, anthropic.messages)
+	}
+	// vendor: a name imported from a vendor SDK (Anthropic, cohere.ClientV2) or
+	// a dotted path into one (google.genai.Client).
+	vendor := func(ctor string) string {
+		head, _, _ := strings.Cut(ctor, ".")
+		if v := sdk[head]; v != "" {
+			return v
+		}
+		if dot := strings.LastIndexByte(ctor, '.'); dot > 0 {
+			if v := longestPrefix(pyIndex, ctor[:dot], '.'); v != "" && kindOf(v) != "framework" {
+				return v
+			}
+		}
+		for _, vc := range vendorCalls { // a vendor constructor from the table: InferenceClient(
+			if ctor != "" && vc.re.MatchString(ctor+"(") {
+				return vc.id
+			}
+		}
+		return ""
+	}
+	q := regexp.QuoteMeta(root)
+	assign := regexp.MustCompile(`(?:^|[^\w.$])` + q + `\s*(?::\s*([A-Za-z_$][\w$.]*)[^=]*?)?:?=\s*(?:await\s+|new\s+)?([A-Za-z_$][\w$.]*)\s*\(|\bwith\s+([A-Za-z_$][\w$.]*)\s*\(.*\bas\s+` + q + `\b`)
+	for _, l := range lines {
+		a := assign.FindStringSubmatch(l)
+		if a == nil {
+			continue
+		}
+		ctor := a[2] + a[3]
+		if v := vendor(a[1]); v != "" {
+			return v, true
+		}
+		if v := vendor(ctor); v != "" {
+			return v, true
+		}
+		// index = pc.Index("docs"): follow the object it came from (two hops).
+		if dot := strings.LastIndexByte(ctor, '.'); dot > 0 && depth < 2 {
+			if v, ok := traceRecv(lines, ctor[:dot], sdk, depth+1); ok && v != "" {
+				return v, true
+			}
+		}
+		if last := ctor[strings.LastIndexByte(ctor, '.')+1:]; last != "" && last[0] >= 'A' && last[0] <= 'Z' && !placeholderCtor[last] {
+			traced = true
+		}
+	}
+	return "", traced
+}
+
+// placeholderCtor: capitalized calls that declare a field or a type, not a
+// client (pydantic PrivateAttr(), typing helpers, test mocks).
+var placeholderCtor = map[string]bool{"PrivateAttr": true, "Field": true, "Optional": true, "Any": true, "TypeVar": true, "Mock": true, "MagicMock": true, "AsyncMock": true}
 
 // settleSent decides the endpoints assigned to a name: sent when the name
 // reaches a request or base-URL argument on another line of the file
@@ -2119,7 +2200,7 @@ func resolve(all []Finding) []Finding {
 			all[i].Provider = gwRepo
 		}
 		if all[i].Provider != "" && all[i].Kind == "call" {
-			all[i].cands = []string{all[i].Provider}
+			all[i].cands, all[i].traced, all[i].multi = []string{all[i].Provider}, false, false
 		}
 	}
 
@@ -2243,10 +2324,15 @@ func resolve(all []Finding) []Finding {
 			switch t := redirected(f); {
 			case t != "":
 				f.Provider = t
-			case f.fileOnly: // the client's own import / constructor / endpoint in this file
+			case f.traced: // the receiver was built from this vendor's client (or another one)
 				f.Provider = ""
-				for _, c := range f.cands {
-					if contains(fileCode[f.File], c) {
+				if contains(f.cands, f.recv) {
+					f.Provider = f.recv
+				}
+			case f.fileOnly || f.multi && len(f.cands) > 1: // the client's own import / constructor / endpoint in this file
+				f.Provider = ""
+				for _, c := range append([]string{fromModel}, f.cands...) {
+					if contains(f.cands, c) && contains(fileCode[f.File], c) {
 						f.Provider = c
 						break
 					}

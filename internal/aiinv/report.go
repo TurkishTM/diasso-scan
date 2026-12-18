@@ -292,10 +292,67 @@ func header(w *strings.Builder, inv *Inventory, what string) {
 	if n := llmSubprocessors(inv); n >= selectableAt {
 		fmt.Fprintf(w, ">\n> **%d LLM vendors are called in code.** An app that lets an admin or user pick the provider lists every provider it supports. This is what the code can send data to, not what one deployment uses: keep the ones your deployment enables.\n", n)
 	}
+	if s := sampleNote(inv); s != "" {
+		fmt.Fprintf(w, ">\n> %s\n", s)
+	}
 	if u := unanalysedText(inv); u != "" {
 		fmt.Fprintf(w, ">\n> **Incomplete:** %s were not analysed (the scanner reads Python, JavaScript / TypeScript and Go). AI vendors called from those files are not in this report.\n", u)
 	}
 	w.WriteString("\n")
+}
+
+// sampleNote: when most vendor references sit in sample / dev paths
+// (openai-cookbook: OpenAI 1,710 refs, all under examples/), say so, so that
+// a short "called in code" list is not read as the repo's whole story.
+func sampleNote(inv *Inventory) string {
+	dev, total := map[string]int{}, 0
+	nDev := 0
+	for _, f := range inv.Findings {
+		if f.Provider == "" {
+			continue
+		}
+		total++
+		if f.Dev {
+			nDev++
+			dev[f.Provider]++
+		}
+	}
+	if nDev*2 <= total {
+		return ""
+	}
+	var called, samples []string
+	var ms []Provider
+	for _, p := range inv.Providers {
+		switch {
+		case p.Subprocessor:
+			called = append(called, p.Name)
+		case dev[p.ID] > 0:
+			ms = append(ms, p)
+		}
+	}
+	sort.SliceStable(ms, func(a, b int) bool { return dev[ms[a].ID] > dev[ms[b].ID] })
+	for i, p := range ms {
+		if i == 3 {
+			samples = append(samples, fmt.Sprintf("%d more", len(ms)-3))
+			break
+		}
+		samples = append(samples, fmt.Sprintf("%s (%s refs)", p.Name, commas(dev[p.ID])))
+	}
+	s := fmt.Sprintf("**Most references (%s of %s) are in examples, docs, scripts or other sample / dev paths**, which count as Mentioned only. Product code calls: %s.",
+		commas(nDev), commas(total), strings.Join(append(called, "none")[:max(len(called), 1)], ", "))
+	if len(samples) > 0 {
+		s += " Mentioned in samples: " + strings.Join(samples, ", ") + "."
+	}
+	return s
+}
+
+// commas: 1710 -> "1,710".
+func commas(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
 }
 
 // selectableAt: from this many LLM subprocessors the code is almost surely a
@@ -485,7 +542,9 @@ func WritePage(out io.Writer, inv *Inventory) error {
 	}
 	for _, p := range inv.Providers {
 		fmt.Fprintf(&w, "### %s (%s)\n\n", p.Name, tierLabel(p.Tier))
-		writeEvidence(&w, evidenceFor(inv, func(f Finding) bool { return f.Provider == p.ID }), 25)
+		ev := evidenceFor(inv, func(f Finding) bool { return f.Provider == p.ID })
+		sort.SliceStable(ev, func(a, b int) bool { return !ev[a].Dev && ev[b].Dev }) // product rows first
+		writeEvidence(&w, ev, 25)
 		w.WriteString("\n")
 	}
 	w.WriteString("## Change log\n\nRun `ai-inventory --diff <previous ai-subprocessors.json>` on each release to list added and removed providers (for 30-day subprocessor change notices).\n")
@@ -499,7 +558,11 @@ func writeEvidence(w *strings.Builder, fs []Finding, max int) {
 			fmt.Fprintf(w, "- ... and %d more in ai-subprocessors.json\n", len(fs)-max)
 			return
 		}
-		fmt.Fprintf(w, "- %s %s\n", ref(f), describe(f))
+		tag := ""
+		if f.Dev {
+			tag = " (dev-only)" // examples, docs, scripts, evals, CI: sample code, not the product
+		}
+		fmt.Fprintf(w, "- %s %s%s\n", ref(f), describe(f), tag)
 	}
 }
 

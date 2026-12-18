@@ -21,10 +21,14 @@ With Go 1.24 or later:
 go install github.com/jtizdev/ai-inventory@latest
 ```
 
-Or take a binary (Linux, macOS, Windows; amd64 and arm64) from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`. For example, on Linux x86-64:
+Or take a binary (Linux, macOS, Windows; amd64 and arm64) from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`. Set `p` to `darwin_arm64` (Apple silicon), `darwin_amd64` (Intel Mac), `linux_amd64` or `linux_arm64`:
 
 ```
-curl -sSL https://github.com/jtizdev/ai-inventory/releases/download/v0.1.4/ai-inventory_0.1.4_linux_amd64.tar.gz | tar xz ai-inventory
+v=0.1.5 p=darwin_arm64
+curl -sSLO https://github.com/jtizdev/ai-inventory/releases/download/v$v/ai-inventory_${v}_$p.tar.gz
+curl -sSLO https://github.com/jtizdev/ai-inventory/releases/download/v$v/checksums.txt
+shasum -a 256 -c checksums.txt --ignore-missing   # Linux: sha256sum -c --ignore-missing checksums.txt
+tar xzf ai-inventory_${v}_$p.tar.gz ai-inventory
 ./ai-inventory --version
 ```
 
@@ -33,10 +37,10 @@ On macOS the release binary is not notarized, so Gatekeeper blocks a copy downlo
 ## Quick start
 
 ```
-ai-inventory path/to/repo --out ai-inventory
+git clone --depth 1 https://github.com/vercel/chatbot && ai-inventory chatbot --out ai-inventory
 ```
 
-Then open `ai-inventory/ai-questionnaire-draft.md`. Every answer carries a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer". When code can't answer a row, the draft says so instead of answering.
+PATH is a local checkout, not a URL. If you write the reports inside the repo you scan, add `ai-inventory/` to `.gitignore`. Then open `ai-inventory/ai-questionnaire-draft.md`. Every answer carries a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer". When code can't answer a row, the draft says so instead of answering.
 
 ## Run it
 
@@ -91,6 +95,11 @@ The full, unedited reports for three public repos are in [`examples/`](examples/
 The action builds the tool from this repository inside your runner and scans your checkout there.
 
 ```yaml
+name: ai-inventory
+on:
+  pull_request:
+  push:
+    branches: [main]
 jobs:
   ai-inventory:
     runs-on: ubuntu-latest
@@ -100,7 +109,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jtizdev/ai-inventory@v0.1.4
+      - uses: jtizdev/ai-inventory@v0.1.5
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -108,7 +117,7 @@ jobs:
 
 - The reports go to `$RUNNER_TEMP/ai-inventory` and upload as the `ai-subprocessors` build artifact. The step summary shows vendor names and model ids only.
 - On pull requests the action reads `previous` from the base branch, so a PR can't add a vendor and update the baseline in the same change. It uses `git show` when the base branch is fetched, otherwise the GitHub API with the job token (`contents: read` is enough).
-- With no baseline yet, the action prints a notice and runs without `--diff`. Commit `ai-subprocessors.json` to start the change log. Set `require-baseline: "true"` to fail instead.
+- With no baseline yet, the action prints a notice and runs without `--diff`. To start the change log, run `ai-inventory . --out /tmp/aiinv && cp /tmp/aiinv/ai-subprocessors.json .github/` and commit the file. Set `require-baseline: "true"` to fail instead.
 - The action refuses to write reports through a symlink.
 - Inputs: `path`, `out`, `previous`, `fail-on-added`, `require-baseline`, `artifact-name`. See [`action.yml`](action.yml).
 
@@ -121,7 +130,7 @@ Each vendor gets one tier:
 - **Called in code**: product code builds a client for the vendor or sends a request to its host. Only these go into the subprocessor table and the "yes" answers.
 - **Unlisted endpoint**: AI-related code sends data to a host the tool doesn't know, or to a base URL read from config. You name the vendor.
 - **Customer key**: every client for this vendor uses a key your customer supplies at run time, and the repo has a per-customer key store. These get their own section.
-- **Mentioned**: model ids, env var names, imports without a client call, or code under `examples/`, `scripts/`, `docs/`, `eval*/` and similar folders. You confirm or drop each one.
+- **Mentioned**: model ids, env var names, imports without a client call, or code under `examples/`, `scripts/`, `docs/`, `eval*/` and similar folders. You confirm or drop each one. In the evidence lists, rows from those folders come after product rows and carry a `(dev-only)` tag.
 
 Libraries (LangChain, LlamaIndex, LiteLLM, Vercel AI SDK and others) and self-hosted runtimes (Ollama, vLLM, llama.cpp) appear in a separate list. They are not subprocessors on their own.
 
@@ -132,7 +141,7 @@ Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bed
 **You confirm the final list. This report points to evidence.** Code shows what your app requests (endpoints, models, `store=false`, zero-retention flags, regions). It can't show what a vendor keeps, your contract terms or your account settings.
 
 - **Languages:** Python, JavaScript/TypeScript and Go source, the `<script>` blocks of Svelte, Vue and Astro components, Astro frontmatter, and the code cells of Jupyter notebooks (since v0.1.4). For Ruby, literal `gem` declarations in `Gemfile` and direct dependencies in `Gemfile.lock` can show a vendor as Mentioned. For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ the tool reads config and dependency files only, and the report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
-- **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
+- **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A call shape several vendors share (`messages.create`, `rerank`, `chat.completions.create`) counts for a vendor only when its receiver was built from that vendor's client in the same file, or the file imports that vendor; a client passed in from another file leaves the call unattributed (since v0.1.5). A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
 - **Skipped:** tests, fixtures, comments, docstrings, Markdown, notebook markdown cells and outputs, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB and lines over 2,000 characters. From `.env.*` templates it reads variable names only.
 - **Not inventoried:** search and scrape APIs other than Serper, SerpAPI and Firecrawl (Tavily, Exa, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.
 - **Sample code in Python strings still counts.** Example code kept in a Python string (other than a docstring), such as an import line or a request, can still produce a finding; JS/TS template literals are ignored since v0.1.3.
@@ -157,11 +166,13 @@ These are the last three review rounds before release. In each one a reviewer wr
 | 4 | 12 | 57/71 (80%) | 57/70 (81%) | 67/70 (96%) |
 | 5 | 12 | 65/65 (100%) | 65/76 (85.5%) | 75/76 (98.7%) |
 
-The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changed no detection rule; v0.1.2 adds two vendors (Serper, Firecrawl) and changes no existing rule. v0.1.3 changes rules to cut false positives: gateway routing (Vercel AI Gateway, OpenRouter) is applied only from product code, OpenAPI/Swagger/AsyncAPI spec files count as mentions only, and sample code held in JS/TS template literals is ignored. No blind round has measured v0.1.3 either. v0.1.4 fixes bugs from a 20-repo bench run: unlisted endpoints need an AI call site, own domains are dropped, generic vector-store methods need the store's client in the same file, test runner and CI config is dev-only, Svelte / Vue / Astro and notebooks are read, `google/gemma*` ids are open weights rather than Gemini, and Milvus / Zilliz Cloud is detected. Re-run on five of those repos (open-webui, Flowise, mem0, dify, quivr), unlisted endpoints fell from 33 to 11 (open-webui 8 to 1, Flowise 19 to 7, mem0 3 to 2, dify 2 to 0), Pinecone call rows fell from 86 to 6, all 6 in Pinecone's own files, and the only vendor that left "Called in code" was one named only in `pytest.ini`. It is a regression check, not a blind score. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
+The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changed no detection rule; v0.1.2 adds two vendors (Serper, Firecrawl) and changes no existing rule. v0.1.3 changes rules to cut false positives: gateway routing (Vercel AI Gateway, OpenRouter) is applied only from product code, OpenAPI/Swagger/AsyncAPI spec files count as mentions only, and sample code held in JS/TS template literals is ignored. No blind round has measured v0.1.3 either. v0.1.4 fixes bugs from a 20-repo bench run: unlisted endpoints need an AI call site, own domains are dropped, generic vector-store methods need the store's client in the same file, test runner and CI config is dev-only, Svelte / Vue / Astro and notebooks are read, `google/gemma*` ids are open weights rather than Gemini, and Milvus / Zilliz Cloud is detected. Re-run on five of those repos (open-webui, Flowise, mem0, dify, quivr), unlisted endpoints fell from 33 to 11 (open-webui 8 to 1, Flowise 19 to 7, mem0 3 to 2, dify 2 to 0), Pinecone call rows fell from 86 to 6, all 6 in Pinecone's own files, and the only vendor that left "Called in code" was one named only in `pytest.ini`. It is a regression check, not a blind score. v0.1.5 fixes two bugs from a Show HN dry run: a generic call such as `messages.create` or `rerank` was credited to a vendor used elsewhere in the repo (an Azure AI Foundry agent call listed under Anthropic, a ZeroEntropy rerank under Cohere), and dev-only rows were listed first, untagged, under "Called in code". Re-run on llama_index, 29 call rows changed: 27 lost a vendor they did not call (AI21, Prem, Isaacus, Friendli, Azure agents and reranker clients that had been credited to OpenAI, Anthropic, Mistral or Cohere) and 2 moved from Vertex AI to the Gemini API. No vendor changed tier there or on openai-cookbook. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
 
 In every round, no planted secret (inline keys, `.env` values, URL passwords, files behind symlinks) reached any report.
 
 ## FAQ
+
+**I scanned openai-cookbook and it says the only vendor is Cerebras.** Code under `examples/`, `docs/`, `scripts/` and similar folders is sample code, so it counts as Mentioned. Nearly all of the cookbook lives in `examples/`; the one Cerebras notebook sits in `articles/`. The report header says when most references are in sample paths and lists the vendors mentioned there with their counts (OpenAI: about 1,700).
 
 **I scanned a vendor's own repo (firecrawl, for example) and it lists that vendor as called.** That's expected: the repo calls its own API, so the scan reports it like any other vendor call.
 
