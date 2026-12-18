@@ -244,7 +244,7 @@ func TestBenchSelectableNote(t *testing.T) {
 	if !strings.Contains(all, "LLM vendors are called in code") {
 		t.Error("no provider-picker note")
 	}
-	inv, all = scanTree(t, map[string]string{"a.py": "import anthropic\nanthropic.Anthropic().messages.create(model=\"claude-sonnet-4-5\", messages=m)\n"})
+	_, all = scanTree(t, map[string]string{"a.py": "import anthropic\nanthropic.Anthropic().messages.create(model=\"claude-sonnet-4-5\", messages=m)\n"})
 	if strings.Contains(all, "LLM vendors are called in code") {
 		t.Error("note shown for one vendor")
 	}
