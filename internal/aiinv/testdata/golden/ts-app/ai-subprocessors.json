@@ -1,0 +1,409 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "fixture/ts-app",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 7,
+  "code_files_analysed": 5,
+  "providers": [
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini API",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gemini-2.5-flash"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "health information",
+        "images",
+        "user prompts / messages"
+      ],
+      "flags": [
+        "file-or-image-input"
+      ],
+      "files": [
+        "package.json",
+        "src/gemini.ts"
+      ],
+      "evidence_count": 6
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gpt-4o"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "email addresses",
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming",
+        "tool-calling"
+      ],
+      "files": [
+        "package.json",
+        "src/chat.ts"
+      ],
+      "evidence_count": 7
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "note": "Gateway: forwards prompts to the upstream model vendor it routes to.",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "meta-llama/llama-3.1-70b-instruct"
+      ],
+      "regions": [],
+      "endpoints": [
+        "openrouter.ai"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "zdr-requested"
+      ],
+      "files": [
+        "src/router.ts"
+      ],
+      "evidence_count": 7
+    },
+    {
+      "id": "qdrant",
+      "name": "Qdrant",
+      "kind": "vector-db",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "note": "Can be self-hosted: a subprocessor only if you use Qdrant Cloud.",
+      "purposes": [
+        "retrieval"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "abc-123.eu-central.aws.cloud.qdrant.io"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [],
+      "files": [
+        "package.json",
+        "src/vectors.ts"
+      ],
+      "evidence_count": 5
+    },
+    {
+      "id": "vercel-ai-sdk",
+      "name": "Vercel AI SDK",
+      "kind": "framework",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, imports only; no client call found in product code",
+      "purposes": [
+        "orchestration library (runs in your process)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "package.json",
+        "src/chat.ts"
+      ],
+      "evidence_count": 2
+    }
+  ],
+  "findings": [
+    {
+      "file": ".github/dependabot.yml",
+      "line": 0,
+      "kind": "dependency-updater",
+      "match": "dependabot.yml"
+    },
+    {
+      "file": "package-lock.json",
+      "line": 0,
+      "kind": "lockfile",
+      "match": "package-lock.json"
+    },
+    {
+      "file": "package.json",
+      "line": 4,
+      "provider": "vercel-ai-sdk",
+      "kind": "dependency",
+      "match": "ai"
+    },
+    {
+      "file": "package.json",
+      "line": 5,
+      "provider": "openai",
+      "kind": "dependency",
+      "match": "@ai-sdk/openai"
+    },
+    {
+      "file": "package.json",
+      "line": 6,
+      "provider": "openai",
+      "kind": "dependency",
+      "match": "openai"
+    },
+    {
+      "file": "package.json",
+      "line": 7,
+      "provider": "google-gemini",
+      "kind": "dependency",
+      "match": "@google/genai"
+    },
+    {
+      "file": "package.json",
+      "line": 8,
+      "provider": "qdrant",
+      "kind": "dependency",
+      "match": "@qdrant/js-client-rest"
+    },
+    {
+      "file": "package.json",
+      "line": 9,
+      "kind": "mcp",
+      "match": "@modelcontextprotocol/sdk"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 1,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 2,
+      "provider": "openai",
+      "kind": "import",
+      "match": "@ai-sdk/openai"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 5,
+      "provider": "openai",
+      "kind": "prompt-field",
+      "match": "userEmail",
+      "data_categories": [
+        "email addresses"
+      ]
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 6,
+      "kind": "prompt-logging",
+      "match": "messages"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 7,
+      "provider": "openai",
+      "kind": "call",
+      "match": "streamText",
+      "purpose": "chat / text generation",
+      "model": "gpt-4o",
+      "flags": [
+        "tool-calling",
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 8,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 8,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai()"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 11,
+      "kind": "tool-definition",
+      "match": "tools: { refund: tool("
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 16,
+      "kind": "unsafe-output-sink",
+      "match": "dangerouslySetInnerHTML"
+    },
+    {
+      "file": "src/flags.ts",
+      "line": 1,
+      "kind": "kill-switch",
+      "match": "aiEnabled"
+    },
+    {
+      "file": "src/gemini.ts",
+      "line": 1,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "@google/genai"
+    },
+    {
+      "file": "src/gemini.ts",
+      "line": 3,
+      "provider": "google-gemini",
+      "kind": "env",
+      "match": "GEMINI_API_KEY"
+    },
+    {
+      "file": "src/gemini.ts",
+      "line": 3,
+      "provider": "google-gemini",
+      "kind": "vendor-call",
+      "match": "GoogleGenAI()"
+    },
+    {
+      "file": "src/gemini.ts",
+      "line": 6,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "generateContent",
+      "purpose": "chat / text generation",
+      "model": "gemini-2.5-flash",
+      "flags": [
+        "file-or-image-input"
+      ],
+      "data_categories": [
+        "health information",
+        "images",
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "src/gemini.ts",
+      "line": 7,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-2.5-flash",
+      "model": "gemini-2.5-flash"
+    },
+    {
+      "file": "src/router.ts",
+      "line": 1,
+      "provider": "openrouter",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "src/router.ts",
+      "line": 3,
+      "provider": "openrouter",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL openrouter.ai"
+    },
+    {
+      "file": "src/router.ts",
+      "line": 4,
+      "provider": "openrouter",
+      "kind": "endpoint",
+      "match": "openrouter.ai"
+    },
+    {
+      "file": "src/router.ts",
+      "line": 5,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": "src/router.ts",
+      "line": 9,
+      "provider": "openrouter",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "model": "meta-llama/llama-3.1-70b-instruct",
+      "flags": [
+        "zdr-requested"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "src/router.ts",
+      "line": 10,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "meta-llama/llama-3.1-70b-instruct",
+      "model": "meta-llama/llama-3.1-70b-instruct"
+    },
+    {
+      "file": "src/router.ts",
+      "line": 12,
+      "provider": "openrouter",
+      "kind": "flag",
+      "match": "zdr-requested"
+    },
+    {
+      "file": "src/vectors.ts",
+      "line": 1,
+      "provider": "qdrant",
+      "kind": "import",
+      "match": "@qdrant/js-client-rest"
+    },
+    {
+      "file": "src/vectors.ts",
+      "line": 3,
+      "provider": "qdrant",
+      "kind": "endpoint",
+      "match": "abc-123.eu-central.aws.cloud.qdrant.io"
+    },
+    {
+      "file": "src/vectors.ts",
+      "line": 3,
+      "provider": "qdrant",
+      "kind": "vendor-call",
+      "match": "QdrantClient()"
+    },
+    {
+      "file": "src/vectors.ts",
+      "line": 6,
+      "provider": "qdrant",
+      "kind": "call",
+      "match": "search(\"docs\", { vector",
+      "purpose": "retrieval",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    }
+  ]
+}

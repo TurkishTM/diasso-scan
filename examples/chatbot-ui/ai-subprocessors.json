@@ -1,0 +1,2143 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "github.com/mckaywrigley/chatbot-ui",
+  "commit": "81328b61d2a4ab597a7a057be70e785cf756d9f8",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 269,
+  "code_files_analysed": 259,
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "claude-2.1",
+        "claude-3-5-sonnet-20240620",
+        "claude-3-haiku-20240307",
+        "claude-3-opus-20240229",
+        "claude-3-sonnet-20240229",
+        "claude-instant-1.2"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/api/chat/anthropic/route.ts",
+        "app/api/keys/route.ts",
+        "lib/chat-setting-limits.ts",
+        "lib/models/llm/anthropic-llm-list.ts",
+        "lib/server/server-chat-helpers.ts",
+        "package.json",
+        "types/key-type.ts",
+        "types/llms.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 33
+    },
+    {
+      "id": "azure-openai",
+      "name": "Azure OpenAI / Azure AI Foundry",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gpt-3.5-turbo",
+        "gpt-4-turbo-preview",
+        "gpt-4-vision-preview"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/api/chat/azure/route.ts",
+        "app/api/keys/route.ts",
+        "app/api/retrieval/process/docx/route.ts",
+        "app/api/retrieval/process/route.ts",
+        "app/api/retrieval/retrieve/route.ts",
+        "components/setup/api-step.tsx",
+        "components/utility/profile-settings.tsx",
+        "lib/server/server-chat-helpers.ts",
+        "package.json",
+        "types/key-type.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 23
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini API",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gemini-1.5-flash",
+        "gemini-1.5-pro-latest",
+        "gemini-pro",
+        "gemini-pro-vision"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        "app/api/chat/google/route.ts",
+        "lib/build-prompt.ts",
+        "lib/chat-setting-limits.ts",
+        "lib/models/llm/google-llm-list.ts",
+        "package.json",
+        "types/llms.ts"
+      ],
+      "evidence_count": 21
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.groq.com"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/api/chat/groq/route.ts",
+        "app/api/keys/route.ts",
+        "lib/server/server-chat-helpers.ts",
+        "types/key-type.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 9
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "mistral-large-latest",
+        "mistral-medium-latest",
+        "mistral-small-latest",
+        "mistral-tiny"
+      ],
+      "regions": [],
+      "endpoints": [
+        "api.mistral.ai"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/api/chat/mistral/route.ts",
+        "app/api/keys/route.ts",
+        "lib/chat-setting-limits.ts",
+        "lib/models/llm/mistral-llm-list.ts",
+        "lib/server/server-chat-helpers.ts",
+        "package.json",
+        "types/key-type.ts",
+        "types/llms.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 26
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation",
+        "embeddings"
+      ],
+      "models": [
+        "gpt-3.5-turbo",
+        "gpt-3.5-turbo-1106",
+        "gpt-4",
+        "gpt-4-1106-preview",
+        "gpt-4-turbo-preview",
+        "gpt-4-vision-preview",
+        "gpt-4o",
+        "text-embedding-3-small"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming",
+        "tool-calling"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/[locale]/[workspaceid]/layout.tsx",
+        "app/api/assistants/openai/route.ts",
+        "app/api/chat/openai/route.ts",
+        "app/api/chat/tools/route.ts",
+        "app/api/command/route.ts",
+        "app/api/keys/route.ts",
+        "app/api/retrieval/process/docx/route.ts",
+        "app/api/retrieval/process/route.ts",
+        "app/api/retrieval/retrieve/route.ts",
+        "components/sidebar/items/assistants/create-assistant.tsx",
+        "components/utility/global-state.tsx",
+        "lib/chat-setting-limits.ts",
+        "lib/models/llm/openai-llm-list.ts",
+        "lib/server/server-chat-helpers.ts",
+        "package.json",
+        "types/key-type.ts",
+        "types/llms.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 62
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "note": "Gateway: forwards prompts to the upstream model vendor it routes to.",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "openrouter.ai"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/api/chat/openrouter/route.ts",
+        "app/api/keys/route.ts",
+        "lib/models/fetch-models.ts",
+        "lib/server/server-chat-helpers.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 10
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.perplexity.ai"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        ".env.local.example",
+        "app/api/chat/perplexity/route.ts",
+        "app/api/keys/route.ts",
+        "lib/server/server-chat-helpers.ts",
+        "types/key-type.ts",
+        "types/valid-keys.ts"
+      ],
+      "evidence_count": 9
+    },
+    {
+      "id": "hf-local",
+      "name": "Hugging Face models run locally",
+      "kind": "self-hosted",
+      "subprocessor": false,
+      "tier": "called-in-code",
+      "purposes": [
+        "self-hosted model inference"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "lib/generate-local-embedding.ts",
+        "package.json"
+      ],
+      "evidence_count": 3
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "kind": "framework",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, imports only; no client call found in product code",
+      "purposes": [
+        "orchestration library (runs in your process)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "lib/retrieval/processing/csv.ts",
+        "lib/retrieval/processing/docx.ts",
+        "lib/retrieval/processing/json.ts",
+        "lib/retrieval/processing/md.ts",
+        "lib/retrieval/processing/pdf.ts",
+        "lib/retrieval/processing/txt.ts",
+        "package.json"
+      ],
+      "evidence_count": 10
+    },
+    {
+      "id": "endpoint:config",
+      "name": "OpenAI-compatible endpoint from config (vendor not determined)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "The client's base URL comes from config or an env var, so the code does not show which vendor receives the data. Name the vendor(s) it is set to in each environment.",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        "app/api/chat/custom/route.ts"
+      ],
+      "evidence_count": 4
+    },
+    {
+      "id": "vercel-ai-sdk",
+      "name": "Vercel AI SDK",
+      "kind": "framework",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, imports only; no client call found in product code",
+      "purposes": [
+        "orchestration library (runs in your process)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "app/api/chat/anthropic/route.ts",
+        "app/api/chat/azure/route.ts",
+        "app/api/chat/custom/route.ts",
+        "app/api/chat/groq/route.ts",
+        "app/api/chat/mistral/route.ts",
+        "app/api/chat/openai/route.ts",
+        "app/api/chat/openrouter/route.ts",
+        "app/api/chat/perplexity/route.ts",
+        "app/api/chat/tools/route.ts",
+        "package.json"
+      ],
+      "evidence_count": 10
+    }
+  ],
+  "findings": [
+    {
+      "file": ".env.local.example",
+      "line": 12,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 13,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 15,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 16,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 17,
+      "provider": "perplexity",
+      "kind": "env",
+      "match": "PERPLEXITY_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 18,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 24,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_API_KEY"
+    },
+    {
+      "file": ".env.local.example",
+      "line": 25,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_ENDPOINT"
+    },
+    {
+      "file": "app/[locale]/[workspaceid]/layout.tsx",
+      "line": 162,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-1106-preview",
+      "model": "gpt-4-1106-preview"
+    },
+    {
+      "file": "app/api/assistants/openai/route.ts",
+      "line": 3,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/assistants/openai/route.ts",
+      "line": 13,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/chat/anthropic/route.ts",
+      "line": 5,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "@anthropic-ai/sdk"
+    },
+    {
+      "file": "app/api/chat/anthropic/route.ts",
+      "line": 6,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/anthropic/route.ts",
+      "line": 58,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "Anthropic()"
+    },
+    {
+      "file": "app/api/chat/anthropic/route.ts",
+      "line": 63,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "messages.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 3,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 4,
+      "provider": "azure-openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 5,
+      "provider": "azure-openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 23,
+      "provider": "azure-openai",
+      "kind": "model",
+      "match": "gpt-3.5-turbo",
+      "model": "gpt-3.5-turbo"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 26,
+      "provider": "azure-openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 29,
+      "provider": "azure-openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 47,
+      "provider": "azure-openai",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 54,
+      "provider": "azure-openai",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "model": "gpt-4-vision-preview",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/azure/route.ts",
+      "line": 58,
+      "provider": "azure-openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "app/api/chat/custom/route.ts",
+      "line": 4,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/custom/route.ts",
+      "line": 6,
+      "provider": "endpoint:config",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/custom/route.ts",
+      "line": 7,
+      "provider": "endpoint:config",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/custom/route.ts",
+      "line": 35,
+      "provider": "endpoint:config",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL from config"
+    },
+    {
+      "file": "app/api/chat/custom/route.ts",
+      "line": 40,
+      "provider": "endpoint:config",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/google/route.ts",
+      "line": 3,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "@google/generative-ai"
+    },
+    {
+      "file": "app/api/chat/google/route.ts",
+      "line": 19,
+      "provider": "google-gemini",
+      "kind": "vendor-call",
+      "match": "GoogleGenerativeAI()"
+    },
+    {
+      "file": "app/api/chat/google/route.ts",
+      "line": 31,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "sendMessageStream",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "app/api/chat/groq/route.ts",
+      "line": 4,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/groq/route.ts",
+      "line": 5,
+      "provider": "groq",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/groq/route.ts",
+      "line": 21,
+      "provider": "groq",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL api.groq.com"
+    },
+    {
+      "file": "app/api/chat/groq/route.ts",
+      "line": 23,
+      "provider": "groq",
+      "kind": "endpoint",
+      "match": "api.groq.com"
+    },
+    {
+      "file": "app/api/chat/groq/route.ts",
+      "line": 26,
+      "provider": "groq",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/mistral/route.ts",
+      "line": 4,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/mistral/route.ts",
+      "line": 5,
+      "provider": "mistral",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/mistral/route.ts",
+      "line": 22,
+      "provider": "mistral",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL api.mistral.ai"
+    },
+    {
+      "file": "app/api/chat/mistral/route.ts",
+      "line": 24,
+      "provider": "mistral",
+      "kind": "endpoint",
+      "match": "api.mistral.ai"
+    },
+    {
+      "file": "app/api/chat/mistral/route.ts",
+      "line": 27,
+      "provider": "mistral",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 3,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 5,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 6,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 22,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 27,
+      "provider": "openai",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "model": "gpt-4-vision-preview",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 32,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "app/api/chat/openai/route.ts",
+      "line": 33,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "app/api/chat/openrouter/route.ts",
+      "line": 3,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/openrouter/route.ts",
+      "line": 5,
+      "provider": "openrouter",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/openrouter/route.ts",
+      "line": 6,
+      "provider": "openrouter",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/openrouter/route.ts",
+      "line": 22,
+      "provider": "openrouter",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL openrouter.ai"
+    },
+    {
+      "file": "app/api/chat/openrouter/route.ts",
+      "line": 24,
+      "provider": "openrouter",
+      "kind": "endpoint",
+      "match": "openrouter.ai"
+    },
+    {
+      "file": "app/api/chat/openrouter/route.ts",
+      "line": 27,
+      "provider": "openrouter",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/perplexity/route.ts",
+      "line": 3,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/perplexity/route.ts",
+      "line": 4,
+      "provider": "perplexity",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/perplexity/route.ts",
+      "line": 21,
+      "provider": "perplexity",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL api.perplexity.ai"
+    },
+    {
+      "file": "app/api/chat/perplexity/route.ts",
+      "line": 23,
+      "provider": "perplexity",
+      "kind": "endpoint",
+      "match": "api.perplexity.ai"
+    },
+    {
+      "file": "app/api/chat/perplexity/route.ts",
+      "line": 26,
+      "provider": "perplexity",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/tools/route.ts",
+      "line": 5,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/chat/tools/route.ts",
+      "line": 6,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/tools/route.ts",
+      "line": 7,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/chat/tools/route.ts",
+      "line": 22,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/chat/tools/route.ts",
+      "line": 62,
+      "provider": "openai",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "tool-calling"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/chat/tools/route.ts",
+      "line": 201,
+      "provider": "openai",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/command/route.ts",
+      "line": 3,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/command/route.ts",
+      "line": 18,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/command/route.ts",
+      "line": 23,
+      "provider": "openai",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "model": "gpt-4-1106-preview",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/command/route.ts",
+      "line": 24,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-1106-preview",
+      "model": "gpt-4-1106-preview"
+    },
+    {
+      "file": "app/api/command/route.ts",
+      "line": 27,
+      "kind": "system-prompt",
+      "match": "role: \"system\""
+    },
+    {
+      "file": "app/api/command/route.ts",
+      "line": 37,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 8,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 9,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 11,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 12,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 13,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 14,
+      "provider": "perplexity",
+      "kind": "env",
+      "match": "PERPLEXITY_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 15,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": "app/api/keys/route.ts",
+      "line": 19,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_ENDPOINT"
+    },
+    {
+      "file": "app/api/retrieval/process/docx/route.ts",
+      "line": 8,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/retrieval/process/docx/route.ts",
+      "line": 51,
+      "provider": "azure-openai",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+    },
+    {
+      "file": "app/api/retrieval/process/docx/route.ts",
+      "line": 58,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/retrieval/process/docx/route.ts",
+      "line": 65,
+      "provider": "openai",
+      "kind": "call",
+      "match": "embeddings.create",
+      "purpose": "embeddings",
+      "model": "text-embedding-3-small",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/retrieval/process/docx/route.ts",
+      "line": 66,
+      "provider": "openai",
+      "kind": "model",
+      "match": "text-embedding-3-small",
+      "model": "text-embedding-3-small"
+    },
+    {
+      "file": "app/api/retrieval/process/route.ts",
+      "line": 14,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/retrieval/process/route.ts",
+      "line": 104,
+      "provider": "azure-openai",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+    },
+    {
+      "file": "app/api/retrieval/process/route.ts",
+      "line": 111,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/retrieval/process/route.ts",
+      "line": 118,
+      "provider": "openai",
+      "kind": "call",
+      "match": "embeddings.create",
+      "purpose": "embeddings",
+      "model": "text-embedding-3-small",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/retrieval/process/route.ts",
+      "line": 119,
+      "provider": "openai",
+      "kind": "model",
+      "match": "text-embedding-3-small",
+      "model": "text-embedding-3-small"
+    },
+    {
+      "file": "app/api/retrieval/retrieve/route.ts",
+      "line": 5,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/api/retrieval/retrieve/route.ts",
+      "line": 38,
+      "provider": "azure-openai",
+      "kind": "vendor-call",
+      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+    },
+    {
+      "file": "app/api/retrieval/retrieve/route.ts",
+      "line": 45,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/api/retrieval/retrieve/route.ts",
+      "line": 52,
+      "provider": "openai",
+      "kind": "call",
+      "match": "embeddings.create",
+      "purpose": "embeddings",
+      "model": "text-embedding-3-small",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/retrieval/retrieve/route.ts",
+      "line": 53,
+      "provider": "openai",
+      "kind": "model",
+      "match": "text-embedding-3-small",
+      "model": "text-embedding-3-small"
+    },
+    {
+      "file": "components/setup/api-step.tsx",
+      "line": 110,
+      "provider": "azure-openai",
+      "kind": "host",
+      "match": "your-endpoint.openai.azure.com"
+    },
+    {
+      "file": "components/sidebar/items/assistants/create-assistant.tsx",
+      "line": 92,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "components/sidebar/items/assistants/create-assistant.tsx",
+      "line": 93,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "components/sidebar/items/assistants/create-assistant.tsx",
+      "line": 94,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-3.5-turbo-1106",
+      "model": "gpt-3.5-turbo-1106"
+    },
+    {
+      "file": "components/sidebar/items/assistants/create-assistant.tsx",
+      "line": 95,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4",
+      "model": "gpt-4"
+    },
+    {
+      "file": "components/utility/global-state.tsx",
+      "line": 80,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "components/utility/profile-settings.tsx",
+      "line": 505,
+      "provider": "azure-openai",
+      "kind": "host",
+      "match": "your-endpoint.openai.azure.com"
+    },
+    {
+      "file": "lib/build-prompt.ts",
+      "line": 255,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro-vision",
+      "model": "gemini-pro-vision"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 12,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-2.1",
+      "model": "claude-2.1"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 18,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-instant-1.2",
+      "model": "claude-instant-1.2"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 24,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-haiku-20240307",
+      "model": "claude-3-haiku-20240307"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 30,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-sonnet-20240229",
+      "model": "claude-3-sonnet-20240229"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 36,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-opus-20240229",
+      "model": "claude-3-opus-20240229"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 42,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-5-sonnet-20240620",
+      "model": "claude-3-5-sonnet-20240620"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 51,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-flash",
+      "model": "gemini-1.5-flash"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 57,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-pro-latest",
+      "model": "gemini-1.5-pro-latest"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 63,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro",
+      "model": "gemini-pro"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 69,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro-vision",
+      "model": "gemini-pro-vision"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 77,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-tiny",
+      "model": "mistral-tiny"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 83,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-small-latest",
+      "model": "mistral-small-latest"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 89,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-medium-latest",
+      "model": "mistral-medium-latest"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 95,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-large-latest",
+      "model": "mistral-large-latest"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 129,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-3.5-turbo",
+      "model": "gpt-3.5-turbo"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 136,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 142,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 148,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4",
+      "model": "gpt-4"
+    },
+    {
+      "file": "lib/chat-setting-limits.ts",
+      "line": 154,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "lib/generate-local-embedding.ts",
+      "line": 1,
+      "provider": "hf-local",
+      "kind": "import",
+      "match": "@xenova/transformers"
+    },
+    {
+      "file": "lib/generate-local-embedding.ts",
+      "line": 4,
+      "provider": "hf-local",
+      "kind": "vendor-call",
+      "match": "pipeline()"
+    },
+    {
+      "file": "lib/models/fetch-models.ts",
+      "line": 84,
+      "provider": "openrouter",
+      "kind": "endpoint",
+      "match": "openrouter.ai"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 10,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-2.1",
+      "model": "claude-2.1"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 13,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-2.1",
+      "model": "claude-2.1"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 26,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-instant-1.2",
+      "model": "claude-instant-1.2"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 29,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-instant-1.2",
+      "model": "claude-instant-1.2"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 42,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-haiku-20240307",
+      "model": "claude-3-haiku-20240307"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 45,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-haiku-20240307",
+      "model": "claude-3-haiku-20240307"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 58,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-sonnet-20240229",
+      "model": "claude-3-sonnet-20240229"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 61,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-sonnet-20240229",
+      "model": "claude-3-sonnet-20240229"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 74,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-opus-20240229",
+      "model": "claude-3-opus-20240229"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 77,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-opus-20240229",
+      "model": "claude-3-opus-20240229"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 90,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-5-sonnet-20240620",
+      "model": "claude-3-5-sonnet-20240620"
+    },
+    {
+      "file": "lib/models/llm/anthropic-llm-list.ts",
+      "line": 93,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-5-sonnet-20240620",
+      "model": "claude-3-5-sonnet-20240620"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 9,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-flash",
+      "model": "gemini-1.5-flash"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 12,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-flash",
+      "model": "gemini-1.5-flash"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 19,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-pro-latest",
+      "model": "gemini-1.5-pro-latest"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 22,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-pro-latest",
+      "model": "gemini-1.5-pro-latest"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 29,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro",
+      "model": "gemini-pro"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 32,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro",
+      "model": "gemini-pro"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 39,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro-vision",
+      "model": "gemini-pro-vision"
+    },
+    {
+      "file": "lib/models/llm/google-llm-list.ts",
+      "line": 42,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro-vision",
+      "model": "gemini-pro-vision"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 9,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-tiny",
+      "model": "mistral-tiny"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 12,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-tiny",
+      "model": "mistral-tiny"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 19,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-small-latest",
+      "model": "mistral-small-latest"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 22,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-small-latest",
+      "model": "mistral-small-latest"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 35,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-medium-latest",
+      "model": "mistral-medium-latest"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 38,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-medium-latest",
+      "model": "mistral-medium-latest"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 51,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-large-latest",
+      "model": "mistral-large-latest"
+    },
+    {
+      "file": "lib/models/llm/mistral-llm-list.ts",
+      "line": 54,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-large-latest",
+      "model": "mistral-large-latest"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 7,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 10,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 23,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 26,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 39,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 42,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 54,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4",
+      "model": "gpt-4"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 57,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4",
+      "model": "gpt-4"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 70,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-3.5-turbo",
+      "model": "gpt-3.5-turbo"
+    },
+    {
+      "file": "lib/models/llm/openai-llm-list.ts",
+      "line": 73,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-3.5-turbo",
+      "model": "gpt-3.5-turbo"
+    },
+    {
+      "file": "lib/retrieval/processing/csv.ts",
+      "line": 3,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/csv.ts",
+      "line": 4,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/docx.ts",
+      "line": 3,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/json.ts",
+      "line": 3,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/json.ts",
+      "line": 4,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/md.ts",
+      "line": 3,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/pdf.ts",
+      "line": 3,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/pdf.ts",
+      "line": 4,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/retrieval/processing/txt.ts",
+      "line": 3,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 42,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 43,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 45,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 46,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 47,
+      "provider": "perplexity",
+      "kind": "env",
+      "match": "PERPLEXITY_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 48,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 49,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": "lib/server/server-chat-helpers.ts",
+      "line": 53,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_ENDPOINT"
+    },
+    {
+      "file": "package-lock.json",
+      "line": 0,
+      "kind": "lockfile",
+      "match": "package-lock.json"
+    },
+    {
+      "file": "package.json",
+      "line": 29,
+      "provider": "anthropic",
+      "kind": "dependency",
+      "match": "@anthropic-ai/sdk"
+    },
+    {
+      "file": "package.json",
+      "line": 31,
+      "provider": "azure-openai",
+      "kind": "dependency",
+      "match": "@azure/openai"
+    },
+    {
+      "file": "package.json",
+      "line": 32,
+      "provider": "google-gemini",
+      "kind": "dependency",
+      "match": "@google/generative-ai"
+    },
+    {
+      "file": "package.json",
+      "line": 34,
+      "provider": "mistral",
+      "kind": "dependency",
+      "match": "@mistralai/mistralai"
+    },
+    {
+      "file": "package.json",
+      "line": 67,
+      "provider": "hf-local",
+      "kind": "dependency",
+      "match": "@xenova/transformers"
+    },
+    {
+      "file": "package.json",
+      "line": 68,
+      "provider": "vercel-ai-sdk",
+      "kind": "dependency",
+      "match": "ai"
+    },
+    {
+      "file": "package.json",
+      "line": 77,
+      "provider": "langchain",
+      "kind": "dependency",
+      "match": "langchain"
+    },
+    {
+      "file": "package.json",
+      "line": 84,
+      "provider": "openai",
+      "kind": "dependency",
+      "match": "openai"
+    },
+    {
+      "file": "types/key-type.ts",
+      "line": 2,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "types/key-type.ts",
+      "line": 3,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "types/key-type.ts",
+      "line": 5,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": "types/key-type.ts",
+      "line": 6,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": "types/key-type.ts",
+      "line": 7,
+      "provider": "perplexity",
+      "kind": "env",
+      "match": "PERPLEXITY_API_KEY"
+    },
+    {
+      "file": "types/key-type.ts",
+      "line": 8,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_API_KEY"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 13,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 14,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo-preview",
+      "model": "gpt-4-turbo-preview"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 15,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-vision-preview",
+      "model": "gpt-4-vision-preview"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 16,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4",
+      "model": "gpt-4"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 17,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-3.5-turbo",
+      "model": "gpt-3.5-turbo"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 21,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro",
+      "model": "gemini-pro"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 22,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-pro-vision",
+      "model": "gemini-pro-vision"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 23,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-pro-latest",
+      "model": "gemini-1.5-pro-latest"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 24,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-flash",
+      "model": "gemini-1.5-flash"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 28,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-2.1",
+      "model": "claude-2.1"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 29,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-instant-1.2",
+      "model": "claude-instant-1.2"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 30,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-haiku-20240307",
+      "model": "claude-3-haiku-20240307"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 31,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-sonnet-20240229",
+      "model": "claude-3-sonnet-20240229"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 32,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-opus-20240229",
+      "model": "claude-3-opus-20240229"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 33,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-5-sonnet-20240620",
+      "model": "claude-3-5-sonnet-20240620"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 37,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-tiny",
+      "model": "mistral-tiny"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 38,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-small-latest",
+      "model": "mistral-small-latest"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 39,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-medium-latest",
+      "model": "mistral-medium-latest"
+    },
+    {
+      "file": "types/llms.ts",
+      "line": 40,
+      "provider": "mistral",
+      "kind": "model",
+      "match": "mistral-large-latest",
+      "model": "mistral-large-latest"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 2,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 3,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 5,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 6,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 7,
+      "provider": "perplexity",
+      "kind": "env",
+      "match": "PERPLEXITY_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 8,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 9,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": "types/valid-keys.ts",
+      "line": 13,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_ENDPOINT"
+    }
+  ]
+}

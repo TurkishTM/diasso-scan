@@ -1,0 +1,136 @@
+# ai-inventory
+
+`ai-inventory` lists the AI and LLM vendors your code sends data to, with `file:line` evidence for each one. From that list it drafts an AI subprocessor page and the AI section of a security questionnaire.
+
+It reads files and writes three reports. It does not run your code, call any vendor or send anything over the network. Findings record the matched token (a module name, env var name, host or model id). The tool never copies source lines into a report and never prints key values.
+
+MIT licensed.
+
+## Install
+
+With Go 1.24 or later:
+
+```
+go install github.com/jtizdev/ai-inventory@latest
+```
+
+Or download a binary for Linux, macOS or Windows from the [releases page](https://github.com/jtizdev/ai-inventory/releases).
+
+## Run it
+
+```
+ai-inventory [PATH] --out ai-inventory [--repo NAME] [--commit SHA] [--ignore GLOB]
+                    [--diff previous/ai-subprocessors.json [--fail-on-added]]
+```
+
+It writes:
+
+- `ai-subprocessors.json`: the inventory in a machine-readable form (schema `diasso.ai-inventory/v1`).
+- `AI-SUBPROCESSORS.md`: a draft page for a trust center. One row per vendor: purpose, data categories (a guess from variable names), models, regions, retention and training flags, and evidence.
+- `ai-questionnaire-draft.md`: draft answers to 31 AI questionnaire rows (ids AI-01 to AI-80), each with evidence and a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer".
+- `ai-subprocessors-changes.md`, with `--diff`: vendors and models added or removed since the previous inventory, for subprocessor change notices. `--fail-on-added` exits with code 3 when a vendor was added.
+
+## Sample output
+
+From [mckaywrigley/chatbot-ui](https://github.com/mckaywrigley/chatbot-ui) at `81328b6`:
+
+```
+$ ai-inventory chatbot-ui --out out
+Anthropic                          33 refs  claude-2.1, claude-3-5-sonnet-20240620, ...
+Azure OpenAI / Azure AI Foundry    23 refs  gpt-3.5-turbo, gpt-4-turbo-preview, gpt-4-vision-preview
+Google Gemini API                  21 refs  gemini-1.5-flash, gemini-1.5-pro-latest, gemini-pro, gemini-pro-vision
+Groq                                9 refs  -
+Mistral AI                         26 refs  mistral-large-latest, mistral-medium-latest, ...
+OpenAI                             62 refs  gpt-3.5-turbo, gpt-4, gpt-4o, text-embedding-3-small, ...
+OpenRouter                         10 refs  -
+Perplexity                          9 refs  -
+8 AI subprocessors, 1 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 269 files scanned -> out
+```
+
+A row of the evidence list in `AI-SUBPROCESSORS.md`:
+
+```
+### Anthropic (Called in code)
+
+- `.env.local.example:13` reads env var `ANTHROPIC_API_KEY`
+- `app/api/chat/anthropic/route.ts:5` imports `@anthropic-ai/sdk`
+- `app/api/chat/anthropic/route.ts:58` `Anthropic()`
+```
+
+The full, unedited reports for three public repos are in [`examples/`](examples/): chatbot-ui, [langchain-ai/chat-langchain](https://github.com/langchain-ai/chat-langchain) and [danielmiessler/fabric](https://github.com/danielmiessler/fabric).
+
+## GitHub Action
+
+The action builds the tool from this repository inside your runner and scans your checkout there.
+
+```yaml
+jobs:
+  ai-inventory:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jtizdev/ai-inventory@v0.1.0
+        with:
+          previous: .github/ai-subprocessors.json   # optional: a committed baseline
+          fail-on-added: "true"                     # optional: fail a PR that adds a vendor
+```
+
+- The reports go to `$RUNNER_TEMP/ai-inventory` and upload as the `ai-subprocessors` build artifact. The step summary shows vendor names and model ids only.
+- On pull requests the action reads `previous` from the base branch, so a PR can't add a vendor and update the baseline in the same change. It uses `git show` when the base branch is fetched, otherwise the GitHub API with the job token (`contents: read` is enough).
+- With no baseline yet, the action prints a notice and runs without `--diff`. Commit `ai-subprocessors.json` to start the change log. Set `require-baseline: "true"` to fail instead.
+- The action refuses to write reports through a symlink.
+- Inputs: `path`, `out`, `previous`, `fail-on-added`, `require-baseline`, `artifact-name`. See [`action.yml`](action.yml).
+
+The gate catches honest changes. Someone with commit access can hide a vendor from it (a file over 512 KB, a line over 2,000 characters, a `vendor/` directory, or an edit to the workflow). Protect `.github/workflows/` and the baseline file with CODEOWNERS.
+
+## How vendors are sorted
+
+Each vendor gets one tier:
+
+- **Called in code**: product code builds a client for the vendor or sends a request to its host. Only these go into the subprocessor table and the "yes" answers.
+- **Unlisted endpoint**: AI-related code sends data to a host the tool doesn't know, or to a base URL read from config. You name the vendor.
+- **Customer key**: every client for this vendor uses a key your customer supplies at run time, and the repo has a per-customer key store. These get their own section.
+- **Mentioned**: model ids, env var names, imports without a client call, or code under `examples/`, `scripts/`, `docs/`, `eval*/` and similar folders. You confirm or drop each one.
+
+Libraries (LangChain, LlamaIndex, LiteLLM, Vercel AI SDK and others) and self-hosted runtimes (Ollama, vLLM, llama.cpp) appear in a separate list. They are not subprocessors on their own.
+
+Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bedrock, Cohere, Mistral, Groq, Together, Fireworks, OpenRouter, Vercel AI Gateway, Replicate, Hugging Face Inference, DeepSeek, xAI, Perplexity, Voyage, 18 OpenAI-compatible hosts (Moonshot, DashScope, Cerebras, DeepInfra and others), the Pinecone, Weaviate, Qdrant and Chroma Cloud vector stores, and the LangSmith, Langfuse, Helicone and Braintrust tracing services. The full rule table is in [`internal/aiinv/rules.go`](internal/aiinv/rules.go).
+
+## Limits
+
+**You confirm the final list. This report points to evidence.** Code shows what your app requests (endpoints, models, `store=false`, zero-retention flags, regions). It can't show what a vendor keeps, your contract terms or your account settings.
+
+- **Languages:** Python, JavaScript/TypeScript and Go source. For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ the tool reads config and dependency files only, and the report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
+- **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
+- **Skipped:** tests, fixtures, comments, docstrings, Markdown, notebooks, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB and lines over 2,000 characters. From `.env.*` templates it reads variable names only.
+- **Not inventoried:** search and scrape APIs (Tavily, Exa, SerpAPI, Firecrawl, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.
+- A missing pattern is never reported as evidence. The questionnaire says "Not detected by the scan: needs policy answer".
+
+### Measured accuracy
+
+These are the last three review rounds before release. In each one a reviewer wrote down the true vendor list for each repo before running the scanner, then scored the output. Each round used repos the earlier rounds had not seen. A true vendor is one that non-test product code sends data to; search APIs and self-hosted runtimes don't count.
+
+| Round | Repos | "Called in code" precision | Recall, "Called in code" | Recall, any section |
+|---|---|---|---|---|
+| 3 | 11 | 36/36 (100%) | 36/50 (72%) | not measured |
+| 4 | 12 | 57/71 (80%) | 57/70 (81%) | 67/70 (96%) |
+| 5 | 12 | 65/65 (100%) | 65/76 (85.5%) | 75/76 (98.7%) |
+
+The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
+
+In every round, no planted secret (inline keys, `.env` values, URL passwords, files behind symlinks) reached any report.
+
+## Development
+
+```
+go vet ./...
+go test -race ./...
+```
+
+---
+
+Need the questionnaire answered for you, policy rows included? [diasso.dev](https://diasso.dev).

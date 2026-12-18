@@ -1,0 +1,11 @@
+# gitleaks: default rules plus the two fake fixture values the tests plant.
+# Keep each entry to one known fixture value; never allowlist a path.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "fake fixture values"
+regexes = [
+  '''^LANGCHAIN_TRACING_V2=true$''', # internal/aiinv/testdata/python-app/.env.example
+  '''s3cr3t-Passw0rd''',             # internal/aiinv/regress_test.go fake DB password
+]

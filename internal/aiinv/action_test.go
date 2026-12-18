@@ -1,0 +1,100 @@
+package aiinv
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// runActionStep runs the "Inventory AI providers" bash step of
+// action.yml with a fake ai-inventory and a fake gh on PATH.
+// gh404 lists the gh api path prefixes that answer HTTP 404.
+func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, ghOut string, err error) {
+	t.Helper()
+	for _, b := range []string{"bash", "jq"} {
+		if _, e := exec.LookPath(b); e != nil {
+			t.Skip(b + " not installed")
+		}
+	}
+	y, e := os.ReadFile(filepath.Join("..", "..", "action.yml"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, body, _ := strings.Cut(string(y), "id: inv")
+	_, body, _ = strings.Cut(body, "run: |\n")
+	body, _, _ = strings.Cut(body, "\n    - uses:")
+	var script []string
+	for _, l := range strings.Split(body, "\n") {
+		script = append(script, strings.TrimPrefix(l, "        "))
+	}
+
+	dir, _ := filepath.EvalSymlinks(t.TempDir()) // macOS: /var -> /private/var, as bash's $PWD sees it
+	ws, tmp, bin := filepath.Join(dir, "ws"), filepath.Join(dir, "tmp"), filepath.Join(dir, "bin")
+	for _, d := range []string{ws, tmp, bin} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(t, tmp, "ai-inventory", "#!/bin/sh\nexit 0\n")
+	var cases []string
+	for _, p := range gh404 {
+		cases = append(cases, "  *\""+p+"\"*) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;")
+	}
+	write(t, bin, "gh", "#!/bin/bash\ncase \"$*\" in\n"+strings.Join(cases, "\n")+"\nesac\necho '{}'\n")
+	for _, f := range []string{filepath.Join(tmp, "ai-inventory"), filepath.Join(bin, "gh")} {
+		os.Chmod(f, 0o755)
+	}
+	ghOut = filepath.Join(dir, "gh_output")
+	cmd := exec.Command("bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", strings.Join(script, "\n"))
+	cmd.Dir = ws
+	cmd.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "GITHUB_WORKSPACE=" + ws, "RUNNER_TEMP=" + tmp,
+		"GITHUB_OUTPUT=" + ghOut, "GITHUB_STEP_SUMMARY=" + filepath.Join(dir, "summary"), "GITHUB_REPOSITORY=o/r", "GITHUB_SHA=abc", "IN_PATH=."}
+	for k, v := range env {
+		if k == "symlink" {
+			os.Mkdir(filepath.Join(dir, "target"), 0o755)
+			os.Symlink(filepath.Join(dir, "target"), filepath.Join(ws, v))
+			continue
+		}
+		cmd.Env = append(cmd.Env, k+"="+v)
+	}
+	b, err := cmd.CombinedOutput()
+	g, _ := os.ReadFile(ghOut)
+	return string(b), string(g), err
+}
+
+// act/: a committed `ai-inventory -> ../target` symlink with out=ai-inventory/
+// (trailing slash) must be refused, and no out= may reach the upload step.
+func TestActionSymlinkTrailingSlash(t *testing.T) {
+	for _, o := range []string{"ai-inventory/", "ai-inventory//", "ai-inventory/.", "./ai-inventory/"} {
+		out, ghOut, err := runActionStep(t, map[string]string{"symlink": "ai-inventory", "IN_OUT": o})
+		if err == nil || !strings.Contains(out, "is a symlink") || strings.Contains(ghOut, "out=") {
+			t.Errorf("out=%q: want refusal and no output, got err=%v out=%q gh_output=%q", o, err, out, ghOut)
+		}
+	}
+	// A real directory still works and is uploaded.
+	out, ghOut, err := runActionStep(t, map[string]string{"IN_OUT": "reports/"})
+	if err != nil || !strings.Contains(ghOut, "out=") || strings.HasSuffix(strings.TrimSpace(ghOut), "/") {
+		t.Errorf("plain dir: err=%v out=%q gh_output=%q", err, out, ghOut)
+	}
+}
+
+// M7: a 404 on the baseline is a first run only when the base branch is
+// readable; a 404 on the branch too (no permission, bad ref) fails closed.
+func TestActionBaseline404(t *testing.T) {
+	pr := map[string]string{"IN_PREV": "ai-subprocessors.json", "IN_FAIL": "true", "GITHUB_BASE_REF": "main"}
+	out, _, err := runActionStep(t, pr, "contents/ai-subprocessors.json")
+	if err != nil || !strings.Contains(out, "first run") {
+		t.Errorf("missing file on a readable branch = first run; err=%v out=%q", err, out)
+	}
+	out, _, err = runActionStep(t, pr, "contents/")
+	if err == nil || !strings.Contains(out, "::error::could not read the baseline") {
+		t.Errorf("404 on the branch must fail closed; err=%v out=%q", err, out)
+	}
+	pr["IN_REQUIRE"] = "true"
+	out, _, err = runActionStep(t, pr, "contents/ai-subprocessors.json")
+	if err == nil || !strings.Contains(out, "require-baseline") {
+		t.Errorf("require-baseline: err=%v out=%q", err, out)
+	}
+}

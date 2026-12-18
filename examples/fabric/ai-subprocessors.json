@@ -1,0 +1,4914 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "github.com/danielmiessler/fabric",
+  "commit": "1fd2ce8bd7bf3597d8180a5a4f5bb3f41fea97c3",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 289,
+  "code_files_analysed": 225,
+  "providers": [
+    {
+      "id": "aimlapi",
+      "name": "AI/ML API",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.aimlapi.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "dashscope",
+      "name": "Alibaba Cloud Model Studio (DashScope / Qwen)",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "dashscope.aliyuncs.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "bedrock",
+      "name": "Amazon Bedrock",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "amazon.nova-pro-v1:0",
+        "anthropic.claude-haiku-4-5-20251001-v1:0",
+        "anthropic.claude-opus-4-6-v1",
+        "eu.anthropic.claude-opus-4-6-v1",
+        "us.amazon.nova-pro-v1:0",
+        "us.anthropic.claude-3-5-haiku-20241022-v1:0",
+        "us.anthropic.claude-3-5-sonnet-20240620-v1:0",
+        "us.anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "us.anthropic.claude-3-7-sonnet-20250219-v1:0",
+        "us.anthropic.claude-3-opus-20240229-v1:0",
+        "us.anthropic.claude-3-sonnet-20240229-v1:0",
+        "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+        "us.anthropic.claude-opus-4-1-20250805-v1:0",
+        "us.anthropic.claude-opus-4-20250514-v1:0",
+        "us.anthropic.claude-opus-4-5-20251101-v1:0",
+        "us.anthropic.claude-opus-4-6-v1",
+        "us.anthropic.claude-opus-4-6-v1:0",
+        "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+        "us.meta.llama3-3-70b-instruct-v1:0"
+      ],
+      "regions": [
+        "eu (cross-region inference profile)",
+        "us (cross-region inference profile)"
+      ],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        "go.mod",
+        "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+        "internal/plugins/ai/bedrock/bedrock.go"
+      ],
+      "evidence_count": 27
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "claude-3",
+        "claude-haiku-4-5",
+        "claude-haiku-5",
+        "claude-opus-4-0",
+        "claude-opus-4-1",
+        "claude-opus-4-2025",
+        "claude-opus-4-5",
+        "claude-opus-4-6",
+        "claude-opus-4-7",
+        "claude-opus-4-8",
+        "claude-opus-5",
+        "claude-opus-5-5",
+        "claude-sonnet-4-0",
+        "claude-sonnet-4-2025",
+        "claude-sonnet-4-5",
+        "claude-sonnet-4-6",
+        "claude-sonnet-5",
+        "claude-sonnet-5-5"
+      ],
+      "regions": [],
+      "endpoints": [
+        "api.anthropic.com"
+      ],
+      "data_categories": [],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        "cmd/generate_changelog/internal/changelog/summarize.go",
+        "docs/examples/fact-checked-brief.yaml",
+        "go.mod",
+        "internal/plugins/ai/anthropic/anthropic.go",
+        "internal/plugins/ai/vertexai/vertexai.go",
+        "internal/server/configuration.go",
+        "internal/server/provider_error.go"
+      ],
+      "evidence_count": 72
+    },
+    {
+      "id": "atlascloud",
+      "name": "Atlas Cloud",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.atlascloud.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "cerebras",
+      "name": "Cerebras",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.cerebras.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.deepseek.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go",
+        "internal/server/configuration.go"
+      ],
+      "evidence_count": 3
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini API",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
+        "gemini-3-flash-preview",
+        "gemini-3-pro-preview",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        "go.mod",
+        "internal/plugins/ai/azureaigateway/backend_vertex_ai.go",
+        "internal/plugins/ai/gemini/gemini.go",
+        "internal/plugins/ai/geminicommon/geminicommon.go",
+        "internal/plugins/ai/vertexai/models.go",
+        "internal/plugins/ai/vertexai/vertexai.go",
+        "internal/server/configuration.go",
+        "internal/server/provider_error.go"
+      ],
+      "evidence_count": 27
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "Qwen/QwQ-32B",
+        "Qwen/Qwen2.5-72B-Instruct",
+        "Qwen/Qwen3-235B-A22B-Instruct-2507",
+        "Qwen/Qwen3-32B",
+        "deepseek-ai/DeepSeek-R1",
+        "deepseek-ai/DeepSeek-V3.1-Terminus",
+        "deepseek-ai/DeepSeek-V3.2",
+        "llama-3.3-70b-versatile",
+        "qwen-2.5-coder-32b"
+      ],
+      "regions": [],
+      "endpoints": [
+        "api.groq.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go",
+        "internal/server/configuration.go"
+      ],
+      "evidence_count": 12
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.minimax.io"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.mistral.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go",
+        "internal/server/configuration.go"
+      ],
+      "evidence_count": 3
+    },
+    {
+      "id": "novita",
+      "name": "Novita AI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.novita.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gpt-35-turbo",
+        "gpt-4-turbo",
+        "gpt-4o",
+        "gpt-4o-mini",
+        "gpt-4o-mini-search-preview",
+        "gpt-4o-mini-search-preview-2025-03-11",
+        "gpt-4o-search-preview",
+        "gpt-4o-search-preview-2025-03-11",
+        "gpt-5",
+        "gpt-5-nano",
+        "gpt-5.2",
+        "gpt-6",
+        "o1-mini"
+      ],
+      "regions": [],
+      "endpoints": [
+        "api.openai.com",
+        "chatgpt.com"
+      ],
+      "data_categories": [],
+      "flags": [
+        "streaming"
+      ],
+      "files": [
+        "docs/notification-config.yaml",
+        "go.mod",
+        "internal/cli/listing.go",
+        "internal/plugins/ai/azure/azure.go",
+        "internal/plugins/ai/azure_entra/azure_entra.go",
+        "internal/plugins/ai/azureaigateway/backend_azure_openai.go",
+        "internal/plugins/ai/codex/codex.go",
+        "internal/plugins/ai/codex/errors.go",
+        "internal/plugins/ai/codex/token.go",
+        "internal/plugins/ai/exolab/exolab.go",
+        "internal/plugins/ai/openai/chat_completions.go",
+        "internal/plugins/ai/openai/openai.go",
+        "internal/plugins/ai/openai/openai_audio.go",
+        "internal/plugins/ai/openai/openai_image.go",
+        "internal/plugins/ai/perplexity/perplexity.go",
+        "internal/server/configuration.go",
+        "internal/server/provider_error.go"
+      ],
+      "evidence_count": 111
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "note": "Gateway: forwards prompts to the upstream model vendor it routes to.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-opus-4-1-20250805",
+        "claude-opus-4-20250514",
+        "claude-opus-4-5-20251101",
+        "claude-opus-4-6",
+        "claude-sonnet-4-20250514",
+        "claude-sonnet-4-5-20250929",
+        "deepseek/deepseek-v3.1",
+        "gemini-2.0-flash-001",
+        "gemini-2.0-pro-exp-02-05",
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+        "gemini-3-flash-preview",
+        "gemini-3-pro-preview",
+        "gpt-4.1",
+        "gpt-4.1-mini",
+        "gpt-4.1-nano",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-mini",
+        "gpt-5",
+        "gpt-5-codex",
+        "gpt-5-mini",
+        "gpt-5-nano",
+        "gpt-5.1",
+        "gpt-5.1-chat-latest",
+        "gpt-5.1-codex",
+        "gpt-5.1-codex-max",
+        "gpt-5.2",
+        "gpt-5.2-chat-latest",
+        "gpt-5.2-codex",
+        "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
+        "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo",
+        "meta-llama/Meta-Llama-3.1-70B-Instruct",
+        "meta-llama/Meta-Llama-3.1-8B-Instruct",
+        "o3-mini",
+        "o3-pro",
+        "o4-mini",
+        "openai/gpt-oss-120b",
+        "qwen/qwen3-coder-480b-a35b-instruct"
+      ],
+      "regions": [],
+      "endpoints": [
+        "openrouter.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go",
+        "internal/server/configuration.go"
+      ],
+      "evidence_count": 42
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.perplexity.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/perplexity/perplexity.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "siliconflow",
+      "name": "SiliconFlow",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.siliconflow.cn"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "together",
+      "name": "Together AI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.together.xyz"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "zhipu",
+      "name": "Zhipu AI / Z.ai (GLM)",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.z.ai",
+        "open.bigmodel.cn"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "xai",
+      "name": "xAI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "grok-4-0709",
+        "grok-4-1-fast-non-reasoning",
+        "grok-4-fast-non-reasoning",
+        "grok-code-fast-1"
+      ],
+      "regions": [],
+      "endpoints": [
+        "api.x.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 5
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (self-hosted)",
+      "kind": "self-hosted",
+      "subprocessor": false,
+      "tier": "called-in-code",
+      "purposes": [
+        "self-hosted model inference"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/ollama/ollama.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:aigrow.gg",
+      "name": "Unlisted AI endpoint aigrow.gg",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "aigrow.gg"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:aistupidlevel.info",
+      "name": "Unlisted AI endpoint aistupidlevel.info",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "aistupidlevel.info"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.airub.ru",
+      "name": "Unlisted AI endpoint api.airub.ru",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.airub.ru"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.atlara.ai",
+      "name": "Unlisted AI endpoint api.atlara.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.atlara.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.bf16.ai",
+      "name": "Unlisted AI endpoint api.bf16.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.bf16.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.cheapaimodel.ai",
+      "name": "Unlisted AI endpoint api.cheapaimodel.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.cheapaimodel.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.cheaperinference.com",
+      "name": "Unlisted AI endpoint api.cheaperinference.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.cheaperinference.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.demonroute.com",
+      "name": "Unlisted AI endpoint api.demonroute.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.demonroute.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.digitalocean.com",
+      "name": "Unlisted AI endpoint api.digitalocean.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.digitalocean.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/digitalocean/digitalocean.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.edenai.run",
+      "name": "Unlisted AI endpoint api.edenai.run",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.edenai.run"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.empiriolabs.ai",
+      "name": "Unlisted AI endpoint api.empiriolabs.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.empiriolabs.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.fluence.cloud",
+      "name": "Unlisted AI endpoint api.fluence.cloud",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.fluence.cloud"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.gmi-serving.com",
+      "name": "Unlisted AI endpoint api.gmi-serving.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.gmi-serving.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.hopscotchlabs.ai",
+      "name": "Unlisted AI endpoint api.hopscotchlabs.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.hopscotchlabs.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.impact-relay.com",
+      "name": "Unlisted AI endpoint api.impact-relay.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.impact-relay.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.inference.net",
+      "name": "Unlisted AI endpoint api.inference.net",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.inference.net"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.langdock.com",
+      "name": "Unlisted AI endpoint api.langdock.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.langdock.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.llm.buzz",
+      "name": "Unlisted AI endpoint api.llm.buzz",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.llm.buzz"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "endpoint:api.lunomi.io",
+      "name": "Unlisted AI endpoint api.lunomi.io",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.lunomi.io"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.mammouth.ai",
+      "name": "Unlisted AI endpoint api.mammouth.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.mammouth.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.martllm.com",
+      "name": "Unlisted AI endpoint api.martllm.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.martllm.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.nodecode.ai",
+      "name": "Unlisted AI endpoint api.nodecode.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.nodecode.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.notholy.com",
+      "name": "Unlisted AI endpoint api.notholy.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.notholy.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.openlux.ai",
+      "name": "Unlisted AI endpoint api.openlux.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.openlux.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.opper.ai",
+      "name": "Unlisted AI endpoint api.opper.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.opper.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.orcarouter.ai",
+      "name": "Unlisted AI endpoint api.orcarouter.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.orcarouter.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.pzero.studio",
+      "name": "Unlisted AI endpoint api.pzero.studio",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.pzero.studio"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.runcrate.ai",
+      "name": "Unlisted AI endpoint api.runcrate.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.runcrate.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.stdcmpt.com",
+      "name": "Unlisted AI endpoint api.stdcmpt.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.stdcmpt.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.straitly.ai",
+      "name": "Unlisted AI endpoint api.straitly.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.straitly.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.teamorouter.com",
+      "name": "Unlisted AI endpoint api.teamorouter.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.teamorouter.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.topxai.xyz",
+      "name": "Unlisted AI endpoint api.topxai.xyz",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.topxai.xyz"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.totalgpt.ai",
+      "name": "Unlisted AI endpoint api.totalgpt.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.totalgpt.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.trustedrouter.com",
+      "name": "Unlisted AI endpoint api.trustedrouter.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.trustedrouter.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.venice.ai",
+      "name": "Unlisted AI endpoint api.venice.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.venice.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.y-api.bestvirtualgoods.com",
+      "name": "Unlisted AI endpoint api.y-api.bestvirtualgoods.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.y-api.bestvirtualgoods.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:ark.cn-beijing.volces.com",
+      "name": "Unlisted AI endpoint ark.cn-beijing.volces.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "ark.cn-beijing.volces.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:atmorouter.dev",
+      "name": "Unlisted AI endpoint atmorouter.dev",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "atmorouter.dev"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:auth.openai.com",
+      "name": "Unlisted AI endpoint auth.openai.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "auth.openai.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/codex/codex.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:brocod.ing",
+      "name": "Unlisted AI endpoint brocod.ing",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "brocod.ing"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:cloudgpu.app",
+      "name": "Unlisted AI endpoint cloudgpu.app",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "cloudgpu.app"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:futurmix.ai",
+      "name": "Unlisted AI endpoint futurmix.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "futurmix.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:global.api-route.com",
+      "name": "Unlisted AI endpoint global.api-route.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "global.api-route.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:infer.flow7.org",
+      "name": "Unlisted AI endpoint infer.flow7.org",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "infer.flow7.org"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:inference-api.worldrouter.ai",
+      "name": "Unlisted AI endpoint inference-api.worldrouter.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "inference-api.worldrouter.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:inference.do-ai.run",
+      "name": "Unlisted AI endpoint inference.do-ai.run",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "inference.do-ai.run"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/digitalocean/digitalocean.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:inference.trymorse.ai",
+      "name": "Unlisted AI endpoint inference.trymorse.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "inference.trymorse.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:llm.wiro.ai",
+      "name": "Unlisted AI endpoint llm.wiro.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "llm.wiro.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:llmtr.com",
+      "name": "Unlisted AI endpoint llmtr.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "llmtr.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:lowrefusal.com",
+      "name": "Unlisted AI endpoint lowrefusal.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "lowrefusal.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:oai.endpoints.kepler.ai.cloud.ovh.net",
+      "name": "Unlisted AI endpoint oai.endpoints.kepler.ai.cloud.ovh.net",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "oai.endpoints.kepler.ai.cloud.ovh.net"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:obscurify.ai",
+      "name": "Unlisted AI endpoint obscurify.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "obscurify.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:onomeo.com",
+      "name": "Unlisted AI endpoint onomeo.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "onomeo.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:opencode.ai",
+      "name": "Unlisted AI endpoint opencode.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "opencode.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "endpoint:routellm.abacus.ai",
+      "name": "Unlisted AI endpoint routellm.abacus.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "routellm.abacus.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "endpoint:router.hostinger.com",
+      "name": "Unlisted AI endpoint router.hostinger.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "router.hostinger.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:router.requesty.ai",
+      "name": "Unlisted AI endpoint router.requesty.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "router.requesty.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:synap402.com",
+      "name": "Unlisted AI endpoint synap402.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "synap402.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:synthorai.io",
+      "name": "Unlisted AI endpoint synthorai.io",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "synthorai.io"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:uncensoredlabs.dev",
+      "name": "Unlisted AI endpoint uncensoredlabs.dev",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "uncensoredlabs.dev"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:vuto.ai",
+      "name": "Unlisted AI endpoint vuto.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "vuto.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:webwright.ai",
+      "name": "Unlisted AI endpoint webwright.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "webwright.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:www.ruapi.ai",
+      "name": "Unlisted AI endpoint www.ruapi.ai",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "www.ruapi.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    }
+  ],
+  "findings": [
+    {
+      "file": "cmd/generate_changelog/internal/changelog/summarize.go",
+      "line": 10,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-5",
+      "model": "claude-opus-5"
+    },
+    {
+      "file": "docs/examples/fact-checked-brief.yaml",
+      "line": 13,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-5-5",
+      "model": "claude-opus-5-5",
+      "dev_only": true
+    },
+    {
+      "file": "docs/examples/fact-checked-brief.yaml",
+      "line": 18,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-haiku-4-5",
+      "model": "claude-haiku-4-5",
+      "dev_only": true
+    },
+    {
+      "file": "docs/notification-config.yaml",
+      "line": 20,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5.2",
+      "model": "gpt-5.2",
+      "dev_only": true
+    },
+    {
+      "file": "go.mod",
+      "line": 7,
+      "provider": "anthropic",
+      "kind": "dependency",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2"
+    },
+    {
+      "file": "go.mod",
+      "line": 12,
+      "provider": "bedrock",
+      "kind": "dependency",
+      "match": "github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
+    },
+    {
+      "file": "go.mod",
+      "line": 23,
+      "kind": "mcp",
+      "match": "github.com/modelcontextprotocol/go-sdk"
+    },
+    {
+      "file": "go.mod",
+      "line": 25,
+      "provider": "openai",
+      "kind": "dependency",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "go.mod",
+      "line": 164,
+      "provider": "google-gemini",
+      "kind": "dependency",
+      "match": "google.golang.org/genai"
+    },
+    {
+      "file": "go.sum",
+      "line": 0,
+      "kind": "lockfile",
+      "match": "go.sum"
+    },
+    {
+      "file": "internal/cli/listing.go",
+      "line": 8,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 12,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 13,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2/option"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 22,
+      "provider": "anthropic",
+      "kind": "endpoint",
+      "match": "api.anthropic.com"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 23,
+      "provider": "anthropic",
+      "kind": "host",
+      "match": "api.anthropic.com"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 34,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3",
+      "model": "claude-3"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 35,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-0",
+      "model": "claude-opus-4-0"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 36,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-2025",
+      "model": "claude-opus-4-2025"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 38,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-4-0",
+      "model": "claude-sonnet-4-0"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 39,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-4-2025",
+      "model": "claude-sonnet-4-2025"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 41,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-1",
+      "model": "claude-opus-4-1"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 42,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-5",
+      "model": "claude-opus-4-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 43,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-6",
+      "model": "claude-opus-4-6"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 44,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-4-5",
+      "model": "claude-sonnet-4-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 45,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-4-6",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 46,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-haiku-4-5",
+      "model": "claude-haiku-4-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 93,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-7",
+      "model": "claude-opus-4-7"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 94,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-4-8",
+      "model": "claude-opus-4-8"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 95,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-5",
+      "model": "claude-opus-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 96,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-5",
+      "model": "claude-sonnet-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 97,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-haiku-5",
+      "model": "claude-haiku-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 106,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-opus-5-5",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 107,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-5-5",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 257,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 279,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-5-5",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 280,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewThinkingConfigBetweenToolsParam()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 285,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewThinkingConfigDisabledParam()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 290,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.OutputConfigEffort()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 292,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.ThinkingConfigParamOfEnabled()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 298,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.ThinkingConfigParamOfEnabled()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 317,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "Messages.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 320,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "Messages.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 379,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.Model()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 388,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewCacheControlEphemeralParam()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 393,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.Opt()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 422,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "Messages.New",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 425,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "Messages.New",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 512,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewAssistantMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 514,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 520,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 525,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 528,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewAssistantMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 536,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 562,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewTextBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 568,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewTextBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 587,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewTextBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 593,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewTextBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 609,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewDocumentBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 612,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewImageBlockBase64()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 618,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewDocumentBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/anthropic/anthropic.go",
+      "line": 620,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewImageBlock()"
+    },
+    {
+      "file": "internal/plugins/ai/azure/azure.go",
+      "line": 12,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/azure/azure.go",
+      "line": 13,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/azure"
+    },
+    {
+      "file": "internal/plugins/ai/azure/azure.go",
+      "line": 59,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaiapi.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/azure/azure.go",
+      "line": 60,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "azure.WithEndpoint()"
+    },
+    {
+      "file": "internal/plugins/ai/azure/azure.go",
+      "line": 61,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "azure.WithAPIKey()"
+    },
+    {
+      "file": "internal/plugins/ai/azure_entra/azure_entra.go",
+      "line": 14,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/azure_entra/azure_entra.go",
+      "line": 15,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/azure"
+    },
+    {
+      "file": "internal/plugins/ai/azure_entra/azure_entra.go",
+      "line": 64,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaiapi.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/azure_entra/azure_entra.go",
+      "line": 65,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "azure.WithEndpoint()"
+    },
+    {
+      "file": "internal/plugins/ai/azure_entra/azure_entra.go",
+      "line": 66,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "azure.WithTokenCredential()"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_azure_openai.go",
+      "line": 41,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_azure_openai.go",
+      "line": 42,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-mini",
+      "model": "gpt-4o-mini"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_azure_openai.go",
+      "line": 43,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4-turbo",
+      "model": "gpt-4-turbo"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_azure_openai.go",
+      "line": 44,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-35-turbo",
+      "model": "gpt-35-turbo"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_azure_openai.go",
+      "line": 46,
+      "provider": "openai",
+      "kind": "model",
+      "match": "o1-mini",
+      "model": "o1-mini"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 34,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-3-opus-20240229-v1:0",
+      "model": "us.anthropic.claude-3-opus-20240229-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 35,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-3-sonnet-20240229-v1:0",
+      "model": "us.anthropic.claude-3-sonnet-20240229-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 36,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-3-5-haiku-20241022-v1:0",
+      "model": "us.anthropic.claude-3-5-haiku-20241022-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 37,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-3-5-sonnet-20240620-v1:0",
+      "model": "us.anthropic.claude-3-5-sonnet-20240620-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 38,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "model": "us.anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 39,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-3-7-sonnet-20250219-v1:0",
+      "model": "us.anthropic.claude-3-7-sonnet-20250219-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 40,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 41,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-opus-4-20250514-v1:0",
+      "model": "us.anthropic.claude-opus-4-20250514-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 42,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-opus-4-1-20250805-v1:0",
+      "model": "us.anthropic.claude-opus-4-1-20250805-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 43,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+      "model": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 44,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-opus-4-6-v1:0",
+      "model": "us.anthropic.claude-opus-4-6-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_bedrock.go",
+      "line": 45,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+      "model": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_vertex_ai.go",
+      "line": 32,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3.8-flash",
+      "model": "gemini-3.8-flash"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_vertex_ai.go",
+      "line": 33,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_vertex_ai.go",
+      "line": 34,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "file": "internal/plugins/ai/azureaigateway/backend_vertex_ai.go",
+      "line": 35,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3-pro-preview",
+      "model": "gemini-3-pro-preview"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 36,
+      "provider": "bedrock",
+      "kind": "import",
+      "match": "github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 37,
+      "provider": "bedrock",
+      "kind": "import",
+      "match": "github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 92,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-opus-4-6-v1",
+      "model": "us.anthropic.claude-opus-4-6-v1",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 93,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 94,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.amazon.nova-pro-v1:0",
+      "model": "us.amazon.nova-pro-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 95,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.meta.llama3-3-70b-instruct-v1:0",
+      "model": "us.meta.llama3-3-70b-instruct-v1:0",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 102,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "anthropic.claude-opus-4-6-v1",
+      "model": "anthropic.claude-opus-4-6-v1"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 103,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "anthropic.claude-haiku-4-5-20251001-v1:0",
+      "model": "anthropic.claude-haiku-4-5-20251001-v1:0"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 104,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "amazon.nova-pro-v1:0",
+      "model": "amazon.nova-pro-v1:0"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 106,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "us.anthropic.claude-opus-4-6-v1",
+      "model": "us.anthropic.claude-opus-4-6-v1",
+      "region": "us (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 108,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "eu.anthropic.claude-opus-4-6-v1",
+      "model": "eu.anthropic.claude-opus-4-6-v1",
+      "region": "eu (cross-region inference profile)"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 414,
+      "provider": "bedrock",
+      "kind": "vendor-call",
+      "match": "bedrockruntime.NewFromConfig()"
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 488,
+      "provider": "bedrock",
+      "kind": "call",
+      "match": "ConverseStream",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/bedrock/bedrock.go",
+      "line": 558,
+      "provider": "bedrock",
+      "kind": "call",
+      "match": "Converse",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "internal/plugins/ai/claudecode/claudecode.go",
+      "line": 116,
+      "kind": "system-prompt",
+      "match": "system = a"
+    },
+    {
+      "file": "internal/plugins/ai/claudecode/claudecode.go",
+      "line": 122,
+      "kind": "system-prompt",
+      "match": "system = s"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 22,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 23,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/option"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 24,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/responses"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 25,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/shared/constant"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 30,
+      "kind": "consumer-endpoint",
+      "match": "chatgpt.com/backend-api"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 30,
+      "provider": "openai",
+      "kind": "endpoint",
+      "match": "chatgpt.com"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 31,
+      "provider": "endpoint:auth.openai.com",
+      "kind": "endpoint",
+      "match": "auth.openai.com"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 175,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaiapi.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 276,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Responses.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 286,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseOutputTextDelta()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 323,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Responses.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 328,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseOutputTextDelta()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 335,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseOutputTextDone()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 337,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseCompleted()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 350,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseFailed()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 385,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaiapi.String()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/codex.go",
+      "line": 386,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaiapi.Bool()"
+    },
+    {
+      "file": "internal/plugins/ai/codex/errors.go",
+      "line": 12,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/codex/token.go",
+      "line": 15,
+      "provider": "openai",
+      "kind": "host",
+      "match": "api.openai.com"
+    },
+    {
+      "file": "internal/plugins/ai/codex/token.go",
+      "line": 16,
+      "provider": "openai",
+      "kind": "host",
+      "match": "api.openai.com"
+    },
+    {
+      "file": "internal/plugins/ai/digitalocean/digitalocean.go",
+      "line": 19,
+      "provider": "endpoint:inference.do-ai.run",
+      "kind": "endpoint",
+      "match": "inference.do-ai.run"
+    },
+    {
+      "file": "internal/plugins/ai/digitalocean/digitalocean.go",
+      "line": 20,
+      "provider": "endpoint:api.digitalocean.com",
+      "kind": "endpoint",
+      "match": "api.digitalocean.com"
+    },
+    {
+      "file": "internal/plugins/ai/exolab/exolab.go",
+      "line": 9,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/exolab/exolab.go",
+      "line": 10,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/option"
+    },
+    {
+      "file": "internal/plugins/ai/exolab/exolab.go",
+      "line": 44,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaiapi.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 19,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "google.golang.org/genai"
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 66,
+      "provider": "google-gemini",
+      "kind": "vendor-call",
+      "match": "genai.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 96,
+      "provider": "google-gemini",
+      "kind": "vendor-call",
+      "match": "genai.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 110,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "GenerateContent",
+      "purpose": "chat / text generation",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 127,
+      "provider": "google-gemini",
+      "kind": "vendor-call",
+      "match": "genai.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 141,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "GenerateContentStream",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 297,
+      "provider": "google-gemini",
+      "kind": "vendor-call",
+      "match": "genai.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/gemini/gemini.go",
+      "line": 343,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "GenerateContent",
+      "purpose": "chat / text generation",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/geminicommon/geminicommon.go",
+      "line": 9,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "google.golang.org/genai"
+    },
+    {
+      "file": "internal/plugins/ai/ollama/ollama.go",
+      "line": 26,
+      "provider": "ollama",
+      "kind": "vendor-call",
+      "match": "localhost:11434"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 11,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 12,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/option"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 13,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/shared"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 22,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Chat.Completions.New",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 39,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Bool()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 41,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Chat.Completions.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 93,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Int()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 95,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Int()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 100,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Float()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 102,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Float()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 105,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Float()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 108,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Float()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 111,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Int()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 125,
+      "kind": "system-prompt",
+      "match": "SystemMessage("
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 125,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.SystemMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 132,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.TextContentPart()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 134,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.ImageContentPart()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 137,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.UserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 139,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.UserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 141,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.AssistantMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/chat_completions.go",
+      "line": 143,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.UserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 20,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 21,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/option"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 22,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/packages/pagination"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 23,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/responses"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 24,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/shared"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 25,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/shared/constant"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 29,
+      "provider": "openai",
+      "kind": "endpoint",
+      "match": "api.openai.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 153,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 194,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Responses.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 201,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseCompleted()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 205,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseIncomplete()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 211,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseFailed()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 217,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseOutputTextDelta()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 222,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "constant.ResponseOutputTextDone()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 281,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Responses.New",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 300,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5",
+      "model": "gpt-5"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 301,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-6",
+      "model": "gpt-6"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 321,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-mini-search-preview",
+      "model": "gpt-4o-mini-search-preview"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 322,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-mini-search-preview-2025-03-11",
+      "model": "gpt-4o-mini-search-preview-2025-03-11"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 323,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-search-preview",
+      "model": "gpt-4o-search-preview"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 324,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-search-preview-2025-03-11",
+      "model": "gpt-4o-search-preview-2025-03-11"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 368,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ToolParamOfWebSearchPreview()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 372,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.String()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 376,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ToolParamOfWebSearch()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 380,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.String()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 389,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ToolParamOfWebSearch()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 405,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Int()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 409,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Float()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 411,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Float()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 445,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.EasyInputMessageRole()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 452,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ResponseInputContentParamOfInputText()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 454,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ResponseInputContentParamOfInputImage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 456,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.String()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 461,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ResponseInputMessageContentListParam()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 462,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ResponseInputItemParamOfMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai.go",
+      "line": 464,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ResponseInputItemParamOfMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_audio.go",
+      "line": 19,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_audio.go",
+      "line": 102,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.AudioModel()"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_image.go",
+      "line": 13,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/packages/param"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_image.go",
+      "line": 14,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/responses"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_image.go",
+      "line": 25,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5",
+      "model": "gpt-5"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_image.go",
+      "line": 26,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5-nano",
+      "model": "gpt-5-nano"
+    },
+    {
+      "file": "internal/plugins/ai/openai/openai_image.go",
+      "line": 27,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5.2",
+      "model": "gpt-5.2"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 16,
+      "provider": "endpoint:routellm.abacus.ai",
+      "kind": "endpoint",
+      "match": "routellm.abacus.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 165,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-4o-2024-11-20",
+      "model": "gpt-4o-2024-11-20"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 166,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-4o-mini",
+      "model": "gpt-4o-mini"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 167,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "o4-mini",
+      "model": "o4-mini"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 168,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "o3-pro",
+      "model": "o3-pro"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 170,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "o3-mini",
+      "model": "o3-mini"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 171,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-4.1",
+      "model": "gpt-4.1"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 172,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-4.1-mini",
+      "model": "gpt-4.1-mini"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 173,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-4.1-nano",
+      "model": "gpt-4.1-nano"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 174,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5",
+      "model": "gpt-5"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 175,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5-mini",
+      "model": "gpt-5-mini"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 176,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5-nano",
+      "model": "gpt-5-nano"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 177,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5-codex",
+      "model": "gpt-5-codex"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 178,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.1",
+      "model": "gpt-5.1"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 179,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.1-codex",
+      "model": "gpt-5.1-codex"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 180,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.1-codex-max",
+      "model": "gpt-5.1-codex-max"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 181,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.1-chat-latest",
+      "model": "gpt-5.1-chat-latest"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 182,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.2",
+      "model": "gpt-5.2"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 183,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.2-chat-latest",
+      "model": "gpt-5.2-chat-latest"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 184,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gpt-5.2-codex",
+      "model": "gpt-5.2-codex"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 185,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "openai/gpt-oss-120b",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 186,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-sonnet-4-20250514",
+      "model": "claude-sonnet-4-20250514"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 187,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-opus-4-20250514",
+      "model": "claude-opus-4-20250514"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 188,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-opus-4-1-20250805",
+      "model": "claude-opus-4-1-20250805"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 189,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-sonnet-4-5-20250929",
+      "model": "claude-sonnet-4-5-20250929"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 190,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-haiku-4-5-20251001",
+      "model": "claude-haiku-4-5-20251001"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 191,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-opus-4-5-20251101",
+      "model": "claude-opus-4-5-20251101"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 192,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "claude-opus-4-6",
+      "model": "claude-opus-4-6"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 193,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
+      "model": "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 194,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo",
+      "model": "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 195,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "meta-llama/Meta-Llama-3.1-70B-Instruct",
+      "model": "meta-llama/Meta-Llama-3.1-70B-Instruct"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 196,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+      "model": "meta-llama/Meta-Llama-3.1-8B-Instruct"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 197,
+      "provider": "groq",
+      "kind": "model",
+      "match": "llama-3.3-70b-versatile",
+      "model": "llama-3.3-70b-versatile"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 198,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gemini-2.0-flash-001",
+      "model": "gemini-2.0-flash-001"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 199,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gemini-2.0-pro-exp-02-05",
+      "model": "gemini-2.0-pro-exp-02-05"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 200,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gemini-2.5-pro",
+      "model": "gemini-2.5-pro"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 201,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gemini-2.5-flash",
+      "model": "gemini-2.5-flash"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 202,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gemini-3-pro-preview",
+      "model": "gemini-3-pro-preview"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 203,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "gemini-3-flash-preview",
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 204,
+      "provider": "groq",
+      "kind": "model",
+      "match": "qwen-2.5-coder-32b",
+      "model": "qwen-2.5-coder-32b"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 205,
+      "provider": "groq",
+      "kind": "model",
+      "match": "Qwen/Qwen2.5-72B-Instruct",
+      "model": "Qwen/Qwen2.5-72B-Instruct"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 206,
+      "provider": "groq",
+      "kind": "model",
+      "match": "Qwen/QwQ-32B",
+      "model": "Qwen/QwQ-32B"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 207,
+      "provider": "groq",
+      "kind": "model",
+      "match": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "model": "Qwen/Qwen3-235B-A22B-Instruct-2507"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 208,
+      "provider": "groq",
+      "kind": "model",
+      "match": "Qwen/Qwen3-32B",
+      "model": "Qwen/Qwen3-32B"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 209,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "qwen/qwen3-coder-480b-a35b-instruct",
+      "model": "qwen/qwen3-coder-480b-a35b-instruct"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 211,
+      "provider": "xai",
+      "kind": "model",
+      "match": "grok-4-0709",
+      "model": "grok-4-0709"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 212,
+      "provider": "xai",
+      "kind": "model",
+      "match": "grok-4-fast-non-reasoning",
+      "model": "grok-4-fast-non-reasoning"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 213,
+      "provider": "xai",
+      "kind": "model",
+      "match": "grok-4-1-fast-non-reasoning",
+      "model": "grok-4-1-fast-non-reasoning"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 214,
+      "provider": "xai",
+      "kind": "model",
+      "match": "grok-code-fast-1",
+      "model": "grok-code-fast-1"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 217,
+      "provider": "openrouter",
+      "kind": "model",
+      "match": "deepseek/deepseek-v3.1",
+      "model": "deepseek/deepseek-v3.1"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 218,
+      "provider": "groq",
+      "kind": "model",
+      "match": "deepseek-ai/DeepSeek-V3.1-Terminus",
+      "model": "deepseek-ai/DeepSeek-V3.1-Terminus"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 219,
+      "provider": "groq",
+      "kind": "model",
+      "match": "deepseek-ai/DeepSeek-R1",
+      "model": "deepseek-ai/DeepSeek-R1"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 220,
+      "provider": "groq",
+      "kind": "model",
+      "match": "deepseek-ai/DeepSeek-V3.2",
+      "model": "deepseek-ai/DeepSeek-V3.2"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 241,
+      "provider": "endpoint:routellm.abacus.ai",
+      "kind": "endpoint",
+      "match": "routellm.abacus.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 247,
+      "provider": "endpoint:aigrow.gg",
+      "kind": "endpoint",
+      "match": "aigrow.gg"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 252,
+      "provider": "aimlapi",
+      "kind": "endpoint",
+      "match": "api.aimlapi.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 257,
+      "provider": "endpoint:api.airub.ru",
+      "kind": "endpoint",
+      "match": "api.airub.ru"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 262,
+      "provider": "endpoint:aistupidlevel.info",
+      "kind": "endpoint",
+      "match": "aistupidlevel.info"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 267,
+      "provider": "dashscope",
+      "kind": "endpoint",
+      "match": "dashscope.aliyuncs.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 278,
+      "provider": "endpoint:global.api-route.com",
+      "kind": "endpoint",
+      "match": "global.api-route.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 283,
+      "provider": "endpoint:api.atlara.ai",
+      "kind": "endpoint",
+      "match": "api.atlara.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 288,
+      "provider": "atlascloud",
+      "kind": "endpoint",
+      "match": "api.atlascloud.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 293,
+      "provider": "endpoint:atmorouter.dev",
+      "kind": "endpoint",
+      "match": "atmorouter.dev"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 298,
+      "provider": "endpoint:ark.cn-beijing.volces.com",
+      "kind": "endpoint",
+      "match": "ark.cn-beijing.volces.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 303,
+      "provider": "endpoint:api.bf16.ai",
+      "kind": "endpoint",
+      "match": "api.bf16.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 308,
+      "provider": "endpoint:brocod.ing",
+      "kind": "endpoint",
+      "match": "brocod.ing"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 313,
+      "provider": "cerebras",
+      "kind": "endpoint",
+      "match": "api.cerebras.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 318,
+      "provider": "endpoint:api.cheapaimodel.ai",
+      "kind": "endpoint",
+      "match": "api.cheapaimodel.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 323,
+      "provider": "endpoint:api.llm.buzz",
+      "kind": "endpoint",
+      "match": "api.llm.buzz"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 328,
+      "provider": "endpoint:api.cheaperinference.com",
+      "kind": "endpoint",
+      "match": "api.cheaperinference.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 333,
+      "provider": "endpoint:cloudgpu.app",
+      "kind": "endpoint",
+      "match": "cloudgpu.app"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 338,
+      "provider": "deepseek",
+      "kind": "endpoint",
+      "match": "api.deepseek.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 343,
+      "provider": "endpoint:api.demonroute.com",
+      "kind": "endpoint",
+      "match": "api.demonroute.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 348,
+      "provider": "endpoint:api.edenai.run",
+      "kind": "endpoint",
+      "match": "api.edenai.run"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 353,
+      "provider": "endpoint:api.empiriolabs.ai",
+      "kind": "endpoint",
+      "match": "api.empiriolabs.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 358,
+      "provider": "endpoint:api.fluence.cloud",
+      "kind": "endpoint",
+      "match": "api.fluence.cloud"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 363,
+      "provider": "endpoint:futurmix.ai",
+      "kind": "endpoint",
+      "match": "futurmix.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 368,
+      "provider": "endpoint:api.gmi-serving.com",
+      "kind": "endpoint",
+      "match": "api.gmi-serving.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 373,
+      "provider": "endpoint:api.hopscotchlabs.ai",
+      "kind": "endpoint",
+      "match": "api.hopscotchlabs.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 378,
+      "provider": "endpoint:router.hostinger.com",
+      "kind": "endpoint",
+      "match": "router.hostinger.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 383,
+      "provider": "endpoint:api.impact-relay.com",
+      "kind": "endpoint",
+      "match": "api.impact-relay.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 388,
+      "provider": "endpoint:infer.flow7.org",
+      "kind": "endpoint",
+      "match": "infer.flow7.org"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 393,
+      "provider": "endpoint:api.inference.net",
+      "kind": "endpoint",
+      "match": "api.inference.net"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 398,
+      "provider": "endpoint:api.totalgpt.ai",
+      "kind": "endpoint",
+      "match": "api.totalgpt.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 403,
+      "provider": "xai",
+      "kind": "endpoint",
+      "match": "api.x.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 412,
+      "provider": "groq",
+      "kind": "endpoint",
+      "match": "api.groq.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 417,
+      "provider": "endpoint:api.langdock.com",
+      "kind": "endpoint",
+      "match": "api.langdock.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 427,
+      "provider": "endpoint:api.llm.buzz",
+      "kind": "endpoint",
+      "match": "api.llm.buzz"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 437,
+      "provider": "endpoint:llmtr.com",
+      "kind": "endpoint",
+      "match": "llmtr.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 442,
+      "provider": "endpoint:lowrefusal.com",
+      "kind": "endpoint",
+      "match": "lowrefusal.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 447,
+      "provider": "endpoint:api.lunomi.io",
+      "kind": "endpoint",
+      "match": "api.lunomi.io"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 452,
+      "provider": "endpoint:api.mammouth.ai",
+      "kind": "endpoint",
+      "match": "api.mammouth.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 457,
+      "provider": "minimax",
+      "kind": "endpoint",
+      "match": "api.minimax.io"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 463,
+      "provider": "mistral",
+      "kind": "endpoint",
+      "match": "api.mistral.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 468,
+      "provider": "endpoint:inference.trymorse.ai",
+      "kind": "endpoint",
+      "match": "inference.trymorse.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 473,
+      "provider": "endpoint:api.nodecode.ai",
+      "kind": "endpoint",
+      "match": "api.nodecode.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 478,
+      "provider": "endpoint:api.notholy.com",
+      "kind": "endpoint",
+      "match": "api.notholy.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 483,
+      "provider": "novita",
+      "kind": "endpoint",
+      "match": "api.novita.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 488,
+      "provider": "endpoint:onomeo.com",
+      "kind": "endpoint",
+      "match": "onomeo.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 493,
+      "provider": "endpoint:obscurify.ai",
+      "kind": "endpoint",
+      "match": "obscurify.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 498,
+      "provider": "endpoint:opencode.ai",
+      "kind": "endpoint",
+      "match": "opencode.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 505,
+      "provider": "endpoint:opencode.ai",
+      "kind": "endpoint",
+      "match": "opencode.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 512,
+      "provider": "endpoint:api.openlux.ai",
+      "kind": "endpoint",
+      "match": "api.openlux.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 517,
+      "provider": "openrouter",
+      "kind": "endpoint",
+      "match": "openrouter.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 522,
+      "provider": "endpoint:api.opper.ai",
+      "kind": "endpoint",
+      "match": "api.opper.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 527,
+      "provider": "endpoint:api.orcarouter.ai",
+      "kind": "endpoint",
+      "match": "api.orcarouter.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 532,
+      "provider": "endpoint:oai.endpoints.kepler.ai.cloud.ovh.net",
+      "kind": "endpoint",
+      "match": "oai.endpoints.kepler.ai.cloud.ovh.net"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 537,
+      "provider": "endpoint:api.pzero.studio",
+      "kind": "endpoint",
+      "match": "api.pzero.studio"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 548,
+      "provider": "endpoint:router.requesty.ai",
+      "kind": "endpoint",
+      "match": "router.requesty.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 553,
+      "provider": "endpoint:www.ruapi.ai",
+      "kind": "endpoint",
+      "match": "www.ruapi.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 558,
+      "provider": "endpoint:api.runcrate.ai",
+      "kind": "endpoint",
+      "match": "api.runcrate.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 563,
+      "provider": "siliconflow",
+      "kind": "endpoint",
+      "match": "api.siliconflow.cn"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 568,
+      "provider": "endpoint:api.stdcmpt.com",
+      "kind": "endpoint",
+      "match": "api.stdcmpt.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 573,
+      "provider": "endpoint:api.straitly.ai",
+      "kind": "endpoint",
+      "match": "api.straitly.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 578,
+      "provider": "endpoint:synap402.com",
+      "kind": "endpoint",
+      "match": "synap402.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 583,
+      "provider": "endpoint:synthorai.io",
+      "kind": "endpoint",
+      "match": "synthorai.io"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 588,
+      "provider": "endpoint:api.teamorouter.com",
+      "kind": "endpoint",
+      "match": "api.teamorouter.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 593,
+      "provider": "together",
+      "kind": "endpoint",
+      "match": "api.together.xyz"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 598,
+      "provider": "endpoint:api.topxai.xyz",
+      "kind": "endpoint",
+      "match": "api.topxai.xyz"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 603,
+      "provider": "endpoint:api.trustedrouter.com",
+      "kind": "endpoint",
+      "match": "api.trustedrouter.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 608,
+      "provider": "endpoint:api.martllm.com",
+      "kind": "endpoint",
+      "match": "api.martllm.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 613,
+      "provider": "endpoint:uncensoredlabs.dev",
+      "kind": "endpoint",
+      "match": "uncensoredlabs.dev"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 618,
+      "provider": "endpoint:api.venice.ai",
+      "kind": "endpoint",
+      "match": "api.venice.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 623,
+      "provider": "endpoint:vuto.ai",
+      "kind": "endpoint",
+      "match": "vuto.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 628,
+      "provider": "endpoint:webwright.ai",
+      "kind": "endpoint",
+      "match": "webwright.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 633,
+      "provider": "endpoint:llm.wiro.ai",
+      "kind": "endpoint",
+      "match": "llm.wiro.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 638,
+      "provider": "endpoint:inference-api.worldrouter.ai",
+      "kind": "endpoint",
+      "match": "inference-api.worldrouter.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 643,
+      "provider": "endpoint:api.y-api.bestvirtualgoods.com",
+      "kind": "endpoint",
+      "match": "api.y-api.bestvirtualgoods.com"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 648,
+      "provider": "zhipu",
+      "kind": "endpoint",
+      "match": "api.z.ai"
+    },
+    {
+      "file": "internal/plugins/ai/openai_compatible/providers_config.go",
+      "line": 653,
+      "provider": "zhipu",
+      "kind": "endpoint",
+      "match": "open.bigmodel.cn"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 12,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 13,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/packages/param"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 14,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3/responses"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 34,
+      "provider": "perplexity",
+      "kind": "endpoint",
+      "match": "api.perplexity.ai"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 61,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ResponsesModel()"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 73,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openaisdk.Int()"
+    },
+    {
+      "file": "internal/plugins/ai/perplexity/perplexity.go",
+      "line": 76,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "responses.ToolParamOfWebSearch()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 161,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3-pro-preview",
+      "model": "gemini-3-pro-preview"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 162,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3-flash-preview",
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 163,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-2.5-pro",
+      "model": "gemini-2.5-pro"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 164,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-2.5-flash",
+      "model": "gemini-2.5-flash"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 165,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-2.5-flash-lite",
+      "model": "gemini-2.5-flash-lite"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 166,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-2.0-flash",
+      "model": "gemini-2.0-flash"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/models.go",
+      "line": 167,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-2.0-flash-lite",
+      "model": "gemini-2.0-flash-lite"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 9,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 10,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2/option"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 11,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2/vertex"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 21,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "google.golang.org/genai"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 75,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "vertex.WithGoogleAuth()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 76,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewClient()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 156,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.Model()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 161,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "Messages.New",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 201,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.Model()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 206,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "Messages.NewStreaming",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 269,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "GenerateContent",
+      "purpose": "chat / text generation",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 336,
+      "provider": "google-gemini",
+      "kind": "call",
+      "match": "GenerateContentStream",
+      "purpose": "chat / text generation",
+      "flags": [
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 403,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewAssistantMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 405,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 409,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 413,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 416,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewAssistantMessage()"
+    },
+    {
+      "file": "internal/plugins/ai/vertexai/vertexai.go",
+      "line": 424,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "anthropic.NewUserMessage()"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 87,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 88,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 89,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 90,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 91,
+      "provider": "google-gemini",
+      "kind": "env",
+      "match": "GEMINI_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 93,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 96,
+      "provider": "deepseek",
+      "kind": "env",
+      "match": "DEEPSEEK_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 131,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 132,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 133,
+      "provider": "groq",
+      "kind": "env",
+      "match": "GROQ_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 134,
+      "provider": "mistral",
+      "kind": "env",
+      "match": "MISTRAL_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 135,
+      "provider": "google-gemini",
+      "kind": "env",
+      "match": "GEMINI_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 137,
+      "provider": "openrouter",
+      "kind": "env",
+      "match": "OPENROUTER_API_KEY"
+    },
+    {
+      "file": "internal/server/configuration.go",
+      "line": 140,
+      "provider": "deepseek",
+      "kind": "env",
+      "match": "DEEPSEEK_API_KEY"
+    },
+    {
+      "file": "internal/server/provider_error.go",
+      "line": 7,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "github.com/anthropics/anthropic-sdk-go/v2"
+    },
+    {
+      "file": "internal/server/provider_error.go",
+      "line": 11,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go/v3"
+    },
+    {
+      "file": "internal/server/provider_error.go",
+      "line": 12,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "google.golang.org/genai"
+    },
+    {
+      "file": "internal/tools/parallel/parallel.go",
+      "line": 13,
+      "kind": "mcp",
+      "match": "github.com/modelcontextprotocol/go-sdk"
+    },
+    {
+      "file": "internal/tools/parallel/parallel.go",
+      "line": 16,
+      "kind": "mcp",
+      "match": "\"https://mcp.parallel.ai/mcp\""
+    },
+    {
+      "file": "nix/pkgs/fabric/gomod2nix.toml",
+      "line": 292,
+      "kind": "mcp",
+      "match": "github.com/modelcontextprotocol/go-sdk"
+    },
+    {
+      "file": "web/package-lock.json",
+      "line": 0,
+      "kind": "lockfile",
+      "match": "package-lock.json"
+    },
+    {
+      "file": "web/pnpm-lock.yaml",
+      "line": 0,
+      "kind": "lockfile",
+      "match": "pnpm-lock.yaml"
+    }
+  ]
+}

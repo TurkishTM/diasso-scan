@@ -1,0 +1,244 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "fixture/go-app",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 5,
+  "code_files_analysed": 3,
+  "providers": [
+    {
+      "id": "azure-openai",
+      "name": "Azure OpenAI / Azure AI Foundry",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "gpt-4o"
+      ],
+      "regions": [],
+      "endpoints": [
+        "contoso-eu.openai.azure.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "azure.go"
+      ],
+      "evidence_count": 3
+    },
+    {
+      "id": "google-vertex",
+      "name": "Google Vertex AI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "gemini-2.0-flash"
+      ],
+      "regions": [
+        "europe-west4"
+      ],
+      "endpoints": [
+        "europe-west4-aiplatform.googleapis.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "vertex.go"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "gpt-4.1"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "store:false"
+      ],
+      "files": [
+        "go.mod",
+        "main.go"
+      ],
+      "evidence_count": 6
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, model ids only; no client call found in product code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "claude-3-5-haiku-latest"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "config.yaml",
+        "go.mod"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (self-hosted)",
+      "kind": "self-hosted",
+      "subprocessor": false,
+      "tier": "called-in-code",
+      "purposes": [
+        "self-hosted model inference"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "azure.go"
+      ],
+      "evidence_count": 1
+    }
+  ],
+  "findings": [
+    {
+      "file": "azure.go",
+      "line": 5,
+      "provider": "azure-openai",
+      "kind": "endpoint",
+      "match": "contoso-eu.openai.azure.com"
+    },
+    {
+      "file": "azure.go",
+      "line": 5,
+      "provider": "azure-openai",
+      "kind": "model",
+      "match": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    {
+      "file": "azure.go",
+      "line": 6,
+      "provider": "azure-openai",
+      "kind": "env",
+      "match": "AZURE_OPENAI_API_KEY"
+    },
+    {
+      "file": "azure.go",
+      "line": 9,
+      "provider": "ollama",
+      "kind": "vendor-call",
+      "match": "localhost:11434"
+    },
+    {
+      "file": "config.yaml",
+      "line": 2,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-5-haiku-latest",
+      "model": "claude-3-5-haiku-latest"
+    },
+    {
+      "file": "go.mod",
+      "line": 6,
+      "provider": "openai",
+      "kind": "dependency",
+      "match": "github.com/openai/openai-go"
+    },
+    {
+      "file": "go.mod",
+      "line": 7,
+      "provider": "anthropic",
+      "kind": "dependency",
+      "match": "github.com/anthropics/anthropic-sdk-go"
+    },
+    {
+      "file": "main.go",
+      "line": 7,
+      "provider": "openai",
+      "kind": "import",
+      "match": "github.com/openai/openai-go"
+    },
+    {
+      "file": "main.go",
+      "line": 11,
+      "kind": "prompt-logging",
+      "match": "prompt"
+    },
+    {
+      "file": "main.go",
+      "line": 12,
+      "provider": "openai",
+      "kind": "call",
+      "match": "Chat.Completions.New",
+      "purpose": "chat / text generation",
+      "model": "gpt-4.1",
+      "flags": [
+        "store:false"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "main.go",
+      "line": 13,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4.1",
+      "model": "gpt-4.1"
+    },
+    {
+      "file": "main.go",
+      "line": 14,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.Bool()"
+    },
+    {
+      "file": "main.go",
+      "line": 15,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "openai.UserMessage()"
+    },
+    {
+      "file": "vertex.go",
+      "line": 8,
+      "provider": "google-vertex",
+      "kind": "endpoint",
+      "match": "europe-west4-aiplatform.googleapis.com",
+      "region": "europe-west4"
+    },
+    {
+      "file": "vertex.go",
+      "line": 8,
+      "provider": "google-vertex",
+      "kind": "model",
+      "match": "gemini-2.0-flash",
+      "model": "gemini-2.0-flash"
+    }
+  ]
+}

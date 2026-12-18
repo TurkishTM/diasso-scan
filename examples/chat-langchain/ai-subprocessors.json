@@ -1,0 +1,1541 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "github.com/langchain-ai/chat-langchain",
+  "commit": "8814e677d68e27e3728c034ed57abc66ed187008",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 120,
+  "code_files_analysed": 111,
+  "providers": [
+    {
+      "id": "langsmith",
+      "name": "LangSmith",
+      "kind": "observability",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "note": "Tracing: receives prompts and model outputs when tracing is enabled.",
+      "purposes": [
+        "feedback"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [
+        "feedback-to-vendor"
+      ],
+      "files": [
+        ".env.example",
+        ".github/workflows/deploy-production.yml",
+        "frontend/.env.local.example",
+        "frontend/app/api/langsmith/capabilities/[capabilityId]/route.ts",
+        "frontend/components/auth/AuthModal.tsx",
+        "frontend/components/layout/sidebar.tsx",
+        "frontend/lib/api/langgraph-client.ts",
+        "frontend/lib/constants/api.ts",
+        "frontend/lib/server/langsmith-capability.ts",
+        "frontend/lib/server/langsmith-client.ts",
+        "frontend/package.json",
+        "scripts/push_docs_agent_prompt.py",
+        "scripts/push_guardrails_prompt.py",
+        "src/middleware/guardrails_middleware.py",
+        "src/middleware/ingress_guards_middleware.py",
+        "src/middleware/legal_handoff_middleware.py",
+        "src/middleware/model_experiment_middleware.py",
+        "src/middleware/tool_name_repair_middleware.py",
+        "src/prompts/docs_agent_prompt.py",
+        "src/utils/prompt_provenance.py"
+      ],
+      "evidence_count": 46
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "env template names, env var names, model ids only; no client call found in product code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "anthropic:claude-3-5-sonnet",
+        "anthropic:claude-haiku-4-5-20251001",
+        "claude-3-5-sonnet-20241022",
+        "claude-haiku-4.5"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        ".env.example",
+        ".github/workflows/deploy-production.yml",
+        "src/agent/config.py",
+        "src/prompts/docs_agent_prompt.py"
+      ],
+      "evidence_count": 10
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks AI",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "env template names, env var names only; no client call found in product code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        ".env.example",
+        ".github/workflows/deploy-production.yml",
+        ".github/workflows/unit-tests.yml",
+        "src/agent/config.py"
+      ],
+      "evidence_count": 10
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini API",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "imports, model ids only; no client call found in product code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+        "gemini-3.5-flash-lite",
+        "google_genai:gemini-3.5-flash-lite"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "agent.py",
+        "src/agent/config.py",
+        "src/middleware/model_fallback_middleware.py",
+        "src/prompts/docs_agent_prompt.py"
+      ],
+      "evidence_count": 7
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "kind": "framework",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, imports only; no client call found in product code",
+      "purposes": [
+        "orchestration library (runs in your process)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "pyproject.toml",
+        "scripts/push_docs_agent_prompt.py",
+        "scripts/push_guardrails_prompt.py",
+        "src/agent/config.py",
+        "src/middleware/guardrails_middleware.py",
+        "src/middleware/ingress_guards_middleware.py",
+        "src/middleware/legal_handoff_middleware.py",
+        "src/middleware/link_validation_middleware.py",
+        "src/middleware/model_experiment_middleware.py",
+        "src/middleware/model_fallback_middleware.py",
+        "src/middleware/reply_language_middleware.py",
+        "src/middleware/retry_middleware.py",
+        "src/middleware/search_result_trim_middleware.py",
+        "src/middleware/summarization_middleware.py",
+        "src/middleware/tool_name_repair_middleware.py",
+        "src/middleware/tool_retry_middleware.py",
+        "src/tools/integration_tools.py",
+        "src/tools/link_check_tools.py",
+        "src/tools/pylon_tools.py"
+      ],
+      "evidence_count": 54
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "env template names, env var names, model ids only; no client call found in product code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "gpt-5.4-nano",
+        "openai:gpt-4.1",
+        "openai:gpt-5.4-nano"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        ".env.example",
+        ".github/workflows/deploy-production.yml",
+        ".github/workflows/unit-tests.yml",
+        "frontend/components/dev/macaw-chat-demo.tsx",
+        "src/agent/config.py"
+      ],
+      "evidence_count": 11
+    },
+    {
+      "id": "endpoint:api.usepylon.com",
+      "name": "Unlisted AI endpoint api.usepylon.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.usepylon.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "src/tools/pylon_tools.py"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:docs.langchain.com",
+      "name": "Unlisted AI endpoint docs.langchain.com",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "docs.langchain.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "src/tools/integration_tools.py"
+      ],
+      "evidence_count": 1
+    }
+  ],
+  "findings": [
+    {
+      "file": ".env.example",
+      "line": 6,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 7,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 13,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 34,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGCHAIN_TRACING_V2"
+    },
+    {
+      "file": ".env.example",
+      "line": 35,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 81,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 85,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 86,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 88,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 114,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 115,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 126,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 127,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 142,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 146,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 147,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/deploy-production.yml",
+      "line": 149,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/unit-tests.yml",
+      "line": 23,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": ".github/workflows/unit-tests.yml",
+      "line": 24,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY",
+      "dev_only": true
+    },
+    {
+      "file": "agent.py",
+      "line": 50,
+      "kind": "routing",
+      "match": "fallback_model="
+    },
+    {
+      "file": "agent.py",
+      "line": 75,
+      "kind": "tool-definition",
+      "match": "define_deep_agent("
+    },
+    {
+      "file": "agent.py",
+      "line": 80,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "google_genai:gemini-3.5-flash-lite",
+      "model": "google_genai:gemini-3.5-flash-lite"
+    },
+    {
+      "file": "frontend/.env.local.example",
+      "line": 21,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": "frontend/app/api/langsmith/capabilities/[capabilityId]/route.ts",
+      "line": 1,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "frontend/app/api/langsmith/capabilities/[capabilityId]/route.ts",
+      "line": 25,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": "frontend/app/api/langsmith/capabilities/[capabilityId]/route.ts",
+      "line": 28,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "Client()"
+    },
+    {
+      "file": "frontend/components/auth/AuthModal.tsx",
+      "line": 30,
+      "provider": "langsmith",
+      "kind": "host",
+      "match": "smith.langchain.com"
+    },
+    {
+      "file": "frontend/components/auth/AuthModal.tsx",
+      "line": 31,
+      "provider": "langsmith",
+      "kind": "host",
+      "match": "eu.smith.langchain.com"
+    },
+    {
+      "file": "frontend/components/chat/chat-interface.tsx",
+      "line": 410,
+      "kind": "prompt-field",
+      "match": "msg.content.slice",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "frontend/components/chat/chat-interface.tsx",
+      "line": 410,
+      "kind": "prompt-field",
+      "match": "msg.role"
+    },
+    {
+      "file": "frontend/components/dev/macaw-chat-demo.tsx",
+      "line": 41,
+      "kind": "tool-definition",
+      "match": "create_agent("
+    },
+    {
+      "file": "frontend/components/dev/macaw-chat-demo.tsx",
+      "line": 42,
+      "provider": "openai",
+      "kind": "model",
+      "match": "openai:gpt-4.1",
+      "model": "openai:gpt-4.1"
+    },
+    {
+      "file": "frontend/components/dev/macaw-chat-demo.tsx",
+      "line": 43,
+      "kind": "tool-definition",
+      "match": "tools=[s"
+    },
+    {
+      "file": "frontend/components/layout/sidebar.tsx",
+      "line": 42,
+      "provider": "langsmith",
+      "kind": "host",
+      "match": "smith.langchain.com"
+    },
+    {
+      "file": "frontend/lib/api/langgraph-client.ts",
+      "line": 9,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": "frontend/lib/api/langgraph-client.ts",
+      "line": 50,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": "frontend/lib/constants/api.ts",
+      "line": 38,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": "frontend/lib/server/langsmith-capability.ts",
+      "line": 313,
+      "provider": "langsmith",
+      "kind": "call",
+      "match": "createFeedback",
+      "purpose": "feedback",
+      "flags": [
+        "feedback-to-vendor"
+      ]
+    },
+    {
+      "file": "frontend/lib/server/langsmith-client.ts",
+      "line": 1,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "frontend/lib/server/langsmith-client.ts",
+      "line": 175,
+      "provider": "langsmith",
+      "kind": "call",
+      "match": "createFeedback",
+      "purpose": "feedback",
+      "flags": [
+        "feedback-to-vendor"
+      ]
+    },
+    {
+      "file": "frontend/package-lock.json",
+      "line": 0,
+      "kind": "lockfile",
+      "match": "package-lock.json"
+    },
+    {
+      "file": "frontend/package.json",
+      "line": 26,
+      "provider": "langsmith",
+      "kind": "dependency",
+      "match": "langsmith"
+    },
+    {
+      "file": "pyproject.toml",
+      "line": 12,
+      "provider": "langchain",
+      "kind": "dependency",
+      "match": "langchain"
+    },
+    {
+      "file": "scripts/push_docs_agent_prompt.py",
+      "line": 6,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_docs_agent_prompt.py",
+      "line": 7,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.prompts",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_docs_agent_prompt.py",
+      "line": 8,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_docs_agent_prompt.py",
+      "line": 17,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "Client()",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_guardrails_prompt.py",
+      "line": 6,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_guardrails_prompt.py",
+      "line": 7,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.prompts",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_guardrails_prompt.py",
+      "line": 8,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith",
+      "dev_only": true
+    },
+    {
+      "file": "scripts/push_guardrails_prompt.py",
+      "line": 19,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "Client()",
+      "dev_only": true
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 9,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.chat_models"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 10,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.runnables"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 52,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-haiku-4.5",
+      "model": "claude-haiku-4.5"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 53,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "anthropic:claude-haiku-4-5-20251001",
+      "model": "anthropic:claude-haiku-4-5-20251001"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 56,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 60,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5.4-nano",
+      "model": "gpt-5.4-nano"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 61,
+      "provider": "openai",
+      "kind": "model",
+      "match": "openai:gpt-5.4-nano",
+      "model": "openai:gpt-5.4-nano"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 64,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 68,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 69,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "google_genai:gemini-3.5-flash-lite",
+      "model": "google_genai:gemini-3.5-flash-lite"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 78,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 79,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5.4-nano",
+      "model": "gpt-5.4-nano"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 83,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-5.4-nano",
+      "model": "gpt-5.4-nano"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 84,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-haiku-4.5",
+      "model": "claude-haiku-4.5"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 191,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 192,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 194,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 222,
+      "kind": "call",
+      "match": "init_chat_model",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 241,
+      "kind": "call",
+      "match": "init_chat_model",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 251,
+      "kind": "routing",
+      "match": "fallback_models ="
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 269,
+      "kind": "call",
+      "match": "init_chat_model",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 285,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 287,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 288,
+      "provider": "fireworks",
+      "kind": "env",
+      "match": "FIREWORKS_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 299,
+      "kind": "routing",
+      "match": "fallbacks="
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 325,
+      "kind": "routing",
+      "match": "fallbacks="
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 11,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 12,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 19,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware.types"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 20,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.chat_models"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 21,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 22,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.runnables.config"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 23,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.tools"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 24,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.runtime"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 25,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 77,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.config"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 190,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "Client()"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 199,
+      "kind": "prompt-field",
+      "match": "_GUARDRAILS_PROMPT_HUB_NAME",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 248,
+      "kind": "routing",
+      "match": "fallback_model:"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 258,
+      "kind": "routing",
+      "match": "fallback_model ="
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 262,
+      "kind": "routing",
+      "match": "fallback_model ="
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 264,
+      "kind": "call",
+      "match": "init_chat_model",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 268,
+      "kind": "call",
+      "match": "init_chat_model",
+      "purpose": "chat / text generation"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 289,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.AsyncClient()"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 319,
+      "kind": "system-prompt",
+      "match": "SystemMessage("
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 444,
+      "kind": "prompt-field",
+      "match": "name"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 475,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.trace()"
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 718,
+      "kind": "system-prompt",
+      "match": "SystemMessage("
+    },
+    {
+      "file": "src/middleware/guardrails_middleware.py",
+      "line": 780,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.get_current_run_tree()"
+    },
+    {
+      "file": "src/middleware/ingress_guards_middleware.py",
+      "line": 20,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/middleware/ingress_guards_middleware.py",
+      "line": 21,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/ingress_guards_middleware.py",
+      "line": 22,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.runtime"
+    },
+    {
+      "file": "src/middleware/ingress_guards_middleware.py",
+      "line": 90,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.get_current_run_tree()"
+    },
+    {
+      "file": "src/middleware/ingress_guards_middleware.py",
+      "line": 97,
+      "provider": "langsmith",
+      "kind": "call",
+      "match": "create_feedback",
+      "purpose": "feedback",
+      "flags": [
+        "feedback-to-vendor"
+      ]
+    },
+    {
+      "file": "src/middleware/legal_handoff_middleware.py",
+      "line": 10,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/middleware/legal_handoff_middleware.py",
+      "line": 11,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/legal_handoff_middleware.py",
+      "line": 18,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/legal_handoff_middleware.py",
+      "line": 19,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.runtime"
+    },
+    {
+      "file": "src/middleware/legal_handoff_middleware.py",
+      "line": 384,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.get_current_run_tree()"
+    },
+    {
+      "file": "src/middleware/link_validation_middleware.py",
+      "line": 10,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/link_validation_middleware.py",
+      "line": 11,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/link_validation_middleware.py",
+      "line": 12,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.runtime"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 56,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 57,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 58,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware.types"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 62,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.language_models"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 63,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 116,
+      "kind": "routing",
+      "match": "fallbacks:"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 187,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.get_current_run_tree()"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 196,
+      "provider": "langsmith",
+      "kind": "call",
+      "match": "create_feedback",
+      "purpose": "feedback",
+      "flags": [
+        "feedback-to-vendor"
+      ]
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 200,
+      "provider": "langsmith",
+      "kind": "call",
+      "match": "create_feedback",
+      "purpose": "feedback",
+      "flags": [
+        "feedback-to-vendor"
+      ]
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 204,
+      "provider": "langsmith",
+      "kind": "call",
+      "match": "create_feedback",
+      "purpose": "feedback",
+      "flags": [
+        "feedback-to-vendor"
+      ]
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 212,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.config"
+    },
+    {
+      "file": "src/middleware/model_experiment_middleware.py",
+      "line": 310,
+      "kind": "system-prompt",
+      "match": "SystemMessage("
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 6,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 7,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware.types"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 13,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.language_models"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 14,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 15,
+      "provider": "google-gemini",
+      "kind": "import",
+      "match": "langchain_google_genai"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 16,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.channels"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 145,
+      "kind": "routing",
+      "match": "fallback_models ="
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 169,
+      "kind": "routing",
+      "match": "fallback_models:"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 171,
+      "kind": "routing",
+      "match": "fallback_models:"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 198,
+      "kind": "routing",
+      "match": "fallback_models ="
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 222,
+      "kind": "routing",
+      "match": "fallback_models:"
+    },
+    {
+      "file": "src/middleware/model_fallback_middleware.py",
+      "line": 224,
+      "kind": "routing",
+      "match": "fallback_models:"
+    },
+    {
+      "file": "src/middleware/reply_language_middleware.py",
+      "line": 18,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/reply_language_middleware.py",
+      "line": 19,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/retry_middleware.py",
+      "line": 8,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware.types"
+    },
+    {
+      "file": "src/middleware/retry_middleware.py",
+      "line": 14,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/search_result_trim_middleware.py",
+      "line": 6,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/search_result_trim_middleware.py",
+      "line": 7,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/search_result_trim_middleware.py",
+      "line": 8,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.prebuilt.tool_node"
+    },
+    {
+      "file": "src/middleware/search_result_trim_middleware.py",
+      "line": 9,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.types"
+    },
+    {
+      "file": "src/middleware/summarization_middleware.py",
+      "line": 5,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/summarization_middleware.py",
+      "line": 6,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/summarization_middleware.py",
+      "line": 7,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages.utils"
+    },
+    {
+      "file": "src/middleware/summarization_middleware.py",
+      "line": 8,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.runnables"
+    },
+    {
+      "file": "src/middleware/tool_name_repair_middleware.py",
+      "line": 9,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/middleware/tool_name_repair_middleware.py",
+      "line": 10,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/tool_name_repair_middleware.py",
+      "line": 11,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/tool_name_repair_middleware.py",
+      "line": 94,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "ls.get_current_run_tree()"
+    },
+    {
+      "file": "src/middleware/tool_name_repair_middleware.py",
+      "line": 124,
+      "kind": "system-prompt",
+      "match": "SystemMessage("
+    },
+    {
+      "file": "src/middleware/tool_retry_middleware.py",
+      "line": 10,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.agents.middleware"
+    },
+    {
+      "file": "src/middleware/tool_retry_middleware.py",
+      "line": 11,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain_core.messages"
+    },
+    {
+      "file": "src/middleware/tool_retry_middleware.py",
+      "line": 12,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.prebuilt.tool_node"
+    },
+    {
+      "file": "src/middleware/tool_retry_middleware.py",
+      "line": 13,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langgraph.types"
+    },
+    {
+      "file": "src/middleware/tool_retry_middleware.py",
+      "line": 356,
+      "kind": "prompt-field",
+      "match": "self.max_attempts"
+    },
+    {
+      "file": "src/middleware/tool_retry_middleware.py",
+      "line": 356,
+      "kind": "prompt-field",
+      "match": "tool_name"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 238,
+      "kind": "tool-definition",
+      "match": "create_agent("
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 429,
+      "kind": "tool-definition",
+      "match": "@tool"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 434,
+      "kind": "tool-definition",
+      "match": ".bind_tools("
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 528,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGCHAIN_API_KEY"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 528,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGSMITH_API_KEY"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 538,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "anthropic:claude-3-5-sonnet",
+      "model": "anthropic:claude-3-5-sonnet"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 538,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-3-5-sonnet-20241022",
+      "model": "claude-3-5-sonnet-20241022"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 538,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-flash",
+      "model": "gemini-1.5-flash"
+    },
+    {
+      "file": "src/prompts/docs_agent_prompt.py",
+      "line": 538,
+      "provider": "google-gemini",
+      "kind": "model",
+      "match": "gemini-1.5-pro",
+      "model": "gemini-1.5-pro"
+    },
+    {
+      "file": "src/tools/integration_tools.py",
+      "line": 23,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.tools"
+    },
+    {
+      "file": "src/tools/integration_tools.py",
+      "line": 27,
+      "provider": "endpoint:docs.langchain.com",
+      "kind": "endpoint",
+      "match": "docs.langchain.com"
+    },
+    {
+      "file": "src/tools/integration_tools.py",
+      "line": 198,
+      "kind": "tool-definition",
+      "match": "@tool"
+    },
+    {
+      "file": "src/tools/link_check_tools.py",
+      "line": 12,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.tools"
+    },
+    {
+      "file": "src/tools/link_check_tools.py",
+      "line": 469,
+      "kind": "tool-definition",
+      "match": "@tool"
+    },
+    {
+      "file": "src/tools/pylon_tools.py",
+      "line": 14,
+      "provider": "langchain",
+      "kind": "import",
+      "match": "langchain.tools"
+    },
+    {
+      "file": "src/tools/pylon_tools.py",
+      "line": 21,
+      "provider": "endpoint:api.usepylon.com",
+      "kind": "endpoint",
+      "match": "api.usepylon.com"
+    },
+    {
+      "file": "src/tools/pylon_tools.py",
+      "line": 202,
+      "kind": "tool-definition",
+      "match": "@tool"
+    },
+    {
+      "file": "src/tools/pylon_tools.py",
+      "line": 361,
+      "kind": "tool-definition",
+      "match": "@tool"
+    },
+    {
+      "file": "src/utils/prompt_provenance.py",
+      "line": 58,
+      "provider": "langsmith",
+      "kind": "import",
+      "match": "langsmith"
+    },
+    {
+      "file": "src/utils/prompt_provenance.py",
+      "line": 65,
+      "provider": "langsmith",
+      "kind": "vendor-call",
+      "match": "Client()"
+    },
+    {
+      "file": "tools/mcp.py",
+      "line": 5,
+      "kind": "mcp",
+      "match": "define_mcp("
+    }
+  ]
+}

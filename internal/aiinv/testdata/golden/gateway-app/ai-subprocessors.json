@@ -1,0 +1,166 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "fixture/gateway-app",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 5,
+  "code_files_analysed": 3,
+  "providers": [
+    {
+      "id": "vercel-ai-gateway",
+      "name": "Vercel AI Gateway",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "note": "Gateway: forwards prompts to the upstream model vendor it routes to.",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "anthropic/claude-sonnet-4.5",
+        "deepseek/deepseek-v3.1",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "streaming",
+        "tool-calling"
+      ],
+      "files": [
+        ".env.example",
+        "app/api/route.ts",
+        "lib/models.ts",
+        "lib/providers.ts"
+      ],
+      "evidence_count": 8
+    },
+    {
+      "id": "vercel-ai-sdk",
+      "name": "Vercel AI SDK",
+      "kind": "framework",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, imports only; no client call found in product code",
+      "purposes": [
+        "orchestration library (runs in your process)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "app/api/route.ts",
+        "lib/providers.ts",
+        "package.json"
+      ],
+      "evidence_count": 3
+    }
+  ],
+  "findings": [
+    {
+      "file": ".env.example",
+      "line": 1,
+      "provider": "vercel-ai-gateway",
+      "kind": "env",
+      "match": "AI_GATEWAY_API_KEY"
+    },
+    {
+      "file": "app/api/route.ts",
+      "line": 1,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "app/api/route.ts",
+      "line": 5,
+      "provider": "vercel-ai-gateway",
+      "kind": "call",
+      "match": "generateText",
+      "purpose": "chat / text generation",
+      "model": "openai/gpt-oss-20b",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/route.ts",
+      "line": 5,
+      "provider": "vercel-ai-gateway",
+      "kind": "model",
+      "match": "openai/gpt-oss-20b",
+      "model": "openai/gpt-oss-20b"
+    },
+    {
+      "file": "app/api/route.ts",
+      "line": 6,
+      "provider": "vercel-ai-gateway",
+      "kind": "call",
+      "match": "streamText",
+      "purpose": "chat / text generation",
+      "flags": [
+        "tool-calling",
+        "streaming"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/api/route.ts",
+      "line": 9,
+      "kind": "tool-definition",
+      "match": "tools: { getWeather: tool("
+    },
+    {
+      "file": "lib/models.ts",
+      "line": 2,
+      "provider": "vercel-ai-gateway",
+      "kind": "model",
+      "match": "openai/gpt-oss-120b",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "file": "lib/models.ts",
+      "line": 3,
+      "provider": "vercel-ai-gateway",
+      "kind": "model",
+      "match": "deepseek/deepseek-v3.1",
+      "model": "deepseek/deepseek-v3.1"
+    },
+    {
+      "file": "lib/models.ts",
+      "line": 4,
+      "provider": "vercel-ai-gateway",
+      "kind": "model",
+      "match": "anthropic/claude-sonnet-4.5",
+      "model": "anthropic/claude-sonnet-4.5"
+    },
+    {
+      "file": "lib/providers.ts",
+      "line": 1,
+      "provider": "vercel-ai-sdk",
+      "kind": "import",
+      "match": "ai"
+    },
+    {
+      "file": "lib/providers.ts",
+      "line": 4,
+      "provider": "vercel-ai-gateway",
+      "kind": "vendor-call",
+      "match": "gateway.languageModel()"
+    },
+    {
+      "file": "package.json",
+      "line": 4,
+      "provider": "vercel-ai-sdk",
+      "kind": "dependency",
+      "match": "ai"
+    }
+  ]
+}

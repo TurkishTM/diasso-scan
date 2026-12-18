@@ -1,0 +1,533 @@
+{
+  "schema": "diasso.ai-inventory/v1",
+  "repo": "fixture/python-app",
+  "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
+  "files_scanned": 7,
+  "code_files_analysed": 5,
+  "providers": [
+    {
+      "id": "bedrock",
+      "name": "Amazon Bedrock",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "eu.anthropic.claude-3-haiku-20240307-v1:0"
+      ],
+      "regions": [
+        "eu (cross-region inference profile)",
+        "eu-west-1"
+      ],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "app/bedrock.py"
+      ],
+      "evidence_count": 4
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation"
+      ],
+      "models": [
+        "claude-sonnet-4-5"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "conversation history",
+        "user prompts / messages"
+      ],
+      "flags": [
+        "end-user-id",
+        "streaming"
+      ],
+      "files": [
+        ".env.example",
+        "app/claude.py",
+        "requirements.txt"
+      ],
+      "evidence_count": 6
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "chat / text generation",
+        "embeddings",
+        "file upload",
+        "fine-tuning"
+      ],
+      "models": [
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "text-embedding-3-small"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "customer business data",
+        "email addresses",
+        "support tickets",
+        "user prompts / messages"
+      ],
+      "flags": [
+        "end-user-id",
+        "file-upload",
+        "file-upload:fine-tune",
+        "fine-tune-upload",
+        "store:false",
+        "tool-calling"
+      ],
+      "files": [
+        ".env.example",
+        "app/finetune.py",
+        "app/llm.py",
+        "app/rag.py",
+        "requirements.txt"
+      ],
+      "evidence_count": 18
+    },
+    {
+      "id": "pinecone",
+      "name": "Pinecone",
+      "kind": "vector-db",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "retrieval",
+        "vector storage"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [
+        "user prompts / messages"
+      ],
+      "flags": [
+        "tenant-scoped"
+      ],
+      "files": [
+        ".env.example",
+        "app/rag.py",
+        "requirements.txt"
+      ],
+      "evidence_count": 6
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "kind": "framework",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies only; no client call found in product code",
+      "purposes": [
+        "orchestration library (runs in your process)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "requirements.txt"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "langsmith",
+      "name": "LangSmith",
+      "kind": "observability",
+      "subprocessor": false,
+      "tier": "mentioned",
+      "reason": "declared dependencies, env template names only; no client call found in product code",
+      "note": "Tracing: receives prompts and model outputs when tracing is enabled.",
+      "purposes": [
+        "LLM tracing / logging of prompts and outputs"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        ".env.example",
+        "requirements.txt"
+      ],
+      "evidence_count": 3
+    }
+  ],
+  "findings": [
+    {
+      "file": ".env.example",
+      "line": 2,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 3,
+      "provider": "anthropic",
+      "kind": "env",
+      "match": "ANTHROPIC_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 4,
+      "provider": "pinecone",
+      "kind": "env",
+      "match": "PINECONE_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 5,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGCHAIN_TRACING_V2"
+    },
+    {
+      "file": ".env.example",
+      "line": 6,
+      "provider": "langsmith",
+      "kind": "env",
+      "match": "LANGCHAIN_API_KEY"
+    },
+    {
+      "file": ".env.example",
+      "line": 7,
+      "kind": "kill-switch",
+      "match": "AI_FEATURES_ENABLED"
+    },
+    {
+      "file": "app/bedrock.py",
+      "line": 5,
+      "provider": "bedrock",
+      "kind": "region",
+      "match": "eu-west-1",
+      "region": "eu-west-1"
+    },
+    {
+      "file": "app/bedrock.py",
+      "line": 5,
+      "provider": "bedrock",
+      "kind": "vendor-call",
+      "match": "client(\"bedrock-runtime\""
+    },
+    {
+      "file": "app/bedrock.py",
+      "line": 10,
+      "provider": "bedrock",
+      "kind": "call",
+      "match": "invoke_model",
+      "purpose": "chat / text generation",
+      "model": "eu.anthropic.claude-3-haiku-20240307-v1:0"
+    },
+    {
+      "file": "app/bedrock.py",
+      "line": 11,
+      "provider": "bedrock",
+      "kind": "model",
+      "match": "eu.anthropic.claude-3-haiku-20240307-v1:0",
+      "model": "eu.anthropic.claude-3-haiku-20240307-v1:0",
+      "region": "eu (cross-region inference profile)"
+    },
+    {
+      "file": "app/claude.py",
+      "line": 1,
+      "provider": "anthropic",
+      "kind": "import",
+      "match": "anthropic"
+    },
+    {
+      "file": "app/claude.py",
+      "line": 3,
+      "provider": "anthropic",
+      "kind": "vendor-call",
+      "match": "Anthropic()"
+    },
+    {
+      "file": "app/claude.py",
+      "line": 7,
+      "provider": "anthropic",
+      "kind": "call",
+      "match": "messages.stream",
+      "purpose": "chat / text generation",
+      "model": "claude-sonnet-4-5",
+      "flags": [
+        "end-user-id",
+        "streaming"
+      ],
+      "data_categories": [
+        "conversation history",
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/claude.py",
+      "line": 8,
+      "provider": "anthropic",
+      "kind": "model",
+      "match": "claude-sonnet-4-5",
+      "model": "claude-sonnet-4-5"
+    },
+    {
+      "file": "app/claude.py",
+      "line": 10,
+      "kind": "system-prompt",
+      "match": "system=\""
+    },
+    {
+      "file": "app/finetune.py",
+      "line": 1,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/finetune.py",
+      "line": 3,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/finetune.py",
+      "line": 7,
+      "provider": "openai",
+      "kind": "call",
+      "match": "files.create",
+      "purpose": "file upload",
+      "flags": [
+        "file-upload",
+        "file-upload:fine-tune"
+      ]
+    },
+    {
+      "file": "app/finetune.py",
+      "line": 8,
+      "provider": "openai",
+      "kind": "call",
+      "match": "fine_tuning.jobs.create",
+      "purpose": "fine-tuning",
+      "model": "gpt-4o-mini-2024-07-18",
+      "flags": [
+        "fine-tune-upload"
+      ]
+    },
+    {
+      "file": "app/finetune.py",
+      "line": 8,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-mini-2024-07-18",
+      "model": "gpt-4o-mini-2024-07-18"
+    },
+    {
+      "file": "app/llm.py",
+      "line": 4,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/llm.py",
+      "line": 7,
+      "provider": "openai",
+      "kind": "env",
+      "match": "OPENAI_API_KEY"
+    },
+    {
+      "file": "app/llm.py",
+      "line": 7,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/llm.py",
+      "line": 9,
+      "kind": "tool-definition",
+      "match": "\"type\": \"function\""
+    },
+    {
+      "file": "app/llm.py",
+      "line": 13,
+      "provider": "openai",
+      "kind": "prompt-field",
+      "match": "ticket.body",
+      "data_categories": [
+        "support tickets"
+      ]
+    },
+    {
+      "file": "app/llm.py",
+      "line": 13,
+      "provider": "openai",
+      "kind": "prompt-field",
+      "match": "ticket.customer_email",
+      "data_categories": [
+        "email addresses",
+        "support tickets",
+        "customer business data"
+      ]
+    },
+    {
+      "file": "app/llm.py",
+      "line": 14,
+      "kind": "prompt-logging",
+      "match": "prompt"
+    },
+    {
+      "file": "app/llm.py",
+      "line": 15,
+      "provider": "openai",
+      "kind": "call",
+      "match": "chat.completions.create",
+      "purpose": "chat / text generation",
+      "model": "gpt-4o-mini",
+      "flags": [
+        "store:false",
+        "end-user-id",
+        "tool-calling"
+      ],
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "app/llm.py",
+      "line": 16,
+      "provider": "openai",
+      "kind": "model",
+      "match": "gpt-4o-mini",
+      "model": "gpt-4o-mini"
+    },
+    {
+      "file": "app/llm.py",
+      "line": 17,
+      "kind": "system-prompt",
+      "match": "\"role\": \"system\""
+    },
+    {
+      "file": "app/llm.py",
+      "line": 26,
+      "kind": "redaction",
+      "match": "redact_pii("
+    },
+    {
+      "file": "app/rag.py",
+      "line": 1,
+      "provider": "openai",
+      "kind": "import",
+      "match": "openai"
+    },
+    {
+      "file": "app/rag.py",
+      "line": 2,
+      "provider": "pinecone",
+      "kind": "import",
+      "match": "pinecone"
+    },
+    {
+      "file": "app/rag.py",
+      "line": 4,
+      "provider": "openai",
+      "kind": "vendor-call",
+      "match": "OpenAI()"
+    },
+    {
+      "file": "app/rag.py",
+      "line": 5,
+      "provider": "pinecone",
+      "kind": "vendor-call",
+      "match": "Pinecone()"
+    },
+    {
+      "file": "app/rag.py",
+      "line": 10,
+      "provider": "openai",
+      "kind": "call",
+      "match": "embeddings.create",
+      "purpose": "embeddings",
+      "model": "text-embedding-3-small"
+    },
+    {
+      "file": "app/rag.py",
+      "line": 10,
+      "provider": "openai",
+      "kind": "model",
+      "match": "text-embedding-3-small",
+      "model": "text-embedding-3-small"
+    },
+    {
+      "file": "app/rag.py",
+      "line": 11,
+      "provider": "pinecone",
+      "kind": "call",
+      "match": "upsert",
+      "purpose": "vector storage",
+      "flags": [
+        "tenant-scoped"
+      ]
+    },
+    {
+      "file": "app/rag.py",
+      "line": 15,
+      "provider": "pinecone",
+      "kind": "call",
+      "match": "query(vector",
+      "purpose": "retrieval",
+      "data_categories": [
+        "user prompts / messages"
+      ]
+    },
+    {
+      "file": "requirements.txt",
+      "line": 1,
+      "provider": "openai",
+      "kind": "dependency",
+      "match": "openai"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 2,
+      "provider": "anthropic",
+      "kind": "dependency",
+      "match": "anthropic"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 4,
+      "provider": "pinecone",
+      "kind": "dependency",
+      "match": "pinecone"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 5,
+      "provider": "langchain",
+      "kind": "dependency",
+      "match": "langchain"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 6,
+      "provider": "langsmith",
+      "kind": "dependency",
+      "match": "langsmith"
+    }
+  ]
+}
