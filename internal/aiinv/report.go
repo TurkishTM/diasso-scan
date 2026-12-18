@@ -134,7 +134,7 @@ var flagText = map[string]string{
 var retentionFlags = []string{"store:false", "store:true", "zdr-requested", "fine-tune-upload", "batch-upload", "provider-side-storage",
 	"file-upload", "file-upload:fine-tune", "file-upload:batch", "file-upload:assistants", "file-upload:user_data", "file-upload:vision", "file-upload:evals"}
 
-var kindLabel = map[string]string{"llm": "LLM / AI API", "vector-db": "Vector database", "observability": "LLM tracing", "framework": "Library", "self-hosted": "Self-hosted"}
+var kindLabel = map[string]string{"llm": "LLM / AI API", "web": "Web search / scraping", "vector-db": "Vector database", "observability": "LLM tracing", "framework": "Library", "self-hosted": "Self-hosted"}
 
 func ft(f string) string {
 	if t, ok := flagText[f]; ok {
@@ -632,7 +632,7 @@ func WriteQuestionnaire(out io.Writer, inv *Inventory) error {
 		checkTxt += " Other hosts called from AI-related code (check whether they receive customer data): " + strings.Join(h, ", ") + "."
 	}
 	q("AI-08", "List all AI subprocessors (model/inference providers, AI vendors) that process customer data.",
-		pick(len(subs) > 0, strings.Join(names(isKind("llm", "vector-db", "observability")), "; ")+". Add the legal entity and country for each; confirm nothing outside this repository sends data to AI vendors.",
+		pick(len(subs) > 0, strings.Join(names(isKind("llm", "web", "vector-db", "observability")), "; ")+". Add the legal entity and country for each; confirm nothing outside this repository sends data to AI vendors.",
 			pick(len(check) > 0, "No AI provider is called in product code.", absent("no AI subprocessor")))+checkTxt,
 		pick(len(subs) > 0, stCode, pick(len(check) > 0, stPart, stNone)), anchors)
 	gw := names(func(p Provider) bool {

@@ -101,3 +101,33 @@ func TestGate5SearchHostsAndMantle(t *testing.T) {
 	}
 	wantTiers(t, inv, map[string]string{"bedrock": TierCalled})
 }
+
+// Dry-run 2 (research/dryrun-2/RECORD.md): Khoj's research mode sends
+// model-written queries to Serper and page addresses to Firecrawl, and the scan
+// missed both. Env var names only; no key values.
+func TestDryRun2SearchScrapeVendors(t *testing.T) {
+	inv, all := scanTree(t, map[string]string{
+		"app/online_search.py": "import os\nimport aiohttp\n\nSERPER_DEV_API_KEY = os.getenv(\"SERPER_DEV_API_KEY\")\nSERPER_DEV_URL = \"https://google.serper.dev/search\"\n\n\n" +
+			"async def search(query):\n    async with aiohttp.ClientSession() as session:\n" +
+			"        async with session.post(SERPER_DEV_URL, headers={\"X-API-KEY\": SERPER_DEV_API_KEY}, json={\"q\": query}) as r:\n            return await r.json()\n",
+		"app/read_page.py": "import os\nfrom firecrawl import FirecrawlApp\n\napp = FirecrawlApp(api_key=os.getenv(\"FIRECRAWL_API_KEY\"))\n\n\ndef read(url):\n    return app.scrape_url(url)\n",
+	})
+	wantTiers(t, inv, map[string]string{"serper": TierCalled, "firecrawl": TierCalled})
+	if !strings.Contains(all, "Web search / scraping") {
+		t.Error("report does not label Serper / Firecrawl as web search / scraping")
+	}
+	inv, _ = scanTree(t, map[string]string{
+		"package.json": "{\"dependencies\": {\"@mendable/firecrawl-js\": \"^1.0.0\"}}\n",
+		"src/tools.ts": "import Firecrawl from '@mendable/firecrawl-js';\nconst fc = new Firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY });\n" +
+			"export const read = (url: string) => fc.scrape(url);\n" +
+			"export const search = (q: string) => fetch('https://google.serper.dev/search', {method: 'POST', headers: {'X-API-KEY': process.env.SERPER_API_KEY ?? ''}, body: JSON.stringify({q})});\n",
+	})
+	wantTiers(t, inv, map[string]string{"serper": TierCalled, "firecrawl": TierCalled})
+	// A name in a comment or a key name alone is not a call.
+	inv, _ = scanTree(t, map[string]string{".env.example": "SERPER_API_KEY=\nFIRECRAWL_API_KEY=\n"})
+	for _, id := range []string{"serper", "firecrawl"} {
+		if tierOf(inv, id) == TierCalled {
+			t.Errorf("%s: env name only, want not called", id)
+		}
+	}
+}

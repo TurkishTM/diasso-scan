@@ -107,7 +107,7 @@ Each vendor gets one tier:
 
 Libraries (LangChain, LlamaIndex, LiteLLM, Vercel AI SDK and others) and self-hosted runtimes (Ollama, vLLM, llama.cpp) appear in a separate list. They are not subprocessors on their own.
 
-Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bedrock, Cohere, Mistral, Groq, Together, Fireworks, OpenRouter, Vercel AI Gateway, Replicate, Hugging Face Inference, DeepSeek, xAI, Perplexity, Voyage, 18 OpenAI-compatible hosts (Moonshot, DashScope, Cerebras, DeepInfra and others), the Pinecone, Weaviate, Qdrant and Chroma Cloud vector stores, and the LangSmith, Langfuse, Helicone and Braintrust tracing services. The full rule table is in [`internal/aiinv/rules.go`](internal/aiinv/rules.go).
+Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bedrock, Cohere, Mistral, Groq, Together, Fireworks, OpenRouter, Vercel AI Gateway, Replicate, Hugging Face Inference, DeepSeek, xAI, Perplexity, Voyage, the Serper and Firecrawl web search and page-reading APIs, 18 OpenAI-compatible hosts (Moonshot, DashScope, Cerebras, DeepInfra and others), the Pinecone, Weaviate, Qdrant and Chroma Cloud vector stores, and the LangSmith, Langfuse, Helicone and Braintrust tracing services. The full rule table is in [`internal/aiinv/rules.go`](internal/aiinv/rules.go).
 
 ## Limits
 
@@ -116,7 +116,7 @@ Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bed
 - **Languages:** Python, JavaScript/TypeScript and Go source. For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ the tool reads config and dependency files only, and the report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
 - **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
 - **Skipped:** tests, fixtures, comments, docstrings, Markdown, notebooks, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB and lines over 2,000 characters. From `.env.*` templates it reads variable names only.
-- **Not inventoried:** search and scrape APIs (Tavily, Exa, SerpAPI, Firecrawl, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.
+- **Not inventoried:** search and scrape APIs other than Serper and Firecrawl (Tavily, Exa, SerpAPI, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.
 - A missing pattern is never reported as evidence. The questionnaire says "Not detected by the scan: needs policy answer".
 
 ### Measured accuracy

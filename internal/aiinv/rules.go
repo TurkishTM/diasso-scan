@@ -9,7 +9,7 @@ import (
 // point at it. Every signal is a literal name: an import, a package, an env var
 // name, a host pattern or a vendor-specific constructor.
 type provider struct {
-	ID, Name, Kind string   // Kind: llm | vector-db | observability | framework
+	ID, Name, Kind string   // Kind: llm | web | vector-db | observability | framework | self-hosted
 	Py             []string // python module prefixes (pip names are derived from these)
 	Pip            []string // extra pip distribution names
 	NPM            []string // exact npm package names
@@ -149,6 +149,15 @@ var providers = []provider{
 		Note: "Hosted by LlamaIndex, Inc.: receives the documents you parse, extract or index."},
 	{ID: "elevenlabs", Name: "ElevenLabs", Kind: "llm", Py: []string{"elevenlabs"}, NPM: []string{"elevenlabs", "@elevenlabs/elevenlabs-js"},
 		Env: []string{"ELEVENLABS_API_KEY", "ELEVEN_API_KEY"}, Hosts: []string{`api\.(?:(eu|us)\.residency\.)?elevenlabs\.io`}, Calls: []string{`\b(?:Async)?ElevenLabs\(`}},
+	// Web search and page-reading APIs an AI feature calls as tools: they receive
+	// model-written queries and page addresses (dry-run 2: Khoj research mode).
+	{ID: "serper", Name: "Serper (Google search API)", Kind: "web",
+		Env: []string{"SERPER_API_KEY", "SERPER_DEV_API_KEY"}, Hosts: []string{`(?:google|scrape)\.serper\.dev`},
+		Calls: []string{`\bGoogleSerper(?:APIWrapper|Run|Results)\(`}},
+	{ID: "firecrawl", Name: "Firecrawl", Kind: "web",
+		Py: []string{"firecrawl"}, Pip: []string{"firecrawl-py"}, NPM: []string{"@mendable/firecrawl-js", "firecrawl"}, Go: []string{"github.com/mendableai/firecrawl-go"},
+		Env: []string{"FIRECRAWL_API_KEY"}, Hosts: []string{`api\.firecrawl\.dev`},
+		Calls: []string{`\b(?:Async)?Firecrawl(?:App)?\(`, `\bFireCrawlLoader\(`}},
 	{ID: "azure-docintel", Name: "Azure AI Document Intelligence", Kind: "llm",
 		Py: []string{"azure.ai.documentintelligence", "azure.ai.formrecognizer"}, NPM: []string{"@azure-rest/ai-document-intelligence", "@azure/ai-form-recognizer"},
 		Calls: []string{`\bDocument(?:Intelligence|Analysis)Client\(`}},
