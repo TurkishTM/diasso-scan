@@ -1165,8 +1165,8 @@ var (
 	aiHostRe    = regexp.MustCompile(`(?i)\.ai$|(?:^|[.-])(?:llms?|gpt|ai|genai|inference)(?:[.-]|$)`)
 	aiPayloadRe = regexp.MustCompile(`["']?\b(?:messages|prompt|max_tokens|maxTokens|max_completion_tokens|max_new_tokens|system_prompt|systemPrompt|stop_sequences|model|model_name|modelName|modelId)\b["']?\s*\]?\s*[:=]|[{,]\s*(?:model|messages|prompt)\s*[,}]`)
 	// nonAIHostRe: search, scrape and code-host APIs, status pages. Not AI vendors, so never
-	// an "Unlisted AI endpoint" (only Serper and Firecrawl are in the table, see README).
-	nonAIHostRe = regexp.MustCompile(`^status\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|serpapi\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
+	// an "Unlisted AI endpoint" (see the supported web vendors in the README).
+	nonAIHostRe = regexp.MustCompile(`^status\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
 	urlCtorRe   = regexp.MustCompile(`(?:\bnew\s+)?\bURL\(\s*$`)
 )
 

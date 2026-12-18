@@ -131,3 +131,21 @@ func TestDryRun2SearchScrapeVendors(t *testing.T) {
 		}
 	}
 }
+
+func TestSerpAPISearchVendor(t *testing.T) {
+	inv, _ := scanTree(t, map[string]string{
+		"requirements.txt": "google-search-results==2.4.2\n",
+		"app.py": "from serpapi import GoogleSearch\nimport os\n\n" +
+			"def lookup(q):\n    return GoogleSearch({'q': q, 'api_key': os.getenv('SERP_API_KEY')}).get_dict()\n",
+	})
+	wantTiers(t, inv, map[string]string{"serpapi": TierCalled})
+
+	inv, _ = scanTree(t, map[string]string{
+		"package.json": `{"dependencies":{"serpapi":"1.0.0"}}`,
+		"index.ts":     "export const search = () => fetch('https://serpapi.com/search');\n",
+	})
+	wantTiers(t, inv, map[string]string{"serpapi": TierCalled})
+
+	inv, _ = scanTree(t, map[string]string{"local.py": "from serpapi import Helper\n"})
+	wantTiers(t, inv, map[string]string{"serpapi": TierMentioned})
+}
