@@ -289,10 +289,27 @@ func header(w *strings.Builder, inv *Inventory, what string) {
 	if len(inv.Truncated) > 0 {
 		fmt.Fprintf(w, ">\n> Size limits: %d file(s) were skipped or cut short; see `truncated` in ai-subprocessors.json and check them by hand.\n", len(inv.Truncated))
 	}
+	if n := llmSubprocessors(inv); n >= selectableAt {
+		fmt.Fprintf(w, ">\n> **%d LLM vendors are called in code.** An app that lets an admin or user pick the provider lists every provider it supports. This is what the code can send data to, not what one deployment uses: keep the ones your deployment enables.\n", n)
+	}
 	if u := unanalysedText(inv); u != "" {
 		fmt.Fprintf(w, ">\n> **Incomplete:** %s were not analysed (the scanner reads Python, JavaScript / TypeScript and Go). AI vendors called from those files are not in this report.\n", u)
 	}
 	w.WriteString("\n")
+}
+
+// selectableAt: from this many LLM subprocessors the code is almost surely a
+// provider picker (bench bug 10). ponytail: a count, not a per-vendor
+// "selectable vs active by default" reading of the provider switch.
+const selectableAt = 8
+
+func llmSubprocessors(inv *Inventory) (n int) {
+	for _, p := range inv.Providers {
+		if p.Subprocessor && p.Kind == "llm" {
+			n++
+		}
+	}
+	return n
 }
 
 // unanalysedText: "312 Ruby files, 4 Java files", or "".

@@ -9,6 +9,7 @@ package aiinv
 
 import (
 	"bytes"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path"
@@ -48,6 +49,7 @@ type Finding struct {
 	byok     bool     // vendor-call: the API key is passed in at run time, not the server's own (env / SDK default)
 	envRead  bool     // env: code reads the variable (process.env.X, os.environ[...]), the server's own key
 	assign   string   // endpoint not yet sent: the name it is assigned to (sent if that name reaches a request)
+	aiSig    bool     // unlisted endpoint: an AI payload or path at its call site
 	agentRun bool     // vendor-call: an OpenAI Agents SDK run (dropped when the repo gives its agents another model provider)
 }
 
@@ -132,19 +134,27 @@ func isTestFile(name string) bool {
 // foo.stories.tsx; model-prices.json, model_pricing.py, modelCosts.ts.
 var testNameRe = regexp.MustCompile(`\.(?:\w*test|spec|\w*e2e|stories|story|fixtures?)\.[a-z]+$|(?:^|[^a-z])(?:model|token|llm)?[_.-]?(?:prices?|pricing|costs?)(?:[_.-]\w+)?\.(?:json|ya?ml|csv|ts|js|py|go)$`)
 
+// devConfigRe: test runner and CI config files.
+var devConfigRe = regexp.MustCompile(`^(?:pytest\.ini|tox\.ini|noxfile\.py|\.coveragerc|\.gitlab-ci\.ya?ml|\.travis\.ya?ml|azure-pipelines\.ya?ml|bitbucket-pipelines\.ya?ml|cloudbuild\.ya?ml|\.pre-commit-config\.ya?ml|(?:docker-)?compose[._-](?:test|ci|e2e)\w*\.ya?ml|jest\.config\.\w+|vitest\.config\.\w+|playwright\.config\.\w+)$`)
+
 // devPath: code under these directories is not the product (evals, examples,
 // scripts, docs, CI, coding-agent config). Its findings are kept as
 // "mentioned", never confirmed.
 func devPath(rel string) bool {
-	switch strings.ToLower(path.Base(rel)) {
-	case ".mcp.json", "claude_desktop_config.json": // a developer's MCP client config, not the product
+	switch base := strings.ToLower(path.Base(rel)); {
+	case base == ".mcp.json", base == "claude_desktop_config.json": // a developer's MCP client config, not the product
+		return true
+	case devConfigRe.MatchString(base): // test runner and CI config (bench bug 6)
 		return true
 	}
 	dirs := strings.Split(strings.ToLower(path.Dir(rel)), "/")
 	for _, d := range dirs {
 		switch {
-		case d == ".github", d == ".cursor", d == ".claude", d == ".windsurf", d == "examples", d == "example", d == "scripts", d == "notebooks", d == "docs", d == "doc",
-			d == "cookbook", d == "cookbooks", d == "bench", strings.HasSuffix(d, "-bench"), strings.HasPrefix(d, "eval"), strings.HasPrefix(d, "benchmark"):
+		// Any dot-folder (.github, .claude, .agents, .circleci, .devcontainer):
+		// CI, coding-agent and editor state, never the product.
+		case strings.HasPrefix(d, ".") && d != ".", d == "examples", d == "example", d == "scripts", d == "notebooks", d == "docs", d == "doc",
+			d == "cookbook", d == "cookbooks", d == "bench", strings.HasSuffix(d, "-bench"), strings.HasPrefix(d, "eval"), strings.HasPrefix(d, "benchmark"),
+			strings.HasSuffix(d, "-docs"), strings.HasSuffix(d, "_docs"), strings.Contains(d, "fixture"):
 			return true
 		}
 	}
@@ -246,8 +256,10 @@ func fileKind(name string) string {
 	switch path.Ext(low) {
 	case ".py":
 		return "py"
-	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts":
+	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".svelte", ".vue", ".astro": // components: script parts only (scriptLines)
 		return "js"
+	case ".ipynb": // notebooks: code cells only (scriptLines)
+		return "py"
 	case ".go":
 		return "go"
 	case ".yaml", ".yml", ".toml", ".json", ".ini", ".cfg", ".conf", ".properties", ".tf", ".tfvars", ".hcl":
@@ -276,6 +288,10 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		}
 	}
 	secrets := map[string]bool{} // values from .env* files: never output
+	own := ownSet{names: map[string]bool{}, domains: map[string]bool{}}
+	if abs, err := filepath.Abs(root); err == nil {
+		own.name(filepath.Base(abs))
+	}
 	n, code := 0, 0
 	unanalysed := map[string]int{}
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -327,6 +343,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if isEnv {
 			envValues(data, secrets, tmpl)
 		}
+		ownMeta(d.Name(), rel, data, own)
 		if kind == "" {
 			return nil // a developer's own .env: values collected for the scrub only
 		}
@@ -334,7 +351,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if kind == "py" || kind == "js" || kind == "go" {
 			code++
 		}
-		fs, cut := scanFile(rel, kind, strings.Split(string(data), "\n"))
+		fs, cut := scanFile(rel, kind, scriptLines(d.Name(), strings.Split(string(data), "\n")))
 		if cut {
 			note(rel + ": cut short (more than " + strconv.Itoa(maxPerFile) + " findings or " + strconv.Itoa(maxCallsPerFn) + " AI call sites)")
 		}
@@ -352,9 +369,167 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	if len(unanalysed) > 0 {
 		inv.Unanalysed = unanalysed
 	}
-	inv.Findings = resolve(scrub(all, secrets))
+	inv.Findings = resolve(scrub(own.drop(all), secrets))
 	inv.Providers = summarize(inv.Findings)
 	return inv, nil
+}
+
+// ownSet: the project's own names (repo folder, npm scope, root package
+// name) and domains (package homepage). A request to them is the product's
+// own backend, update or share service, never an AI vendor (bench bugs 1, 9).
+type ownSet struct{ names, domains map[string]bool }
+
+var (
+	ownHomeRe = regexp.MustCompile(`(?im)^\s*["']?(?:homepage|website|home-page|url)["']?\s*[:=]\s*["'](https?://[^"'\s]+)`)
+	ownNameRe = regexp.MustCompile(`(?m)^\s*["']?name["']?\s*[:=]\s*["']@?([\w.-]+)(/[\w.-]+)?["']`)
+	alnumRe   = regexp.MustCompile(`[^a-z0-9]`)
+	// hostingRe: shared hosts a homepage may sit on; they are nobody's own domain.
+	hostingRe = regexp.MustCompile(`^(?:github\.(?:com|io)|gitlab\.com|npmjs\.(?:com|org)|pypi\.org|readthedocs\.(?:io|org)|vercel\.app|netlify\.app|pages\.dev|huggingface\.co|google\.com|medium\.com)$`)
+)
+
+func (o ownSet) name(n string) {
+	if n = alnumRe.ReplaceAllString(strings.ToLower(n), ""); len(n) >= 4 {
+		o.names[n] = true
+	}
+}
+
+// ownMeta reads package metadata: homepage domains anywhere, the npm scope
+// anywhere, the package name at the repo root only (a monorepo's "web" or
+// "server" package names nothing).
+func ownMeta(base, rel string, data []byte, o ownSet) {
+	switch strings.ToLower(base) {
+	case "package.json", "pyproject.toml", "setup.cfg", "setup.py":
+	default:
+		return
+	}
+	for _, m := range ownHomeRe.FindAllSubmatch(data, 8) {
+		if u := urlRe.FindStringSubmatch(string(m[1])); u != nil {
+			if d := regDomain(strings.ToLower(u[2])); !hostingRe.MatchString(d) {
+				o.domains[d] = true
+			}
+		}
+	}
+	if m := ownNameRe.FindSubmatch(data); m != nil {
+		if len(m[2]) > 0 { // @scope/pkg: the scope is the org
+			o.name(string(m[1]))
+		} else if !strings.Contains(rel, "/") {
+			o.name(string(m[1]))
+		}
+	}
+}
+
+// regDomain: the registrable domain (api.foo.co.uk -> foo.co.uk). ponytail:
+// a short list of second-level suffixes, not the public suffix list.
+func regDomain(h string) string {
+	l := strings.Split(h, ".")
+	n := 2
+	if len(l) >= 3 && len(l[len(l)-1]) == 2 && (map[string]bool{"co": true, "com": true, "org": true, "net": true, "ac": true, "gov": true})[l[len(l)-2]] {
+		n = 3
+	}
+	return strings.Join(l[max(0, len(l)-n):], ".")
+}
+
+func (o ownSet) has(h string) bool {
+	d := regDomain(h)
+	return o.domains[d] || o.names[alnumRe.ReplaceAllString(strings.Split(d, ".")[0], "")]
+}
+
+// drop removes unlisted endpoints and outbound hosts on the project's own domains.
+func (o ownSet) drop(all []Finding) []Finding {
+	kept := all[:0]
+	for _, f := range all {
+		h, ok := strings.CutPrefix(f.Provider, "endpoint:")
+		if f.Kind == "outbound-host" {
+			h, ok = f.Match, true
+		}
+		if ok && h != "config" && o.has(h) {
+			continue
+		}
+		kept = append(kept, f)
+	}
+	return kept
+}
+
+var (
+	scriptOpenRe  = regexp.MustCompile(`(?i)<script\b[^>]*>`)
+	scriptCloseRe = regexp.MustCompile(`(?i)</script\s*>`)
+	nbCellRe      = regexp.MustCompile(`^\s*"cell_type"\s*:\s*"(\w+)"`)
+	nbSourceRe    = regexp.MustCompile(`^\s*"source"\s*:\s*(\[|".*")\s*,?\s*$`)
+	nbLineRe      = regexp.MustCompile(`^\s*(".*")\s*,?\s*$`)
+)
+
+// scriptLines keeps only the code of a component or notebook, blanking the
+// rest so line numbers still point into the file (bench bug 7): Svelte / Vue /
+// Astro <script> blocks and Astro frontmatter; notebook code cells, each JSON
+// string decoded on its own line. ponytail: line-based (one tag or one source
+// string per line, the layout nbformat and component files use); a notebook
+// written on one line is read as nothing.
+func scriptLines(name string, raw []string) []string {
+	ext := strings.ToLower(path.Ext(name))
+	if ext != ".svelte" && ext != ".vue" && ext != ".astro" && ext != ".ipynb" {
+		return raw
+	}
+	out := make([]string, len(raw))
+	if ext == ".ipynb" {
+		code, src := false, false
+		for i, l := range raw {
+			switch {
+			case src && strings.HasPrefix(strings.TrimSpace(l), "]"):
+				src = false
+			case src:
+				if m := nbLineRe.FindStringSubmatch(l); m != nil {
+					out[i] = nbString(m[1])
+				}
+			case nbCellRe.MatchString(l):
+				code = nbCellRe.FindStringSubmatch(l)[1] == "code"
+			case code && nbSourceRe.MatchString(l):
+				if v := nbSourceRe.FindStringSubmatch(l)[1]; v == "[" {
+					src = true
+				} else {
+					out[i] = nbString(v)
+				}
+			}
+		}
+		return out
+	}
+	in, front := false, false
+	for i, l := range raw {
+		if ext == ".astro" && strings.TrimSpace(l) == "---" && (i == 0 || front) {
+			front = !front
+			continue
+		}
+		if front {
+			out[i] = l
+			continue
+		}
+		rest := l
+		if !in {
+			loc := scriptOpenRe.FindStringIndex(rest)
+			if loc == nil {
+				continue
+			}
+			in, rest = true, rest[loc[1]:]
+		}
+		if loc := scriptCloseRe.FindStringIndex(rest); loc != nil {
+			in, rest = false, rest[:loc[0]]
+		}
+		out[i] = rest
+	}
+	return out
+}
+
+// nbString decodes one notebook source string; shell and magic lines (!pip,
+// %pip) are not Python.
+func nbString(q string) string {
+	var s string
+	if json.Unmarshal([]byte(q), &s) != nil {
+		return ""
+	}
+	s = strings.ReplaceAll(strings.TrimRight(s, "\n"), "\n", " ")
+	if t := strings.TrimSpace(s); strings.HasPrefix(t, "!") || strings.HasPrefix(t, "%") {
+		return ""
+	}
+	return s
 }
 
 // otherLang: source languages the scanner does not analyse. They are counted
@@ -618,6 +793,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				// A chat / generation-shaped path makes the request AI-related in any file.
 				e.aiOnly = strings.HasPrefix(id, "endpoint:") && !aiPathRe.MatchString(m[3])
 				e.assign = name
+				// Anywhere else an unlisted host is an AI endpoint only when its call
+				// site carries an AI payload or path (bench bug 1): a weather,
+				// Airtable or login request in an AI tool is another outbound host.
+				e.aiSig = !e.aiOnly || aiHostRe.MatchString(h) || aiSigPathRe.MatchString(m[3]) || aiCallSite(lines, i)
+				if e.aiOnly && sent && !e.aiSig {
+					e.Kind, e.Provider = "outbound-host", ""
+				}
 				if !sent && name == "" {
 					e.Kind = "host"
 				}
@@ -868,11 +1050,14 @@ func settleSent(out []Finding, lines []string) []Finding {
 	kept, sentHost := out[:0], map[string]bool{}
 	for _, f := range out {
 		if f.Kind == "endpoint" && f.assign != "" {
-			if !nameSent(f.assign, f.Line-1, lines, !strings.HasPrefix(f.Provider, "endpoint:") || apiURLRe.MatchString(f.Match)) {
-				if strings.HasPrefix(f.Provider, "endpoint:") || webHost(f.Match) {
+			unlisted := strings.HasPrefix(f.Provider, "endpoint:")
+			if j := nameSent(f.assign, f.Line-1, lines, !unlisted || apiURLRe.MatchString(f.Match)); j < 0 {
+				if unlisted || webHost(f.Match) {
 					continue
 				}
 				f.Kind, f.Region = "host", ""
+			} else if unlisted && !f.aiSig && !aiCallSite(lines, j) {
+				f.Kind, f.Provider, f.Region = "outbound-host", "", "" // sent, but not with an AI payload (bench bug 1)
 			} else {
 				sentHost[f.Match] = true
 			}
@@ -889,7 +1074,9 @@ func settleSent(out []Finding, lines []string) []Finding {
 	return final
 }
 
-func nameSent(name string, def int, lines []string, loose bool) bool {
+// nameSent returns the first line where name reaches a request or base-URL
+// argument, or -1.
+func nameSent(name string, def int, lines []string, loose bool) int {
 	re := regexp.MustCompile(`\b` + regexp.QuoteMeta(name) + `\b`)
 	for j, l := range lines {
 		if j == def || len(l) > 2000 {
@@ -897,6 +1084,29 @@ func nameSent(name string, def int, lines []string, loose bool) bool {
 		}
 		for _, loc := range re.FindAllStringIndex(l, 8) {
 			if sentAt(lines, j, l, loc[0], loose) {
+				return j
+			}
+		}
+	}
+	return -1
+}
+
+// aiCallSite: the request near line i carries an AI payload (model,
+// messages, prompt, max_tokens), an AI-shaped path, an LLM client name or a
+// table vendor's URL. ponytail: a fixed
+// window of 3 lines before and 12 after, not the call's own arguments; a
+// payload built far from the request is missed (the host is then listed as
+// another outbound host, not dropped).
+func aiCallSite(lines []string, i int) bool {
+	for _, l := range lines[max(0, i-3):min(len(lines), i+13)] {
+		if len(l) > 2000 || pyImportRe.MatchString(l) || jsImportRe.MatchString(l) {
+			continue // an import names the file's SDK, not this request
+		}
+		if aiPayloadRe.MatchString(l) || aiSigPathRe.MatchString(l) || aiIdentRe.MatchString(l) {
+			return true
+		}
+		for _, m := range urlRe.FindAllStringSubmatch(l, 4) {
+			if id, _ := matchHost(strings.ToLower(m[2])); id != "" { // next to a vendor's own URL (provider metadata)
 				return true
 			}
 		}
@@ -954,6 +1164,15 @@ var (
 	agentsModelRe = regexp.MustCompile(`\bLitellmModel\(|\bset_default_openai_client\(|\bsetDefaultOpenAIClient\(|\bOpenAI(?:ChatCompletions|Responses)Model\(|\baisdk\(|\bmodel_provider\s*=|\bmodelProvider\s*:`)
 	// aiPathRe: a chat / generation-shaped request path.
 	aiPathRe = regexp.MustCompile(`(?i)/chat/completions\b|/v1/messages\b|/backend-api/|/(?:generate|stream)(?:$|[/?#])`)
+	// aiSigPathRe / aiPayloadRe: an AI request at an unlisted host's call site
+	// (completion, embedding, inference paths; model / messages / prompt keys).
+	aiSigPathRe = regexp.MustCompile(`(?i)/(?:chat/)?completions?\b|/embeddings?\b|/v\d+/messages\b|/(?:generate|stream|infer|inference|rerank|chat|listen|transcribe|transcriptions?|speech|tts|stt|text-to-speech|speech-to-text)(?:$|[/?#"'\x60])|:(?:generateContent|predict|streamGenerateContent)\b`)
+	// aiIdentRe: an LLM client, class or LLM tracer next to the request
+	// (createOpenAI(), class X(OpenAILLM), ArizeTracerOptions). aiHostRe: a
+	// host named for AI.
+	aiIdentRe   = regexp.MustCompile(`\w*(?:LLM|Tracer|(?i:openai|anthropic|gemini|chatmodel|languagemodel))\w*`)
+	aiHostRe    = regexp.MustCompile(`(?i)\.ai$|(?:^|[.-])(?:llms?|gpt|ai|genai|inference)(?:[.-]|$)`)
+	aiPayloadRe = regexp.MustCompile(`["']?\b(?:messages|prompt|max_tokens|maxTokens|max_completion_tokens|max_new_tokens|system_prompt|systemPrompt|stop_sequences|model|model_name|modelName|modelId)\b["']?\s*\]?\s*[:=]|[{,]\s*(?:model|messages|prompt)\s*[,}]`)
 	// nonAIHostRe: search, scrape and code-host APIs, status pages. Not AI vendors, so never
 	// an "Unlisted AI endpoint" (only Serper and Firecrawl are in the table, see README).
 	nonAIHostRe = regexp.MustCompile(`^status\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|serpapi\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
@@ -1617,6 +1836,8 @@ func classifyModel(lit string) (Finding, bool) {
 		if vendorPrefixes[pre] && (bare || looksRouted(rest)) {
 			model.routed = true
 			switch {
+			case openWeightsRe.MatchString(rest): // google/gemma-3, google/embeddinggemma: weights anyone can run, not the vendor's API
+				model.family = "open"
 			case vendorPrefixFamily[pre] != "":
 				model.family = vendorPrefixFamily[pre]
 			case routePrefix[pre] != "":
@@ -1654,6 +1875,10 @@ var (
 	tokenish     = regexp.MustCompile(`[A-Za-z0-9]{30,}`)
 	routedRest   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.:-]*(?:/[A-Za-z0-9][A-Za-z0-9.:-]*)*$`)
 )
+
+// openWeightsRe: open-weights families published under a vendor's name on
+// Hugging Face (bench bug 8). ponytail: a list of names, extend as needed.
+var openWeightsRe = regexp.MustCompile(`(?i)^(?:\w*gemma|(?:flan-|m|by|umt)?t5|bert|electra|vit|siglip|owlv(?:it|2)|pegasus|gpt-oss|whisper-(?:tiny|base|small|medium|large)|clip-vit)\b`)
 
 func classifyBare(s string) (string, bool) {
 	for _, fm := range families {
