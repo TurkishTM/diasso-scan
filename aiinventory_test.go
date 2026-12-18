@@ -6,7 +6,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // TestAIInventoryCLI: writes the three reports, then --diff against a previous
@@ -81,5 +84,65 @@ func TestAIInventoryOutDirExcluded(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
 		t.Fatal("files written outside the repo")
+	}
+}
+
+// TestAIInventoryV011: the v0.1.1 CLI fixes (--version, path errors,
+// backslash --ignore, column width and plurals, progress lines).
+func TestAIInventoryV011(t *testing.T) {
+	var stdout bytes.Buffer
+	if err := runAIInventory([]string{"--version"}, &stdout); err != nil || !strings.HasPrefix(stdout.String(), "ai-inventory ") {
+		t.Fatalf("--version: %v %q", err, stdout.String())
+	}
+
+	repo := t.TempDir()
+	if err := runAIInventory([]string{filepath.Join(repo, "nope")}, &stdout); err == nil || !strings.Contains(err.Error(), "no such path") {
+		t.Fatalf("missing path: %v", err)
+	}
+	os.WriteFile(filepath.Join(repo, "f.py"), []byte("x = 1\n"), 0o644)
+	if err := runAIInventory([]string{filepath.Join(repo, "f.py")}, &stdout); err == nil || !strings.Contains(err.Error(), "not a directory") {
+		t.Fatalf("file path: %v", err)
+	}
+	if err := runAIInventory([]string{repo, "--out", t.TempDir(), "--ignore", "["}, &stdout); err == nil {
+		t.Fatal("bad --ignore pattern accepted")
+	}
+
+	// One long-named vendor under app/api: a Windows-style --ignore drops it.
+	os.MkdirAll(filepath.Join(repo, "app", "api"), 0o755)
+	os.WriteFile(filepath.Join(repo, "app", "api", "qwen.py"), []byte("import dashscope\ndashscope.Generation.call(model='qwen-max')\n"), 0o644)
+	stdout.Reset()
+	if err := runAIInventory([]string{repo, "--out", t.TempDir()}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "1 AI subprocessor,") || !strings.Contains(stdout.String(), "0 customer-key providers") {
+		t.Fatalf("plurals:\n%s", stdout.String())
+	}
+	// With a short-named vendor too, the refs column stays aligned.
+	os.WriteFile(filepath.Join(repo, "o.py"), []byte("import openai\nopenai.OpenAI().chat.completions.create(model='gpt-4o')\n"), 0o644)
+	stdout.Reset()
+	if err := runAIInventory([]string{repo, "--out", t.TempDir()}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(stdout.String(), "\n")
+	if len(lines) < 3 || !strings.Contains(lines[0], " refs") || strings.Index(lines[0], " refs") != strings.Index(lines[1], " refs") {
+		t.Fatalf("columns not aligned:\n%s", stdout.String())
+	}
+	os.Remove(filepath.Join(repo, "o.py"))
+	stdout.Reset()
+	if err := runAIInventory([]string{repo, "--out", t.TempDir(), "--ignore", `app\api\*`}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stdout.String(), "DashScope") || !strings.Contains(stdout.String(), "0 AI subprocessors") {
+		t.Fatalf("backslash --ignore not applied:\n%s", stdout.String())
+	}
+
+	var files atomic.Int64
+	files.Store(42)
+	var b bytes.Buffer
+	stop := progress(&b, 5*time.Millisecond, &files)
+	time.Sleep(30 * time.Millisecond)
+	stop()
+	if !strings.Contains(b.String(), "still scanning, 42 files read") {
+		t.Fatalf("progress: %q", b.String())
 	}
 }

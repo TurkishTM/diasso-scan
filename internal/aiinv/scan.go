@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
 // Schema is the version of the JSON inventory format.
@@ -256,6 +257,15 @@ func fileKind(name string) string {
 // Scan walks root and returns the inventory. ignore holds path.Match globs
 // against the repo-relative slash path; a matching directory skips its subtree.
 func Scan(root string, ignore []string) (*Inventory, error) {
+	return ScanProgress(root, ignore, nil)
+}
+
+// ScanProgress is Scan that also counts, in files, every file the walk
+// visits, so a caller can report progress on a large repo. files may be nil.
+func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory, error) {
+	if files == nil {
+		files = new(atomic.Int64)
+	}
 	var all []Finding
 	var truncated []string
 	note := func(s string) {
@@ -284,6 +294,7 @@ func Scan(root string, ignore []string) (*Inventory, error) {
 			}
 			return nil
 		}
+		files.Add(1)
 		if k := repoFileKind(rel); k != "" {
 			all = append(all, Finding{File: rel, Kind: k, Match: d.Name()})
 		}

@@ -11,17 +11,26 @@ MIT licensed.
 With Go 1.24 or later:
 
 ```
-go install github.com/jtizdev/ai-inventory@latest
+go install github.com/jtizdev/ai-inventory@v0.1.1
 ```
 
-Or download a binary for Linux, macOS or Windows from the [releases page](https://github.com/jtizdev/ai-inventory/releases).
+Or download a binary for Linux, macOS or Windows from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`.
+
+On macOS the release binary is not notarized, so Gatekeeper blocks a copy downloaded with a browser. Clear the quarantine flag with `xattr -d com.apple.quarantine ai-inventory`, download it with `curl` (which sets no flag), or build it with `go install`.
+
+`ai-inventory --version` prints the version you are running.
 
 ## Run it
 
 ```
 ai-inventory [PATH] --out ai-inventory [--repo NAME] [--commit SHA] [--ignore GLOB]
                     [--diff previous/ai-subprocessors.json [--fail-on-added]]
+ai-inventory --version
 ```
+
+`--ignore` globs match repo-relative paths with `/` separators; a `\` is read as `/`, so `app\api\*` works too.
+
+It runs on one core at about 100 files a second: a small repo takes under a second, and vercel/ai (11,000 files) about 70 seconds. On a terminal it prints a progress line to stderr every 5 seconds.
 
 It writes:
 
@@ -32,7 +41,7 @@ It writes:
 
 ## Sample output
 
-From [mckaywrigley/chatbot-ui](https://github.com/mckaywrigley/chatbot-ui) at `81328b6`:
+From [mckaywrigley/chatbot-ui](https://github.com/mckaywrigley/chatbot-ui) at `81328b6`. Some model lists are shortened with `...` here; the tool prints every model. Vendors, counts and the summary line are exact.
 
 ```
 $ ai-inventory chatbot-ui --out out
@@ -70,10 +79,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jtizdev/ai-inventory@v0.1.0
+      - uses: jtizdev/ai-inventory@v0.1.1
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -120,7 +129,7 @@ These are the last three review rounds before release. In each one a reviewer wr
 | 4 | 12 | 57/71 (80%) | 57/70 (81%) | 67/70 (96%) |
 | 5 | 12 | 65/65 (100%) | 65/76 (85.5%) | 75/76 (98.7%) |
 
-The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
+The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changes no detection rule. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
 
 In every round, no planted secret (inline keys, `.env` values, URL passwords, files behind symlinks) reached any report.
 

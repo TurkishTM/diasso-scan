@@ -463,7 +463,9 @@ func WritePage(out io.Writer, inv *Inventory) error {
 		writeEvidence(&w, pl, 25)
 		w.WriteString("\n")
 	}
-	w.WriteString("## Evidence\n\n")
+	if len(inv.Providers) > 0 {
+		w.WriteString("## Evidence\n\n")
+	}
 	for _, p := range inv.Providers {
 		fmt.Fprintf(&w, "### %s (%s)\n\n", p.Name, tierLabel(p.Tier))
 		writeEvidence(&w, evidenceFor(inv, func(f Finding) bool { return f.Provider == p.ID }), 25)
@@ -599,7 +601,7 @@ func WriteQuestionnaire(out io.Writer, inv *Inventory) error {
 	ftEv := ev(flag("fine-tune-upload", "file-upload:fine-tune"))
 	q("AI-03", "Do you develop/train your own models, fine-tune third-party models, or only call third-party models via API?",
 		pick(len(ftEv) > 0, "The code creates fine-tuning jobs or uploads fine-tuning files (see evidence). State what data goes into them.",
-			"Fine-tuning or training jobs: "+absent("none")+" The models found are called through APIs.")+pick(len(names(isKind("self-hosted"))) > 0, " It also runs self-hosted models (see AI-06).", ""), stPart, ftEv)
+			"Fine-tuning or training jobs: "+absent("none")+pick(len(subs) > 0 || len(calls) > 0, " The models found are called through APIs.", ""))+pick(len(names(isKind("self-hosted"))) > 0, " It also runs self-hosted models (see AI-06).", ""), stPart, ftEv)
 	toolEv := ev(func(f Finding) bool {
 		return hasFlag(f, "tool-calling", "no-approval") || f.Kind == "mcp" || f.Kind == "approval-gate" || f.Kind == "tool-definition"
 	})

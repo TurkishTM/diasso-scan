@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -244,5 +245,34 @@ func TestClassifyModel(t *testing.T) {
 		case ok && f.Provider != want:
 			t.Errorf("%s: provider %q want %q", lit, f.Provider, want)
 		}
+	}
+}
+
+// TestNoAIRepo: a repo with no AI claims no API-called models, has no empty
+// Evidence heading, and ScanProgress counts the files it visits.
+func TestNoAIRepo(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "app.py"), []byte("print('hi')\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "README.md"), []byte("# x\n"), 0o644)
+	var files atomic.Int64
+	inv, err := ScanProgress(dir, nil, &files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if files.Load() != 2 {
+		t.Fatalf("files visited = %d, want 2", files.Load())
+	}
+	var page, q bytes.Buffer
+	if err := WritePage(&page, inv); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteQuestionnaire(&q, inv); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(page.String(), "## Evidence") {
+		t.Fatal("empty Evidence heading on a no-AI repo")
+	}
+	if strings.Contains(q.String(), "called through APIs") {
+		t.Fatal("AI-03 claims API-called models on a no-AI repo")
 	}
 }
