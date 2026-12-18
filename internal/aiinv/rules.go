@@ -19,6 +19,7 @@ type provider struct {
 	Web            []string // consumer / web-app hosts: count only where used as a request URL, never as a mention
 	Calls          []string // vendor-specific constructors/calls
 	Note           string
+	Local          bool // runs inside your own infrastructure (a database extension): never a subprocessor
 }
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
@@ -158,6 +159,11 @@ var providers = []provider{
 		Py: []string{"serpapi"}, Pip: []string{"google-search-results"}, NPM: []string{"serpapi"},
 		Env: []string{"SERPAPI_API_KEY", "SERP_API_KEY"}, Hosts: []string{`serpapi\.com`},
 		Calls: []string{`\bSerpAPIWrapper\(`}},
+	// The Custom Search JSON API is www.googleapis.com/customsearch/... (see
+	// pathVendor): the shared googleapis.com host alone names no vendor.
+	{ID: "google-pse", Name: "Google Programmable Search (Custom Search JSON API)", Kind: "web",
+		Env: []string{"GOOGLE_CSE_ID"}, Hosts: []string{`customsearch\.googleapis\.com`},
+		Calls: []string{`\bGoogleSearch(?:APIWrapper|Run|Results)\(`}},
 	{ID: "firecrawl", Name: "Firecrawl", Kind: "web",
 		Py: []string{"firecrawl"}, Pip: []string{"firecrawl-py"}, NPM: []string{"@mendable/firecrawl-js", "firecrawl"}, Go: []string{"github.com/mendableai/firecrawl-go"},
 		Env: []string{"FIRECRAWL_API_KEY"}, Hosts: []string{`api\.firecrawl\.dev`},
@@ -190,6 +196,13 @@ var providers = []provider{
 		Hosts: []string{`[a-z0-9.-]+\.zillizcloud\.com`, `[a-z0-9.-]+\.cloud\.zilliz\.com`, `[a-z0-9.-]+\.zilliz\.com\.cn`},
 		Calls: []string{`\bMilvusClient\(`, `\b(?:Milvus|Zilliz)(?:VectorStore)?\(`},
 		Note:  "Can be self-hosted: a subprocessor only if you use Zilliz Cloud."},
+
+	// pgvector is a Postgres extension: embeddings stay in your own database
+	// (bench Q2). Listed under AI-18, never as a subprocessor.
+	{ID: "pgvector", Name: "pgvector (Postgres extension)", Kind: "vector-db", Local: true,
+		Py: []string{"pgvector", "langchain_postgres", "llama_index.vector_stores.postgres"}, NPM: []string{"pgvector"}, Go: []string{"github.com/pgvector/pgvector-go"},
+		Calls: []string{`\bPGVector(?:Store)?(?:\.from_\w+)?\(`, `(?i)\bCREATE\s+EXTENSION\s+(?:IF\s+NOT\s+EXISTS\s+)?"?vector\b`},
+		Note:  "Runs inside your own Postgres: a subprocessor only through whoever hosts that database."},
 
 	{ID: "langsmith", Name: "LangSmith", Kind: "observability",
 		Py: []string{"langsmith"}, NPM: []string{"langsmith"},

@@ -177,14 +177,14 @@ func TestGate4R5BaseURLOverride(t *testing.T) {
 			"  ...(configuredBaseUrl && { baseURL: configuredBaseUrl }),\n  headers: { \"User-Agent\": ua },\n});\n"},
 	} {
 		inv, out := scanTree(t, src)
-		wantTiers(t, inv, map[string]string{"anthropic": TierCalled, "endpoint:config": TierUnlisted})
+		wantTiers(t, inv, map[string]string{"anthropic": TierCalled, configEndpoint: TierUnlisted})
 		if !strings.Contains(out, "Endpoint may be overridden by config") {
 			t.Errorf("%s: override note missing", name)
 		}
 	}
 	// A required setting (os.environ["X"]) still does not name the vendor.
 	inv, _ := scanTree(t, map[string]string{"a.py": "import os\nfrom openai import OpenAI\nc = OpenAI(base_url=os.environ[\"LLM_BASE_URL\"])\n"})
-	wantTiers(t, inv, map[string]string{"openai": "", "endpoint:config": TierUnlisted})
+	wantTiers(t, inv, map[string]string{"openai": "", configEndpoint: TierUnlisted})
 }
 
 // H5: docstrings and inline /* */ blocks are not code.

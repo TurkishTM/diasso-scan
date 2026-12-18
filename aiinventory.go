@@ -119,7 +119,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		switch {
 		case p.Tier == aiinv.TierCustomerKey:
 			byok++
-		case !p.Subprocessor && p.Tier != aiinv.TierCalled && p.Kind != "framework" && p.Kind != "self-hosted":
+		case !p.Subprocessor && p.Tier != aiinv.TierCalled && p.Kind != "framework" && p.Kind != "self-hosted" && !aiinv.IsLocal(p.ID):
 			check++
 		}
 		if p.Subprocessor {
@@ -131,8 +131,12 @@ func runAIInventory(args []string, stdout io.Writer) error {
 			fmt.Fprintf(stdout, "%-*s %4d refs  %s\n", width, p.Name, p.Evidence, models)
 		}
 	}
-	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned -> %s\n",
-		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), *out)
+	skipped := ""
+	if inv.SkippedByType > 0 {
+		skipped = fmt.Sprintf(" (%d skipped by type)", inv.SkippedByType)
+	}
+	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned%s -> %s\n",
+		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), skipped, *out)
 	if prev == nil {
 		return nil
 	}

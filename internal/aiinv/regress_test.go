@@ -54,13 +54,13 @@ func TestRegressAnchoring(t *testing.T) {
 		{"H3 base URL from env", map[string]string{"app.py": "from openai import OpenAI\n" +
 			"client = OpenAI(base_url=os.environ[\"LLM_BASE_URL\"])\n" +
 			"client.chat.completions.create(model=os.environ[\"LLM_MODEL\"], messages=m)\n"},
-			"", map[string]string{"endpoint:config": TierUnlisted, "openai": ""}},
+			"", map[string]string{configEndpoint: TierUnlisted, "openai": ""}},
 		{"H3 unknown host, getenv default", map[string]string{"app.py": "from openai import OpenAI\n" +
 			"client = OpenAI(\n    base_url=os.getenv(\"X\", \"https://llm.corp-example.com/v1\"),\n)\n"},
 			"", map[string]string{"endpoint:llm.corp-example.com": TierUnlisted, "openai": ""}},
 		{"H3 Azure deployment URL from config", map[string]string{"route.ts": "import OpenAI from \"openai\";\n" +
 			"const c = new OpenAI({\n  baseURL: `${ENDPOINT}/openai/deployments/${ID}`,\n});\n"},
-			"azure-openai", map[string]string{"openai": "", "endpoint:config": ""}},
+			"azure-openai", map[string]string{"openai": "", configEndpoint: ""}},
 		{"H3 localhost is self-hosted", map[string]string{"app.ts": "import OpenAI from \"openai\";\n" +
 			"const c = new OpenAI({ baseURL: \"http://localhost:8000/v1\" });\n"},
 			"", map[string]string{"local": TierCalled, "openai": ""}},

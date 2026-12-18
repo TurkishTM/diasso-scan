@@ -2,6 +2,17 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.1.6 (2026-12-18)
+
+Fixes from a bench run that checked a questionnaire draft for khoj by hand, and from a 20-repo run.
+
+- New vendor: Google Programmable Search (Custom Search JSON API): `www.googleapis.com/customsearch/...` and `customsearch.googleapis.com` requests, `GOOGLE_CSE_ID`, LangChain `GoogleSearchAPIWrapper`.
+- pgvector is recognised (`pgvector` Python, npm and Go packages, `langchain_postgres`, LlamaIndex Postgres store, `VectorField`, `VectorExtension`, `PGVector`, `CREATE EXTENSION vector`). AI-18 lists it as a vector store; it runs inside your own Postgres, so it is never a subprocessor.
+- A regional label in front of a vendor API host (`au.api.openai.com`, `jp.api.openai.com`) is that vendor, with the label as its region, instead of an unlisted endpoint. `*.openai.azure.com` stays Azure OpenAI.
+- A base URL taken from a variable or env var is reported as "OpenAI-compatible endpoint set by configuration". Its JSON id is now `endpoint:(configured)` so it no longer reads as a host named `config`; `--diff` treats the old `endpoint:config` id in a baseline as the same entry.
+- AI-32 lists provider keys stored in database columns, with file and line: Django `CharField` / `TextField` in a models file, SQLAlchemy `Column` / `mapped_column`, Prisma `String` fields, named `*api_key`, `*apiKey`, `*api_token` or `*secret_key`. Only in a repo that uses an AI vendor. `.prisma` files are now read.
+- The report header and the command's summary say how many files were skipped by type (`files_skipped_by_type` in the JSON).
+
 ## v0.1.5 (2026-12-18)
 
 Fixes from a Show HN dry run on five public repos, plus two community contributions.

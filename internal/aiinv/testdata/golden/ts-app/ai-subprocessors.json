@@ -4,6 +4,7 @@
   "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
   "files_scanned": 7,
   "code_files_analysed": 5,
+  "files_skipped_by_type": 1,
   "providers": [
     {
       "id": "google-gemini",

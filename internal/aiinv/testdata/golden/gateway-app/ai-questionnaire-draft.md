@@ -118,7 +118,7 @@ Question ids follow the Diasso AI questionnaire bank. Rows not listed here need 
 
 ## AI-18. Do you use retrieval (RAG)/vector stores? Where are embeddings stored and how are they protected?
 
-**Draft answer:** Not detected by the scan: no hosted vector database (local and Postgres-based stores are not detected). The scan only recognizes known code patterns, so confirm before answering no.
+**Draft answer:** Not detected by the scan: no vector database (in-process stores such as FAISS are not detected). The scan only recognizes known code patterns, so confirm before answering no.
 
 **Status:** Not detected by scan: needs policy answer
 

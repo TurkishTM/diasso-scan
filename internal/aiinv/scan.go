@@ -77,16 +77,17 @@ type Provider struct {
 
 // Inventory is the whole result, written as ai-subprocessors.json.
 type Inventory struct {
-	Schema       string         `json:"schema"`
-	Repo         string         `json:"repo,omitempty"`
-	Commit       string         `json:"commit,omitempty"`
-	Disclaimer   string         `json:"disclaimer"`
-	FilesScanned int            `json:"files_scanned"`
-	CodeFiles    int            `json:"code_files_analysed"`
-	Unanalysed   map[string]int `json:"unanalysed_source_files,omitempty"` // language -> source files the scanner cannot read
-	Truncated    []string       `json:"truncated,omitempty"`               // files skipped or cut short by the size limits
-	Providers    []Provider     `json:"providers"`
-	Findings     []Finding      `json:"findings"`
+	Schema        string         `json:"schema"`
+	Repo          string         `json:"repo,omitempty"`
+	Commit        string         `json:"commit,omitempty"`
+	Disclaimer    string         `json:"disclaimer"`
+	FilesScanned  int            `json:"files_scanned"`
+	CodeFiles     int            `json:"code_files_analysed"`
+	SkippedByType int            `json:"files_skipped_by_type"`             // files not read because of their type (docs, images, other formats)
+	Unanalysed    map[string]int `json:"unanalysed_source_files,omitempty"` // language -> source files the scanner cannot read
+	Truncated     []string       `json:"truncated,omitempty"`               // files skipped or cut short by the size limits
+	Providers     []Provider     `json:"providers"`
+	Findings      []Finding      `json:"findings"`
 }
 
 // Tiers. Only a provider called in code is a subprocessor: a vendor SDK
@@ -265,7 +266,7 @@ func fileKind(name string) string {
 		return "py"
 	case ".go":
 		return "go"
-	case ".yaml", ".yml", ".toml", ".json", ".ini", ".cfg", ".conf", ".properties", ".tf", ".tfvars", ".hcl":
+	case ".yaml", ".yml", ".toml", ".json", ".ini", ".cfg", ".conf", ".properties", ".tf", ".tfvars", ".hcl", ".prisma":
 		return "config"
 	}
 	return ""
@@ -295,7 +296,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	if abs, err := filepath.Abs(root); err == nil {
 		own.name(filepath.Base(abs))
 	}
-	n, code := 0, 0
+	n, code, skipped := 0, 0, 0
 	unanalysed := map[string]int{}
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -329,6 +330,9 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 			unanalysed[lang]++
 		}
 		if (kind == "" && !isEnv) || isTestFile(d.Name()) || !d.Type().IsRegular() {
+			if kind == "" && !isEnv && d.Type().IsRegular() && !isTestFile(d.Name()) {
+				skipped++ // docs, images, unread formats: counted so the header can say so (bench item 7)
+			}
 			return nil
 		}
 		info, err := d.Info()
@@ -368,7 +372,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	if err != nil {
 		return nil, err
 	}
-	inv := &Inventory{Schema: Schema, Disclaimer: disclaimer, FilesScanned: n, CodeFiles: code, Truncated: truncated}
+	inv := &Inventory{Schema: Schema, Disclaimer: disclaimer, FilesScanned: n, CodeFiles: code, SkippedByType: skipped, Truncated: truncated}
 	if len(unanalysed) > 0 {
 		inv.Unanalysed = unanalysed
 	}
@@ -445,7 +449,7 @@ func (o ownSet) drop(all []Finding) []Finding {
 		if f.Kind == "outbound-host" {
 			h, ok = f.Match, true
 		}
-		if ok && h != "config" && o.has(h) {
+		if ok && f.Provider != configEndpoint && o.has(h) {
 			continue
 		}
 		kept = append(kept, f)
@@ -660,6 +664,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		if t := strings.TrimSpace(line); t == "" || strings.HasPrefix(t, "#") || strings.HasPrefix(t, "//") || strings.HasPrefix(t, "/*") || strings.HasPrefix(t, "* ") {
 			continue
 		}
+		if c := keyColumn(rel, kind, line); c != "" {
+			add(&out, f("db-key-column", "", c))
+		}
 		if kind == "env" { // names only: env values are never read into findings
 			name, _, _ := strings.Cut(line, "=")
 			for _, m := range envRe.FindAllString(name, -1) {
@@ -780,6 +787,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			m := []string{tline[mi[0]:mi[1]], tline[mi[2]:mi[3]], tline[mi[4]:mi[5]], tline[mi[6]:mi[7]]}
 			h := strings.ReplaceAll(strings.ToLower(m[2]), "x0tmpl", "*")
 			id, region := matchHost(strings.ReplaceAll(h, "*", "x0tmpl"))
+			if id == "" {
+				id = pathVendor(h + m[3])
+			}
 			sent, name := canSend && sentAt(lines, i, tline, mi[0], id != "" || apiURLRe.MatchString(h+m[3])), ""
 			if canSend && !sent {
 				name = assignedName(lines, i, tline, mi[0])
@@ -1790,7 +1800,7 @@ func carrierCall(f func(kind, prov, match string) Finding, name, host, port stri
 	switch {
 	case !set:
 	case host == "":
-		v.Provider, v.Match = "endpoint:config", name+"() base URL from config"
+		v.Provider, v.Match = configEndpoint, name+"() base URL set by configuration"
 	case host == "azure":
 		v.Provider, v.Match = "azure-openai", name+"() base URL .../openai/deployments/... (Azure)"
 	default:
@@ -1801,6 +1811,11 @@ func carrierCall(f func(kind, prov, match string) Finding, name, host, port stri
 	}
 	return v
 }
+
+// configEndpoint: a client whose base URL is a variable, env var or setting.
+// The id is not a host name (bench N2: "endpoint:config" read as a host
+// called "config"); v0.1.5 baselines used that id (see Diff).
+const configEndpoint = "endpoint:(configured)"
 
 // hostTarget maps a base-URL host to a vendor: the host table, then local or
 // private hosts, else an unlisted endpoint.
@@ -1867,8 +1882,28 @@ func matchHost(h string) (id, region string) {
 			return r.id, region
 		}
 	}
+	// A regional label in front of a vendor API host (au.api.openai.com,
+	// eu-west-1.api.example-vendor.com) is that vendor in that region (bench N5).
+	if m := regionLabelRe.FindStringSubmatch(h); m != nil {
+		if id, _ := matchHost(h[len(m[0]):]); id != "" && !webHost(h[len(m[0]):]) {
+			return id, m[1]
+		}
+	}
 	return "", ""
 }
+
+// pathVendor: vendors on a shared host, named by host and path (bench Q6).
+func pathVendor(hostPath string) string {
+	if pseURLRe.MatchString(hostPath) {
+		return "google-pse"
+	}
+	return ""
+}
+
+var pseURLRe = regexp.MustCompile(`(?i)^(?:www\.)?googleapis\.com/customsearch/`)
+
+// regionLabelRe: a two-letter geo or a cloud region as the first host label.
+var regionLabelRe = regexp.MustCompile(`^([a-z]{2}(?:-[a-z]+-\d)?)\.`)
 
 // literalStarts: the offset of each literals(s) match, at its opening quote.
 func literalStarts(s string) []int {
@@ -2450,7 +2485,7 @@ var repoLevel = map[string]bool{"lockfile": true, "codeowners": true, "dependenc
 // without a provider.
 var appLevel = map[string]bool{
 	"prompt-logging": true, "prompt-field": true, "consumer-endpoint": true, "hardcoded-key": true,
-	"lockfile": true, "codeowners": true, "dependency-updater": true, "outbound-host": true,
+	"lockfile": true, "codeowners": true, "dependency-updater": true, "outbound-host": true, "db-key-column": true,
 }
 
 func init() {
@@ -2542,7 +2577,7 @@ func summarize(fs []Finding) []Provider {
 				p.Reason = "only in eval / example / script / CI code"
 			}
 		}
-		p.Subprocessor = p.Tier == TierCalled && p.Kind != "framework" && p.Kind != "self-hosted"
+		p.Subprocessor = p.Tier == TierCalled && p.Kind != "framework" && p.Kind != "self-hosted" && !IsLocal(id)
 		if contains(p.Flags, "endpoint-override") {
 			p.Note = strings.TrimSpace(p.Note + " Endpoint may be overridden by config: a base-URL setting can send these calls elsewhere; check where it points in each environment.")
 		}
@@ -2566,15 +2601,55 @@ func summarize(fs []Finding) []Provider {
 	return out
 }
 
+// Key-named database columns (bench Q1): a Django CharField / TextField in a
+// models file, a SQLAlchemy Column, a Prisma String field. ponytail: the field
+// name is the only signal (api_key, apiKey, x_api_token, openai_secret_key;
+// a bare token or client_secret is a login or OAuth value, left out); the
+// report lists them under AI-32 only when the repo uses an AI vendor.
+var (
+	djangoColRe  = regexp.MustCompile(`^\s*(\w+)\s*=\s*models\.(?:CharField|TextField|BinaryField)\(`)
+	sqlaColRe    = regexp.MustCompile(`^\s*(\w+)\s*(?::\s*Mapped\[[^\]]*\])?\s*=\s*(?:\w+\.)?(?:Column|mapped_column)\(`)
+	prismaColRe  = regexp.MustCompile(`^\s*(\w+)\s+String\??(?:\s|$)`)
+	keyColNameRe = regexp.MustCompile(`(?i)(?:api_?key|api_?token|secret_?key)$`)
+)
+
+// keyColumn returns "api_key (Django field)" for a key-named column, or "".
+func keyColumn(rel, kind, line string) string {
+	var m []string
+	orm := ""
+	switch {
+	case kind == "py" && strings.Contains(rel, "models"):
+		if m = djangoColRe.FindStringSubmatch(line); m != nil {
+			orm = "Django"
+		}
+	case strings.HasSuffix(rel, ".prisma"):
+		if m = prismaColRe.FindStringSubmatch(line); m != nil {
+			orm = "Prisma"
+		}
+	}
+	if m == nil && kind == "py" {
+		if m = sqlaColRe.FindStringSubmatch(line); m != nil {
+			orm = "SQLAlchemy"
+		}
+	}
+	if m == nil || !keyColNameRe.MatchString(m[1]) {
+		return ""
+	}
+	return m[1] + " (" + orm + " field)"
+}
+
+// IsLocal: a table entry that runs in your own infrastructure (pgvector).
+func IsLocal(id string) bool { return byID[id] != nil && byID[id].Local }
+
 // newProvider starts a summary from the table or a synthetic endpoint id.
 func newProvider(id string) *Provider {
 	if d := byID[id]; d != nil {
 		return &Provider{ID: d.ID, Name: d.Name, Kind: d.Kind, Note: d.Note}
 	}
 	host := strings.TrimPrefix(id, "endpoint:")
-	if host == "config" {
-		return &Provider{ID: id, Name: "OpenAI-compatible endpoint from config (vendor not determined)", Kind: "llm",
-			Note: "The client's base URL comes from config or an env var, so the code does not show which vendor receives the data. Name the vendor(s) it is set to in each environment."}
+	if id == configEndpoint {
+		return &Provider{ID: id, Name: "OpenAI-compatible endpoint set by configuration", Kind: "llm",
+			Note: "The client's base URL is set by configuration (a variable, setting or env var), so the code does not show which vendor receives the data. Name the vendor(s) it is set to in each environment."}
 	}
 	return &Provider{ID: id, Name: "Unlisted AI endpoint " + host, Kind: "llm",
 		Note: "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it."}
