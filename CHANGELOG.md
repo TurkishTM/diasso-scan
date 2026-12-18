@@ -4,6 +4,8 @@ All notable changes to ai-inventory. Versions follow [semantic versioning](https
 
 ## Unreleased
 
+- Detect SerpAPI search usage in Python and JavaScript projects.
+
 ## v0.1.3 (2026-12-18)
 
 - Fewer false positives. Gateway routing (Vercel AI Gateway, OpenRouter) claims calls repo-wide only when the gateway, set up in product code, is the product's only LLM client. A vendor used only in examples, scripts or evals no longer receives calls made elsewhere.
