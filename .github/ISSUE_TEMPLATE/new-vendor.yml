@@ -1,0 +1,28 @@
+name: New vendor rule
+description: Ask for (or offer) detection of an AI vendor that is not in rules.go yet.
+labels: ["vendor rule"]
+body:
+  - type: input
+    id: vendor
+    attributes:
+      label: Vendor and product
+      placeholder: Tavily search API
+    validations:
+      required: true
+  - type: textarea
+    id: signals
+    attributes:
+      label: Code signals
+      description: SDK package names (pip, npm, Go), env var names, API hosts, client constructors. Link the vendor's docs.
+    validations:
+      required: true
+  - type: input
+    id: example
+    attributes:
+      label: A public repo that uses it (optional)
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I can open a pull request with the rule and a test (see CONTRIBUTING.md)

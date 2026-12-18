@@ -1,5 +1,8 @@
 name: "AI vendor inventory"
-description: "List the AI/LLM vendors your code sends data to, with file:line evidence, and draft the AI section of security questionnaires. Runs entirely in your CI; the reports leave the runner only as a build artifact in your own repository."
+description: "List the AI vendors your code sends data to, with file:line evidence. Drafts AI questionnaire answers. Runs in your CI."
+branding:
+  icon: "list"
+  color: "blue"
 inputs:
   path:
     description: "Directory to scan, relative to the workspace."

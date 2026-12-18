@@ -1,24 +1,42 @@
 # ai-inventory
 
-`ai-inventory` lists the AI and LLM vendors your code sends data to, with `file:line` evidence for each one. From that list it drafts an AI subprocessor page and the AI section of a security questionnaire.
+[![CI](https://github.com/jtizdev/ai-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/jtizdev/ai-inventory/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jtizdev/ai-inventory)](https://github.com/jtizdev/ai-inventory/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/jtizdev/ai-inventory.svg)](https://pkg.go.dev/github.com/jtizdev/ai-inventory)
 
-It reads files and writes three reports. It does not run your code, call any vendor or send anything over the network. Findings record the matched token (a module name, env var name, host or model id). The tool never copies source lines into a report and never prints key values.
+**Find every AI vendor your code sends data to, with `file:line` evidence, and draft the AI section of a security questionnaire from it.**
 
-MIT licensed.
+![ai-inventory scanning a public repo: 8 AI vendors found in 2 seconds, then questionnaire row AI-08 answered with file:line evidence](docs/demo.gif)
+
+An enterprise buyer asks "list all AI subprocessors that process customer data". `ai-inventory` reads your repo and answers from the code: 56 model, vector-store, tracing and web-search vendors (OpenAI, Anthropic, Gemini, Bedrock, Azure OpenAI, Mistral, Groq and more), each with the file and line that calls it. It writes an AI subprocessor page and draft answers to 31 AI questionnaire rows.
+
+It reads files and writes three reports. It does not run your code, call any vendor or send anything over the network. Findings record the matched token (a module name, env var name, host or model id). The tool never copies source lines into a report and never prints key values. MIT licensed.
 
 ## Install
 
 With Go 1.24 or later:
 
 ```
-go install github.com/jtizdev/ai-inventory@v0.1.1
+go install github.com/jtizdev/ai-inventory@latest
 ```
 
-Or download a binary for Linux, macOS or Windows from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`.
+Or take a binary (Linux, macOS, Windows; amd64 and arm64) from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`. For example, on Linux x86-64:
+
+```
+curl -sSL https://github.com/jtizdev/ai-inventory/releases/download/v0.1.2/ai-inventory_0.1.2_linux_amd64.tar.gz | tar xz ai-inventory
+./ai-inventory --version
+```
 
 On macOS the release binary is not notarized, so Gatekeeper blocks a copy downloaded with a browser. Clear the quarantine flag with `xattr -d com.apple.quarantine ai-inventory`, download it with `curl` (which sets no flag), or build it with `go install`.
 
-`ai-inventory --version` prints the version you are running.
+## Quick start
+
+```
+ai-inventory path/to/repo --out ai-inventory
+```
+
+Then open `ai-inventory/ai-questionnaire-draft.md`. Every answer carries a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer". When code can't answer a row, the draft says so instead of answering.
 
 ## Run it
 
@@ -82,7 +100,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jtizdev/ai-inventory@v0.1.1
+      - uses: jtizdev/ai-inventory@v0.1.2
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -129,7 +147,7 @@ These are the last three review rounds before release. In each one a reviewer wr
 | 4 | 12 | 57/71 (80%) | 57/70 (81%) | 67/70 (96%) |
 | 5 | 12 | 65/65 (100%) | 65/76 (85.5%) | 75/76 (98.7%) |
 
-The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changes no detection rule. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
+The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changed no detection rule; v0.1.2 adds two vendors (Serper, Firecrawl) and changes no existing rule. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
 
 In every round, no planted secret (inline keys, `.env` values, URL passwords, files behind symlinks) reached any report.
 
@@ -140,6 +158,10 @@ go vet ./...
 go test -race ./...
 ```
 
----
+## Contributing
 
-Need the questionnaire answered for you, policy rows included? [diasso.dev](https://diasso.dev).
+Bug reports, missed vendors and false findings are the most useful issues: see [CONTRIBUTING.md](CONTRIBUTING.md). Each new vendor rule comes with a test fixture. Changes are listed in [CHANGELOG.md](CHANGELOG.md). Security reports go through [SECURITY.md](SECURITY.md).
+
+## Who makes it
+
+[Diasso](https://diasso.dev) answers AI security questionnaires for B2B software companies, with every answer labelled by what it rests on. `ai-inventory` is the code-evidence part of that work, released as open source. If you want the whole questionnaire answered, policy rows included, see [diasso.dev](https://diasso.dev).
