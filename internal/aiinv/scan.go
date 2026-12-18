@@ -223,6 +223,8 @@ func fileKind(name string) string {
 		}
 	}
 	switch {
+	case low == "gemfile", low == "gemfile.lock":
+		return "gem"
 	case low == "package.json":
 		return "npm"
 	case strings.HasSuffix(low, ".d.ts") || strings.HasSuffix(low, ".d.mts") || strings.HasSuffix(low, ".d.cts"):
@@ -395,6 +397,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// "x = 1; /* new Anthropic() */", a docstring's usage example.
 	lines := make([]string, len(raw))
 	switch kind {
+	case "gem":
+		lines = gemNames(raw, strings.HasSuffix(strings.ToLower(rel), ".lock"))
 	case "js":
 		lines = blankSampleCode(stripBlockComments(raw))
 	case "go":
@@ -536,6 +540,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := npmDepRe.FindStringSubmatch(line); m != nil && npmIndex[m[1]] != "" {
 				add(&out, f("dependency", npmIndex[m[1]], m[1]))
 			}
+		case "gem":
+			if id := gemProviders[line]; id != "" {
+				add(&out, f("dependency", id, line))
+			}
+			continue
 		case "gomod":
 			if m := goModRe.FindStringSubmatch(line); m != nil {
 				if id := longestPrefix(goIndex, m[1], '/'); id != "" {
