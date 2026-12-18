@@ -20,6 +20,7 @@ func gemNames(lines []string, lock bool) []string {
 	names := make([]string, len(lines))
 	var dependencies, comment bool
 	for i, line := range lines {
+		line = strings.TrimRight(line, "\r") // CRLF checkouts
 		if lock {
 			if line != "" && !strings.HasPrefix(line, " ") {
 				dependencies = line == "DEPENDENCIES"

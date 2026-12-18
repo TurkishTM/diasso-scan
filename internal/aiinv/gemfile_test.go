@@ -48,3 +48,14 @@ CHECKSUMS
 		t.Errorf("unexpected providers: %v", inv.Providers)
 	}
 }
+
+func TestGemfileCRLF(t *testing.T) {
+	inv, _ := scanTree(t, map[string]string{
+		"Gemfile":      "gem \"anthropic\"\r\n=begin\r\ngem \"cohere-ruby\"\r\n=end\r\n",
+		"Gemfile.lock": "GEM\r\n  specs:\r\n    qdrant-ruby (0.9)\r\n\r\nDEPENDENCIES\r\n  openai (~> 1.2)\r\n",
+	})
+	wantTiers(t, inv, map[string]string{"anthropic": TierMentioned, "openai": TierMentioned})
+	if len(inv.Providers) != 2 {
+		t.Errorf("unexpected providers: %v", inv.Providers)
+	}
+}
