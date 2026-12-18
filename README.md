@@ -24,7 +24,7 @@ go install github.com/jtizdev/ai-inventory@latest
 Or take a binary (Linux, macOS, Windows; amd64 and arm64) from the [releases page](https://github.com/jtizdev/ai-inventory/releases) and check it against `checksums.txt`. For example, on Linux x86-64:
 
 ```
-curl -sSL https://github.com/jtizdev/ai-inventory/releases/download/v0.1.2/ai-inventory_0.1.2_linux_amd64.tar.gz | tar xz ai-inventory
+curl -sSL https://github.com/jtizdev/ai-inventory/releases/download/v0.1.3/ai-inventory_0.1.3_linux_amd64.tar.gz | tar xz ai-inventory
 ./ai-inventory --version
 ```
 
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jtizdev/ai-inventory@v0.1.2
+      - uses: jtizdev/ai-inventory@v0.1.3
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -135,6 +135,9 @@ Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bed
 - **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
 - **Skipped:** tests, fixtures, comments, docstrings, Markdown, notebooks, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB and lines over 2,000 characters. From `.env.*` templates it reads variable names only.
 - **Not inventoried:** search and scrape APIs other than Serper and Firecrawl (Tavily, Exa, SerpAPI, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.
+- **Sample code in Python strings still counts.** Example code kept in a Python string (other than a docstring), such as an import line or a request, can still produce a finding; JS/TS template literals are ignored since v0.1.3.
+- **Managed-key proxies:** when your company calls a vendor with its own key through its own proxy, the scan sees the proxy host, not the vendor.
+- **Benchmarks:** folders named `bench*` count as dev-only. Benchmark code kept under other folder names is read as product code.
 - A missing pattern is never reported as evidence. The questionnaire says "Not detected by the scan: needs policy answer".
 
 ### Measured accuracy
@@ -147,9 +150,13 @@ These are the last three review rounds before release. In each one a reviewer wr
 | 4 | 12 | 57/71 (80%) | 57/70 (81%) | 67/70 (96%) |
 | 5 | 12 | 65/65 (100%) | 65/76 (85.5%) | 75/76 (98.7%) |
 
-The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changed no detection rule; v0.1.2 adds two vendors (Serper, Firecrawl) and changes no existing rule. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
+The fixes after each round went into the next build. Round 5 still found three high-severity misses: OpenAI Agents SDK apps, `new URL(...)` used only for a host comparison, and vendors reached through consumer domains such as `chatglm.cn`. v0.1.0 fixes them. Re-run on round 5's repos after the fixes, the scores are 69/69 precision, 69/76 (90.8%) recall in "Called in code" and 76/76 in any section. Those repos had already shaped the fixes, so treat that as a regression check, not a blind score. No new blind round has measured v0.1.0. v0.1.1 changed no detection rule; v0.1.2 adds two vendors (Serper, Firecrawl) and changes no existing rule. v0.1.3 changes rules to cut false positives: gateway routing (Vercel AI Gateway, OpenRouter) is applied only from product code, OpenAPI/Swagger/AsyncAPI spec files count as mentions only, and sample code held in JS/TS template literals is ignored. No blind round has measured v0.1.3 either. The 7 remaining misses land in "mentioned": LiteLLM routing set in a YAML `model_list` (3), hosts returned from a getter function (3) and a required `base_url` setting (1).
 
 In every round, no planted secret (inline keys, `.env` values, URL passwords, files behind symlinks) reached any report.
+
+## FAQ
+
+**I scanned a vendor's own repo (firecrawl, for example) and it lists that vendor as called.** That's expected: the repo calls its own API, so the scan reports it like any other vendor call.
 
 ## Development
 

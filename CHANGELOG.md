@@ -4,6 +4,13 @@ All notable changes to ai-inventory. Versions follow [semantic versioning](https
 
 ## Unreleased
 
+## v0.1.3 (2026-12-18)
+
+- Fewer false positives. Gateway routing (Vercel AI Gateway, OpenRouter) claims calls repo-wide only when the gateway, set up in product code, is the product's only LLM client. A vendor used only in examples, scripts or evals no longer receives calls made elsewhere.
+- OpenAPI, Swagger and AsyncAPI documents: `servers` entries are mentions, not calls.
+- JS/TS: multi-line template literals holding an import line or an install/curl command (sample code in docs or dashboards) are ignored.
+- README: new limits (Python sample-code strings, managed-key proxies, benchmark folders) and an FAQ.
+
 ## v0.1.2 (2026-12-18)
 
 - New vendors: Serper (Google search API) and Firecrawl (page reading), kind `web`. Questionnaire rows label them as web search / scraping.
