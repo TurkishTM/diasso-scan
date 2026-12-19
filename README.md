@@ -44,7 +44,7 @@ If your shell can't find `diasso-scan`, add `$(go env GOPATH)/bin` to your PATH.
 
 ## AI-BOM and AI subprocessor list: example output
 
-[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.4.1 on it prints:
+[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.4.2 on it prints:
 
 ```console
 $ diasso-scan notes-ai-demo
@@ -126,7 +126,7 @@ Languages: Python, JavaScript and TypeScript, Go, Ruby and Rust source, Svelte, 
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.4.1
+- uses: diasso-dev/diasso-scan@v0.4.2
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -140,7 +140,7 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 |---|---|
 | Go 1.24+ | `go install github.com/diasso-dev/diasso-scan@latest` |
 | Binary | Linux, macOS and Windows, amd64 and arm64, from [Releases](https://github.com/diasso-dev/diasso-scan/releases). Checksum steps: [docs/install.md](docs/install.md) |
-| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.1` |
+| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.2` |
 
 ## How it works and where it stops
 

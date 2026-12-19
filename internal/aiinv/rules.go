@@ -28,9 +28,9 @@ type provider struct {
 // a finding is credited: --diff uses it to tell a rule change from a code
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
-// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1
+// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 8
+const RulesVersion = 9
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -40,7 +40,7 @@ var providers = []provider{
 		NPM:   []string{"openai", "@langchain/openai", "@ai-sdk/openai"},
 		Go:    []string{"github.com/openai/openai-go", "github.com/sashabaranov/go-openai", "github.com/tmc/langchaingo/llms/openai"},
 		Env:   []string{"OPENAI_API_KEY", "OPENAI_ORG_ID", "OPENAI_ORGANIZATION", "OPENAI_PROJECT_ID"},
-		Hosts: []string{`(?:(eu|us)\.)?api\.openai\.com`}, Web: []string{`chat\.openai\.com`, `chatgpt\.com`}}, // constructors: carrierCtorRe (they may point elsewhere)
+		Hosts: []string{`(?:(eu|us)\.)?api\.openai\.com`}, Web: []string{`chat\.openai\.com`, `(?:gov\.)?chatgpt\.com`}}, // constructors: carrierCtorRe (they may point elsewhere)
 	{ID: "azure-openai", Name: "Azure OpenAI / Azure AI Foundry", Kind: "llm",
 		Py:    []string{"azure.ai.inference", "azure.ai.openai", "azure.ai.projects", "azure.ai.agents", "llama_index.llms.azure_openai", "llama_index.embeddings.azure_openai", "llama_index.llms.azure_inference", "llama_index.embeddings.azure_inference", "langchain_azure_ai"},
 		NPM:   []string{"@azure/openai", "@ai-sdk/azure", "@azure-rest/ai-inference", "@azure/ai-projects", "@azure/ai-agents"},
@@ -421,7 +421,7 @@ var providers = []provider{
 		Env: []string{"DD_LLMOBS_ENABLED", "DD_LLMOBS_ML_APP"}, Calls: []string{`\bLLMObs\.enable\(`, `\bllmobs\.enable\(`},
 		Note: "Tracing: receives prompts and outputs of LLM spans."},
 	{ID: "helicone", Name: "Helicone", Kind: "observability",
-		Env: []string{"HELICONE_API_KEY"}, Hosts: []string{`[a-z0-9.-]*helicone\.ai`},
+		Env: []string{"HELICONE_API_KEY"}, Hosts: []string{`[a-z0-9.-]*helicone\.ai`, `(?:oai|anthropic|gateway)\.hconeai\.com`},
 		Note: "Proxy/tracing: receives prompts and outputs."},
 
 	{ID: "langchain", Name: "LangChain", Kind: "framework",

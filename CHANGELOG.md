@@ -2,6 +2,25 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.4.2 (2026-12-20)
+
+We ran the 50-app report again on v0.4.1, with the same 50 apps at the same pinned commits, and fixed what it found. A few first-user QA items are in too. On those apps, vendors called in code went from 989 to 1011. Every row v0.4.1 had stays. Rows the hand check marked right stayed right, and the three confirmed rows v0.4.1 had lost (open-notebook OpenAI, Aider Cohere, langflow TypeSafe) are back. We read 33 of the rows added since v0.2.1 at their cited lines. All 33 were right.
+
+Still open. A key passed inside an object spread (`createGoogle({ ...creds, baseURL })` in n8n) is missed, so that client still reads as "set by configuration". LiteLLM routes work like a provider registry: they show which providers an app can reach, and a given deployment uses one or two of them. Aider went from 2 called vendors to 14. Files over the size limits are now named, but the scanner still skips them, so a vendor listed only inside a big catalog file is still missed.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.4.2
+```
+
+- Rules version 9. A `--diff` against a v0.4.1 baseline lists vendors found only by the new rules as "added (scanner update)".
+- Fixed a regression from v0.3.0: an AI SDK client built with a base URL from config (`createAmazonBedrock({ baseURL: config.baseUrl })`, `createVertex(...)`, `new GoogleGenerativeAIEmbeddings({ apiKey, baseUrl: credentials.host })`) was moved to "OpenAI-compatible endpoint set by configuration", and the vendor dropped to "mentioned". Bedrock, Vertex AI and Azure clients sign requests for their own cloud, so a configured address is still that cloud. Any other vendor SDK that gets the vendor's own API key keeps the vendor. A dummy key (`''`, `'no-key'`), no key, or a URL built in place (`${origin}/gateway/...`) still means the client points elsewhere. cline, n8n and OpenMAIC get their Bedrock, Vertex AI and Gemini rows back.
+- A vendor's `/v1/models` URL still counts when a key goes with it: a model list fetched with `Authorization: Bearer <key>`, or an address in a provider registry that names the vendor's API key (`ProviderSpec(..., required_env=("OPENAI_API_KEY",), openai_compat_discovery_url=...)`, where a library such as esperanto sends the prompts). A public model list read without a key is still only a mention.
+- LiteLLM routes: in a repo that imports LiteLLM, a `provider/model` id in product code or shipped settings (`cohere_chat/command-a-03-2025`, `gemini/gemini-2.5-pro`, `bedrock/...`) counts as a call to that provider, because the prefix is where LiteLLM sends the prompt. The report says so next to the model id. Bare ids such as `gpt-4o` stay mentions.
+- Files are scanned in parallel (one worker per CPU). Output order does not change. A large repo scans 3 to 6 times faster.
+- Files skipped or cut short by the size limits are named: the first three paths go on stderr after the summary and into the report header. A provider catalog over 512 KB no longer disappears without a word.
+- Helicone's proxy hosts (`oai.hconeai.com`, `anthropic.hconeai.com`, `gateway.hconeai.com`) are Helicone, and `gov.chatgpt.com` (ChatGPT's FedRAMP backend) is OpenAI, not unlisted endpoints.
+- The "Incomplete" banner lists every language the scanner reads: Python and notebooks, JavaScript / TypeScript with Svelte, Vue and Astro components, Go, Ruby and Rust.
+
 ## v0.4.1 (2026-12-19)
 
 Fixes from a scan of 15 young startup repos (15 reported issues, 10 of them real), from bench run 10 (12 repos, AA1-AA8) and from one false "completion logging" finding in activepieces. We compared v0.4.0 and v0.4.1 on 39 repos, each pinned to a commit. No row that v0.4.0 got right is wrong in v0.4.1. Still open: Sim's hosted and bring-your-own-key tools look the same in code, so all its tool vendors stay "called"; n8n hosts that come from credential definitions, and 18 openclaw extension folders, are still missed.

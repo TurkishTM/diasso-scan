@@ -16,9 +16,11 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -41,26 +43,28 @@ type Finding struct {
 	Data     []string `json:"data_categories,omitempty"`
 	Dev      bool     `json:"dev_only,omitempty"` // eval / examples / scripts / docs / CI code
 
-	carrier  string   // vendor-call: the SDK (openai, anthropic, google-gemini) redirected to Provider
-	tmpl     bool     // from an env template (.env.example): names a vendor, sends nothing
-	cands    []string // candidate providers (calls, models, flags)
-	family   string   // model family
-	aiOnly   bool     // keep only if the file references an AI provider or library
-	routed   bool     // "vendor/model" id: under a gateway the gateway receives the data
-	named    bool     // call: a literal in the call itself names the vendor ("anthropic:claude-...")
-	fileOnly bool     // call shape attributed only within its own file
-	multi    bool     // generic call shared by several vendors: placed within its own file only
-	traced   bool     // call: its receiver was traced to a constructor in the same file
-	recv     string   // traced: the vendor that constructor belongs to ("" = not a known vendor's client)
-	byok     bool     // vendor-call: the API key is passed in at run time, not the server's own (env / SDK default)
-	envRead  bool     // env: code reads the variable (process.env.X, os.environ[...]), the server's own key
-	assign   string   // endpoint not yet sent: the name it is assigned to (sent if that name reaches a request)
-	aiSig    bool     // unlisted endpoint: an AI payload or path at its call site
-	agentRun bool     // vendor-call: an OpenAI Agents SDK run (dropped when the repo gives its agents another model provider)
-	factory  string   // call: its receiver came from this function, imported from the repo's own code (clientFor)
-	sdkResp  bool     // vendor-call: AI SDK openai("model") with no store setting in the file (Responses API from @ai-sdk/openai 2.x)
-	own      string   // vendor-call: the class is imported from the repo's own code (kept only if a "wrap-class" of that name exists)
-	local    bool     // import: the file builds only a local store of this vendor (Milvus Lite, embedded Qdrant)
+	carrier   string   // vendor-call: the SDK (openai, anthropic, google-gemini) redirected to Provider
+	tmpl      bool     // from an env template (.env.example): names a vendor, sends nothing
+	cands     []string // candidate providers (calls, models, flags)
+	family    string   // model family
+	aiOnly    bool     // keep only if the file references an AI provider or library
+	routed    bool     // "vendor/model" id: under a gateway the gateway receives the data
+	liteRoute bool     // model: a LiteLLM "provider/model" id in a repo that imports LiteLLM, which sends to that provider
+	text      bool     // model: inside a longer string or under a placeholder / example key (help text)
+	named     bool     // call: a literal in the call itself names the vendor ("anthropic:claude-...")
+	fileOnly  bool     // call shape attributed only within its own file
+	multi     bool     // generic call shared by several vendors: placed within its own file only
+	traced    bool     // call: its receiver was traced to a constructor in the same file
+	recv      string   // traced: the vendor that constructor belongs to ("" = not a known vendor's client)
+	byok      bool     // vendor-call: the API key is passed in at run time, not the server's own (env / SDK default)
+	envRead   bool     // env: code reads the variable (process.env.X, os.environ[...]), the server's own key
+	assign    string   // endpoint not yet sent: the name it is assigned to (sent if that name reaches a request)
+	aiSig     bool     // unlisted endpoint: an AI payload or path at its call site
+	agentRun  bool     // vendor-call: an OpenAI Agents SDK run (dropped when the repo gives its agents another model provider)
+	factory   string   // call: its receiver came from this function, imported from the repo's own code (clientFor)
+	sdkResp   bool     // vendor-call: AI SDK openai("model") with no store setting in the file (Responses API from @ai-sdk/openai 2.x)
+	own       string   // vendor-call: the class is imported from the repo's own code (kept only if a "wrap-class" of that name exists)
+	local     bool     // import: the file builds only a local store of this vendor (Milvus Lite, embedded Qdrant)
 }
 
 // Provider is the per-vendor summary.
@@ -429,23 +433,103 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	if abs, err := filepath.Abs(root); err == nil {
 		own.name(filepath.Base(abs))
 	}
-	n, code, skipped := 0, 0, 0
+	skipped := 0
 	unanalysed := map[string]int{}
-	binary, unreadable, sized := 0, 0, 0
-	unread := func(rel string, err error) { // QA-1219 M3: never skip silently
+	// S2: the walk lists files in order; a bounded pool reads and scans them;
+	// the merge below takes the results back in walk order, so the output does
+	// not depend on scheduling. A slot carries a file's findings, notes and
+	// counts; .env values and package manifests are applied in the merge too.
+	type slot struct {
+		repo           *Finding // repoFileKind: added before the findings cap is checked
+		fs             []Finding
+		notes          []string
+		scanned, code  bool
+		binary, unread bool
+		sized          int
+		env, meta      []byte // .env* data (envValues), manifest data (ownMeta)
+		tmpl           bool
+		name, rel, p   string
+		kind           string
+		isEnv, nbook   bool
+	}
+	var slots []*slot
+	unreadNote := func(rel string, err error) string { // QA-1219 M3: never skip silently
 		why := "permission denied"
 		var pe *fs.PathError
 		if !errors.Is(err, fs.ErrPermission) && errors.As(err, &pe) {
 			why = pe.Err.Error()
 		}
-		unreadable++
-		note(rel + ": unreadable (" + why + ")")
+		return rel + ": unreadable (" + why + ")"
+	}
+	work := func(sl *slot) {
+		rel, kind := sl.rel, sl.kind
+		data, err := os.ReadFile(sl.p)
+		if err != nil {
+			sl.unread, sl.notes = true, append(sl.notes, unreadNote(rel, err))
+			return
+		}
+		if data = decodeText(data); binaryText(data) {
+			if kind != "" { // a source file with binary-looking content: say so, or it hides from the gate (M2)
+				sl.binary, sl.notes = true, append(sl.notes, rel+": skipped, binary content")
+			}
+			return
+		}
+		if sl.isEnv {
+			sl.env = data
+		}
+		switch strings.ToLower(sl.name) {
+		case "package.json", "pyproject.toml", "setup.cfg", "setup.py":
+			sl.meta = data
+		}
+		if kind == "" {
+			return // a developer's own .env: values collected for the scrub only
+		}
+		sl.scanned, sl.code = true, kind == "py" || kind == "js" || kind == "go" || kind == "rb" || kind == "rs"
+		lines := scriptLines(sl.name, strings.Split(string(data), "\n"))
+		if sl.nbook {
+			if size := len(lines) + len(strings.Join(lines, "")); size > maxFileSize {
+				sl.sized++
+				sl.notes = append(sl.notes, rel+": skipped, more than 512 KB of code")
+				return
+			}
+		}
+		fs, cut := scanFile(rel, kind, lines)
+		if cut {
+			sl.sized++
+			sl.notes = append(sl.notes, rel+": cut short (more than "+strconv.Itoa(maxPerFile)+" findings or "+strconv.Itoa(maxCallsPerFn)+" AI call sites)")
+		}
+		// ponytail: a uv script at the repo root is the product (a single-file
+		// MCP server); one in a folder is tooling. A product script in a folder of
+		// a script-only repo reads as tooling; the upgrade is a repo-level check.
+		dev := devPath(rel) || kind == "py" && strings.Contains(rel, "/") && standaloneScriptRe.Match(data[:min(len(data), 2048)])
+		for i := range fs {
+			fs[i].Dev, fs[i].tmpl = dev, fs[i].tmpl || sl.tmpl
+			// Importing traces from a tracing vendor reads the customer's own
+			// account there (Latitude's Langfuse / LangSmith / Braintrust import
+			// regions, young hunt 1219 #12), like an ETL source connector (X6).
+			// ponytail: tracing vendors only, by path; an LLM call under imports/ counts.
+			if traceImportRe.MatchString(strings.ToLower(rel)) && kindOf(fs[i].Provider) == "observability" {
+				fs[i].Dev = true
+			}
+		}
+		sl.fs = fs
+	}
+	jobs := make(chan *slot, 64)
+	var wg sync.WaitGroup
+	for range runtime.GOMAXPROCS(0) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for sl := range jobs {
+				work(sl)
+			}
+		}()
 	}
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
 		if err != nil {
-			unread(rel, err) // keep walking
+			slots = append(slots, &slot{unread: true, notes: []string{unreadNote(rel, err)}}) // keep walking
 			return nil
 		}
 		if rel != "." && matchAny(ignore, rel) {
@@ -468,12 +552,10 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 			return nil
 		}
 		files.Add(1)
+		sl := &slot{}
+		slots = append(slots, sl)
 		if k := repoFileKind(rel); k != "" {
-			all = append(all, Finding{File: rel, Kind: k, Match: d.Name()})
-		}
-		if len(all) >= maxFindings {
-			note("scan stopped: " + strconv.Itoa(maxFindings) + " findings")
-			return filepath.SkipAll
+			sl.repo = &Finding{File: rel, Kind: k, Match: d.Name()}
 		}
 		kind := fileKind(d.Name())
 		isEnv, tmpl := envFile(d.Name())
@@ -494,72 +576,58 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		// the code cells below (QA-1219 M1).
 		nbook := strings.EqualFold(path.Ext(d.Name()), ".ipynb")
 		if info.Size() > maxFileSize && !nbook || info.Size() > maxNotebookSize {
-			sized++
-			note(rel + ": skipped, larger than " + map[bool]string{false: "512 KB", true: "20 MB"}[nbook])
+			sl.sized++
+			sl.notes = append(sl.notes, rel+": skipped, larger than "+map[bool]string{false: "512 KB", true: "20 MB"}[nbook])
 			return nil
 		}
 		// A JSON / YAML data file this big is a generated catalog or dump
 		// (Corsair's API catalogs, young hunt 1219 #13), slow to read line by line.
 		if info.Size() > maxDataFileSize && dataFile(d.Name()) {
-			sized++
-			note(rel + ": skipped, data file larger than 256 KB")
+			sl.sized++
+			sl.notes = append(sl.notes, rel+": skipped, data file larger than 256 KB")
 			return nil
 		}
-		data, err := os.ReadFile(p)
-		if err != nil {
-			unread(rel, err)
-			return nil
-		}
-		if data = decodeText(data); binaryText(data) {
-			if kind != "" { // a source file with binary-looking content: say so, or it hides from the gate (M2)
-				binary++
-				note(rel + ": skipped, binary content")
-			}
-			return nil
-		}
-		if isEnv {
-			envValues(data, secrets, tmpl)
-		}
-		ownMeta(d.Name(), rel, data, own)
-		if kind == "" {
-			return nil // a developer's own .env: values collected for the scrub only
-		}
-		n++
-		if kind == "py" || kind == "js" || kind == "go" || kind == "rb" || kind == "rs" {
-			code++
-		}
-		lines := scriptLines(d.Name(), strings.Split(string(data), "\n"))
-		if nbook {
-			if size := len(lines) + len(strings.Join(lines, "")); size > maxFileSize {
-				sized++
-				note(rel + ": skipped, more than 512 KB of code")
-				return nil
-			}
-		}
-		fs, cut := scanFile(rel, kind, lines)
-		if cut {
-			sized++
-			note(rel + ": cut short (more than " + strconv.Itoa(maxPerFile) + " findings or " + strconv.Itoa(maxCallsPerFn) + " AI call sites)")
-		}
-		// ponytail: a uv script at the repo root is the product (a single-file
-		// MCP server); one in a folder is tooling. A product script in a folder of
-		// a script-only repo reads as tooling; the upgrade is a repo-level check.
-		dev := devPath(rel) || kind == "py" && strings.Contains(rel, "/") && standaloneScriptRe.Match(data[:min(len(data), 2048)])
-		for i := range fs {
-			fs[i].Dev, fs[i].tmpl = dev, fs[i].tmpl || tmpl
-			// Importing traces from a tracing vendor reads the customer's own
-			// account there (Latitude's Langfuse / LangSmith / Braintrust import
-			// regions, young hunt 1219 #12), like an ETL source connector (X6).
-			// ponytail: tracing vendors only, by path; an LLM call under imports/ counts.
-			if traceImportRe.MatchString(strings.ToLower(rel)) && kindOf(fs[i].Provider) == "observability" {
-				fs[i].Dev = true
-			}
-		}
-		all = append(all, fs...)
+		sl.name, sl.rel, sl.p, sl.kind, sl.isEnv, sl.tmpl, sl.nbook = d.Name(), rel, p, kind, isEnv, tmpl, nbook
+		jobs <- sl
 		return nil
 	})
+	close(jobs)
+	wg.Wait()
 	if err != nil {
 		return nil, err
+	}
+	n, code, binary, unreadable, sized := 0, 0, 0, 0, 0
+	for _, sl := range slots {
+		if sl.repo != nil {
+			all = append(all, *sl.repo)
+		}
+		if len(all) >= maxFindings {
+			note("scan stopped: " + strconv.Itoa(maxFindings) + " findings")
+			break
+		}
+		for _, s := range sl.notes {
+			note(s)
+		}
+		if sl.unread {
+			unreadable++
+		}
+		if sl.binary {
+			binary++
+		}
+		if sl.scanned {
+			n++
+		}
+		if sl.code {
+			code++
+		}
+		sized += sl.sized
+		if sl.env != nil {
+			envValues(sl.env, secrets, sl.tmpl)
+		}
+		if sl.meta != nil {
+			ownMeta(sl.name, sl.rel, sl.meta, own)
+		}
+		all = append(all, sl.fs...)
 	}
 	inv := &Inventory{Schema: Schema, Disclaimer: disclaimer, FilesScanned: n, CodeFiles: code, SkippedByType: skipped,
 		SkippedBinary: binary, Unreadable: unreadable, SizeLimited: sized, Truncated: truncated, RulesVersion: RulesVersion}
@@ -1218,7 +1286,10 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				// Replicate runs models under /v1/models/{owner}/{name}/predictions.
 				// A static model catalog file (models.dev/api.json, NVIDIA's
 				// featured-models.json) is downloaded, never sent data (run 10 AA8).
-				if !sent && name == "" || modelCatalogFileRe.MatchString(m[3]) || !strings.HasPrefix(id, "endpoint:") && id != "google-gemini" && id != "replicate" && modelListPathRe.MatchString(m[3]) && assignEndRe.MatchString(valuePrefix(tline, mi[0])) {
+				// A key next to the list URL (Authorization: Bearer {key} in the
+				// fetch, required_env=("OPENAI_API_KEY",) in a provider registry
+				// whose calls go through a library) still counts (v0.4.2 R2).
+				if !sent && name == "" || modelCatalogFileRe.MatchString(m[3]) || !strings.HasPrefix(id, "endpoint:") && id != "google-gemini" && id != "replicate" && modelListPathRe.MatchString(m[3]) && assignEndRe.MatchString(valuePrefix(tline, mi[0])) && !keyNear(lines, i) {
 					e.Kind = "host"
 				}
 				if e.Kind == "endpoint" {
@@ -1311,6 +1382,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 			if mf, ok := classifyModel(lit); ok {
 				mf.File, mf.Line = rel, ln
+				// help or example text: "e.g. 'anthropic/claude-x'", placeholder="openai/gpt-4o-mini"
+				mf.text = code && (inLiteral(line[:litAt[li]]) || exampleKeyRe.MatchString(valuePrefix(line, litAt[li])))
 				add(&out, mf)
 			}
 		}
@@ -1619,6 +1692,28 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	}
 	return settleSent(out, lines), cut
 }
+
+var exampleKeyRe = regexp.MustCompile(`(?i)(?:placeholder|example|examples|hint|sample)\w*["']?\s*(?:=|:)\s*\{?$`)
+
+// modelFamily: the family of a bare model id ("gpt-4o" -> "openai"), or "".
+func modelFamily(id string) string {
+	fam, _ := classifyBare(id)
+	return fam
+}
+
+// keyNear: an API key or Authorization header within a few lines of line i.
+// ponytail: a fixed window (6 before, 8 after), no data flow; an unrelated
+// key name next to a public model-list constant also counts.
+func keyNear(lines []string, i int) bool {
+	for _, l := range lines[max(0, i-6):min(len(lines), i+9)] {
+		if keyNearRe.MatchString(l) {
+			return true
+		}
+	}
+	return false
+}
+
+var keyNearRe = regexp.MustCompile(`(?i)authorization|bearer|api[_-]?key`)
 
 // funcDefRe: a function definition (JS/TS function or arrow const, Python def,
 // Go func). ponytail: the nearest one above a client constructor is taken as
@@ -2898,8 +2993,18 @@ func sdkRedirect(v *Finding, w string) {
 	id, what := configEndpoint, "set by configuration"
 	switch host {
 	case "":
-		if v.Provider == "azure-openai" {
-			return // createAzure({ baseURL: config }): the customer's Azure resource, still Azure (bench v0.3.0 V2)
+		if cloudSigned[v.Provider] {
+			return // createAzure / createAmazonBedrock / createVertex({ baseURL: config }): the customer's own cloud endpoint, still that cloud (bench v0.3.0 V2, v0.4.2 R1)
+		}
+		// The vendor's own key goes along (apiKey: config.key), so a base URL
+		// from config overrides the vendor's address (a proxy, a region): the
+		// vendor stays (v0.4.2 R1: n8n's Gemini credential host defaults to
+		// generativelanguage.googleapis.com). A dummy key ('', 'no-key') or none,
+		// or a URL built in place (`${origin}/gateway/...`), points elsewhere (W1).
+		// ponytail: the key is not traced; another service's key under apiKey
+		// keeps the SDK's vendor.
+		if vendorKey(w) && !builtURLRe.MatchString(w) {
+			return
 		}
 	case "azure": // the Azure URL shape names Azure only for an OpenAI SDK; a gateway path elsewhere (/gateway/openai/v1)
 		if v.Provider == "openai" || v.Provider == "azure-openai" {
@@ -2913,6 +3018,27 @@ func sdkRedirect(v *Finding, w string) {
 	if id != v.Provider {
 		v.carrier, v.Provider, v.Match = v.Provider, id, v.Match+" base URL "+what
 	}
+}
+
+var (
+	// cloudSigned: SDKs that sign requests for one cloud (Azure key, AWS SigV4,
+	// Google auth), so any base URL from config is still that cloud.
+	cloudSigned = map[string]bool{"azure-openai": true, "bedrock": true, "google-vertex": true}
+	// builtURLRe: a base URL built in place from a template or f-string.
+	builtURLRe = regexp.MustCompile("(?i)\\bbase_?url\\b[\"']?\\s*[:=]\\s*(?:`|f[\"'])")
+)
+
+// vendorKey: the client gets a key that is not a literal (”, 'no-key') or null.
+func vendorKey(w string) bool {
+	m := keyArgRe.FindStringSubmatchIndex(w)
+	if m == nil {
+		return false
+	}
+	if m[2] >= 0 {
+		return true // { apiKey } shorthand
+	}
+	v := argValue(w[m[1]:])
+	return v != "" && !nullishRe.MatchString(v) && !strings.ContainsAny(v[:1], "\"'`")
 }
 
 // configEndpoint: a client whose base URL is a variable, env var or setting.
@@ -3486,10 +3612,30 @@ func resolve(all []Finding) []Finding {
 		return ""
 	}
 
+	liteRepo := false
+	for _, f := range all {
+		liteRepo = liteRepo || f.Kind == "import" && f.Provider == "litellm" && !f.Dev
+	}
 	var out []Finding
 	for _, f := range all {
 		switch f.Kind {
 		case "model":
+			// A LiteLLM "provider/model" id in product code or shipped settings
+			// of a repo that imports LiteLLM is where LiteLLM sends the prompt
+			// (aider's cohere_chat/command-a-03-2025 in model-settings.yml, its
+			// calls are litellm.completion(**kwargs); v0.4.2 R2). ponytail: what
+			// the app can reach, like a provider registry, not what a deployment
+			// picks; bare ids (gpt-4o) stay model mentions.
+			// Help text and placeholders are not settings (strix's "e.g.
+			// 'anthropic/claude-opus-4-7'"); openai/ is LiteLLM's route to any
+			// OpenAI-compatible server, so it names OpenAI only for an OpenAI
+			// model (TrendRadar's openai/deepseek-chat is DeepSeek's API).
+			if pre, rest, _ := strings.Cut(f.Match, "/"); liteRepo && !f.Dev && !f.text && rest != "" &&
+				(!strings.HasSuffix(pre, "openai") || modelFamily(rest) == "openai") {
+				if id := liteVendor(f.Match); id != "" {
+					f.Provider, f.liteRoute = id, true
+				}
+			}
 			if f.Provider == "" {
 				f.Provider = resolveModel(f.File, f.family, repoAny)
 				// Model id only: the family's vendor is "mentioned", never when
@@ -3628,6 +3774,8 @@ func isAnchor(f Finding) bool {
 	switch f.Kind {
 	case "vendor-call", "endpoint", "call":
 		return true
+	case "model":
+		return f.liteRoute
 	case "env":
 		return kindOf(f.Provider) == "observability" && !f.tmpl
 	}

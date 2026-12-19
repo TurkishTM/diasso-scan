@@ -155,6 +155,9 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	}
 	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned%s -> %s\n",
 		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), skipped, *out)
+	if inv.SizeLimited > 0 {
+		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %d file(s) over the size limits were skipped or cut short, so AI use in them may be missing: %s (see truncated in ai-subprocessors.json)\n", inv.SizeLimited, strings.ReplaceAll(strings.Join(aiinv.SizeSkipped(inv, 3), ", "), "`", ""))
+	}
 	if n := inv.SkippedBinary + inv.Unreadable; n > 0 {
 		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %d unreadable, %d skipped as binary content; AI use in them is not in the report (see truncated in ai-subprocessors.json)\n", inv.Unreadable, inv.SkippedBinary)
 	}
