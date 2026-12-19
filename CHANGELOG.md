@@ -2,6 +2,27 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.3.4 (2026-12-19)
+
+Fixes from bench run 9 (10 company product repos at pinned commits, bug classes X10-X19) and from a second team's run 9 (Z1-Z4, Z7). On the 10 run 9 repos, 51 scored rows are right and none are wrong, up from 39 right and 5 wrong in v0.3.3, out of 58 vendors the products really call.
+
+- Rules version 7. A `--diff` against a v0.3.3 baseline lists vendors found only by the new rules as "added (scanner update)".
+- `const { OpenAI } = require("openai")` inside a docs template literal is a code sample, as `const OpenAI = require(...)` already was (Sentry's onboarding snippets).
+- A base URL passed as `...(baseURL ? { baseURL } : {})` may be unset, so the vendor stays called (Formbricks' `createVertex`).
+- `dev_settings.py`, `test_settings.py`, `settings_dev.py` and similar files are development config.
+- Test folder names match in any case (`testHelpers`, `Tests`). Other skipped folder names still match only in lower case, so a component folder named `Build` or `Coverage` is scanned.
+- A Python script with a `uv run --script` shebang or a `# /// script` header is repo tooling when it sits in a folder (Zulip's triage bot under `tools/`). One at the repo root, such as a single-file MCP server, is still the product.
+- A constant or setting that holds a vendor's model list URL (`.../v1/models`) is a catalog read, not a call (Sentry's OpenRouter price list). Gemini and Replicate run models under that path, so their `/models` base still counts.
+- A JS/TS named import split over several lines (`import {\n  TypeSafeClient,\n} from '@typesafe-ai/sdk'`) binds its names like a one-line import.
+- Go: `github.com/anthropics/anthropic-sdk-go/bedrock` is Amazon Bedrock, and a `%s` in a `fmt.Sprintf` host (`bedrock-runtime.%s.amazonaws.com`) is a templated label (Coder's AI Bridge).
+- Bifrost provider constants (`schemas.Anthropic`, `schemas.Bedrock`, ...) in a file that imports `github.com/maximhq/bifrost/core/schemas` are calls to those vendors (Mattermost Agents).
+- In Camunda `io.camunda:http-json` element templates, the request URL counts as a call (the OpenAI, Hugging Face and ElevenLabs connectors).
+- A file whose only Milvus or Qdrant client is a local store (Milvus Lite, embedded Qdrant) no longer credits that vendor with the generic retriever calls in the file. A URI read from the environment with a Lite file as its default still counts, since production can point it at Zilliz Cloud.
+- Azure OpenAI's `openai/deployments/<name>/chat/completions` path appended to an endpoint from config is Azure OpenAI.
+- Rust `test_*.rs` files (`test_cases_09.rs`, pulled into a test module with `include!`) are tests.
+- The search hosts of consumer search engines (`baidu.com`, `sogou.com`, `so.com` and their `www.` hosts, `yandex.com`, `yandex.ru`, `search.yahoo.com`, `search.naver.com`), scraped as HTML, are never unlisted AI endpoints. Other hosts on those domains can still be listed, such as Baidu AI Studio's LLM API at `aistudio.baidu.com`.
+- New vendors: Cursor (Background Agents API), E2B, the `@typesafe-ai/sdk` package for TypeSafe AI, Mathpix, Zidong Taichu, and the search APIs AnySearch, Context.dev, Outcrawl, SpecStream and TinyFish.
+
 ## v0.3.3 (2026-12-19)
 
 Fixes from bench run 8 (10 company product repos at pinned commits, bug classes X2, X3, X4, X6 and X9). On those repos 39 of the 42 scored rows are right, up from 35 of 62 in v0.3.2.

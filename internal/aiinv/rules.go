@@ -27,9 +27,9 @@ type provider struct {
 // a finding is credited: --diff uses it to tell a rule change from a code
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
-// 6 = v0.3.3
+// 6 = v0.3.3, 7 = v0.3.4
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 6
+const RulesVersion = 7
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -70,7 +70,7 @@ var providers = []provider{
 	{ID: "bedrock", Name: "Amazon Bedrock", Kind: "llm",
 		Py:  []string{"langchain_aws", "llama_index.llms.bedrock", "llama_index.llms.bedrock_converse"},
 		NPM: []string{"@aws-sdk/client-bedrock-runtime", "@aws-sdk/client-bedrock-agent-runtime", "@ai-sdk/amazon-bedrock"},
-		Go:  []string{"github.com/aws/aws-sdk-go-v2/service/bedrockruntime", "github.com/aws/aws-sdk-go-v2/service/bedrockagentruntime"},
+		Go:  []string{"github.com/aws/aws-sdk-go-v2/service/bedrockruntime", "github.com/aws/aws-sdk-go-v2/service/bedrockagentruntime", "github.com/anthropics/anthropic-sdk-go/bedrock"},
 		Env: []string{"AWS_BEARER_TOKEN_BEDROCK"},
 		// x0tmpl: a templated region (`bedrock-runtime.${region}.amazonaws.com`).
 		Hosts: []string{`bedrock(?:-agent)?-runtime(?:-fips)?\.(?:([a-z]{2}(?:-[a-z]+)+-\d)|x0tmpl)\.amazonaws\.com`, `bedrock-mantle\.(?:([a-z]{2}(?:-[a-z]+)+-\d)|x0tmpl)\.api\.aws`},
@@ -152,7 +152,8 @@ var providers = []provider{
 	{ID: "volcengine", Name: "Volcengine Ark (ByteDance)", Kind: "llm", Env: []string{"ARK_API_KEY", "VOLCENGINE_API_KEY"},
 		Hosts: []string{`ark\.([a-z]+-[a-z]+\d*)\.volces\.com`, `openspeech\.bytedance\.com`}},
 	{ID: "inception", Name: "Inception Labs", Kind: "llm", Env: []string{"INCEPTION_API_KEY"}, Hosts: []string{`api\.inceptionlabs\.ai`}},
-	{ID: "typesafe-ai", Name: "TypeSafe AI", Kind: "llm", NPM: []string{"@ai-sdk/typesafe-ai"}, Env: []string{"TYPESAFE_AI_API_KEY"}, Hosts: []string{`api\.typesafe\.ai`},
+	// @typesafe-ai/sdk: TypeSafe's own SDK (bench run 9 X15).
+	{ID: "typesafe-ai", Name: "TypeSafe AI", Kind: "llm", NPM: []string{"@ai-sdk/typesafe-ai", "@typesafe-ai/sdk"}, Env: []string{"TYPESAFE_AI_API_KEY"}, Hosts: []string{`api\.typesafe\.ai`},
 		Calls: []string{`\bcreateTypeSafeAi\(`}},
 	// Speech, document parsing and agent memory services: they receive audio,
 	// documents or conversations.
@@ -179,6 +180,7 @@ var providers = []provider{
 	{ID: "baidu-qianfan", Name: "Baidu Qianfan / ERNIE", Kind: "llm", Env: []string{"QIANFAN_API_KEY"}, Hosts: []string{`qianfan\.baidubce\.com`, `aip\.baidubce\.com`}},
 	{ID: "hunyuan", Name: "Tencent Hunyuan", Kind: "llm", Env: []string{"HUNYUAN_API_KEY"}, Hosts: []string{`hunyuan\.tencentcloudapi\.com`, `api\.hunyuan\.cloud\.tencent\.com`}},
 	{ID: "iflytek", Name: "iFlytek Spark", Kind: "llm", Hosts: []string{`spark-api(?:-open)?\.xf-yun\.com`}},
+	{ID: "taichu", Name: "Zidong Taichu (CASIA model API)", Kind: "llm", Env: []string{"TAICHU_API_KEY"}, Hosts: []string{`ai-maas\.wair\.ac\.cn`}},
 	{ID: "modelscope", Name: "ModelScope API-Inference (Alibaba)", Kind: "llm", Env: []string{"MODELSCOPE_API_KEY"}, Hosts: []string{`api-inference\.modelscope\.(?:cn|ai)`}},
 	{ID: "meta-llama", Name: "Meta Llama API / Meta AI API", Kind: "llm", Env: []string{"LLAMA_API_KEY"}, Hosts: []string{`api\.llama\.com`, `api\.meta\.ai`}},
 	{ID: "xiaomi-mimo", Name: "Xiaomi MiMo", Kind: "llm", Env: []string{"XIAOMI_API_KEY", "MIMO_API_KEY"}, Hosts: []string{`(?:api|token-plan-[a-z]+)\.xiaomimimo\.com`}},
@@ -224,6 +226,7 @@ var providers = []provider{
 	{ID: "alibaba-docmind", Name: "Alibaba Cloud Document Mind", Kind: "llm", Hosts: []string{`docmind-api\.([a-z]+-[a-z]+)\.aliyuncs\.com`}},
 	{ID: "modelbest", Name: "ModelBest (MiniCPM API)", Kind: "llm", Hosts: []string{`api\.modelbest\.cn`}},
 	{ID: "doc2x", Name: "Doc2X (PDF parsing)", Kind: "llm", Env: []string{"DOC2X_API_KEY"}, Hosts: []string{`(?:[a-z0-9-]+\.)?doc2x\.noedgeai\.com`}},
+	{ID: "mathpix", Name: "Mathpix (PDF and image OCR)", Kind: "llm", Env: []string{"MATHPIX_APP_KEY", "MATHPIX_APPKEY"}, Hosts: []string{`api\.mathpix\.com`}},
 	// AI services that are not chat LLMs but receive customer content.
 	{ID: "llamacloud", Name: "LlamaCloud (LlamaParse / LlamaExtract / LlamaCloud Index)", Kind: "llm",
 		Py:  []string{"llama_cloud", "llama_cloud_services", "llama_parse", "llama_index.indices.managed.llama_cloud"},
@@ -290,6 +293,11 @@ var providers = []provider{
 	{ID: "apify", Name: "Apify", Kind: "web", Py: []string{"apify_client"}, NPM: []string{"apify-client"}, Env: []string{"APIFY_API_TOKEN"},
 		Hosts: []string{`api\.apify\.com`}, Calls: []string{`\bApifyWrapper\(`}},
 	{ID: "olostep", Name: "Olostep (scrape API)", Kind: "web", Env: []string{"OLOSTEP_API_KEY"}, Hosts: []string{`api\.olostep\.com`}},
+	{ID: "anysearch", Name: "AnySearch (search API)", Kind: "web", Env: []string{"ANYSEARCH_API_KEY"}, Hosts: []string{`api\.anysearch\.com`}},
+	{ID: "context-dev", Name: "Context.dev (search API)", Kind: "web", Env: []string{"CONTEXT_DEV_API_KEY"}, Hosts: []string{`api\.context\.dev`}},
+	{ID: "outcrawl", Name: "Outcrawl (search and scrape API)", Kind: "web", Env: []string{"OUTCRAWL_API_KEY"}, Hosts: []string{`api\.outcrawl\.ai`}},
+	{ID: "specstream", Name: "SpecStream (search API)", Kind: "web", Env: []string{"SPECSTREAM_API_KEY"}, Hosts: []string{`api\.specstream\.ai`}},
+	{ID: "tinyfish", Name: "TinyFish (search and fetch API)", Kind: "web", Env: []string{"TINYFISH_API_KEY"}, Hosts: []string{`api\.(?:search|fetch|agent)\.tinyfish\.ai`}},
 	{ID: "azure-docintel", Name: "Azure AI Document Intelligence", Kind: "llm",
 		Py: []string{"azure.ai.documentintelligence", "azure.ai.formrecognizer"}, NPM: []string{"@azure-rest/ai-document-intelligence", "@azure/ai-form-recognizer"},
 		Calls: []string{`\bDocument(?:Intelligence|Analysis)Client\(`}},
@@ -300,6 +308,11 @@ var providers = []provider{
 		Hosts: []string{`vision\.googleapis\.com`}, Calls: []string{`\bImageAnnotatorClient\(`}},
 	{ID: "chutes", Name: "Chutes", Kind: "llm", Env: []string{"CHUTES_API_KEY"}, Hosts: []string{`(?:llm|api)\.chutes\.ai`}},   // bench run 8 X4: NEAR AI's attested partner
 	{ID: "tinfoil", Name: "Tinfoil", Kind: "llm", Env: []string{"TINFOIL_API_KEY"}, Hosts: []string{`inference\.tinfoil\.sh`}}, // bench run 8 X4: NEAR AI's attested partner
+	// Bench run 9 X15: Cursor's Background Agents API (Sentry posts the issue
+	// prompt to it) and E2B sandboxes, where agents run on customer data (Lightdash).
+	{ID: "cursor", Name: "Cursor (Background Agents API)", Kind: "llm", Env: []string{"CURSOR_API_KEY"}, Hosts: []string{`api\.cursor\.com`}, Web: []string{`(?:www\.)?cursor\.com`}},
+	{ID: "e2b", Name: "E2B (agent sandboxes)", Kind: "llm", Py: []string{"e2b", "e2b_code_interpreter"}, Pip: []string{"e2b", "e2b-code-interpreter"},
+		NPM: []string{"e2b", "@e2b/code-interpreter"}, Env: []string{"E2B_API_KEY"}, Hosts: []string{`api\.e2b\.(?:app|dev)`}},
 
 	{ID: "pinecone", Name: "Pinecone", Kind: "vector-db",
 		Py: []string{"pinecone", "langchain_pinecone", "llama_index.vector_stores.pinecone"}, Pip: []string{"pinecone-client"},

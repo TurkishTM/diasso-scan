@@ -35,5 +35,5 @@ sboms:
 checksum:
   name_template: "checksums.txt"
 
-changelog:
-  disable: true
+# Release notes come from --release-notes (this tag's CHANGELOG.md section). Do not set changelog.disable:
+# it skips the pipe that reads that file, and v0.3.3 shipped with an empty body.

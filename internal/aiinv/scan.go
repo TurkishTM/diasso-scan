@@ -60,6 +60,7 @@ type Finding struct {
 	factory  string   // call: its receiver came from this function, imported from the repo's own code (clientFor)
 	sdkResp  bool     // vendor-call: AI SDK openai("model") with no store setting in the file (Responses API from @ai-sdk/openai 2.x)
 	own      string   // vendor-call: the class is imported from the repo's own code (kept only if a "wrap-class" of that name exists)
+	local    bool     // import: the file builds only a local store of this vendor (Milvus Lite, embedded Qdrant)
 }
 
 // Provider is the per-vendor summary.
@@ -141,9 +142,10 @@ func isTestFile(name string) bool {
 			return true
 		}
 	}
-	// Rust: tests.rs / foo_tests.rs hold #[cfg(test)] modules; test_data.py and
+	// Rust: tests.rs / foo_tests.rs / test_cases_09.rs hold #[cfg(test)] modules
+	// (cloud run 9 Z2); test_data.py and
 	// _test_data.py build fake responses (report-50 hand check).
-	return testNameRe.MatchString(low) || catalogRe.MatchString(low) || strings.HasPrefix(low, "test_") && strings.HasSuffix(low, ".py") || low == "conftest.py" ||
+	return testNameRe.MatchString(low) || catalogRe.MatchString(low) || strings.HasPrefix(low, "test_") && (strings.HasSuffix(low, ".py") || strings.HasSuffix(low, ".rs")) || low == "conftest.py" ||
 		low == "tests.rs" || low == "test.rs" || testDataRe.MatchString(low)
 }
 
@@ -157,7 +159,9 @@ var testDataRe = regexp.MustCompile(`(?:^|[_.-])test_?data\.\w+$|test[_-]?utils?
 // foo.stories.tsx; model-prices.json, model_pricing.py, modelCosts.ts.
 var testNameRe = regexp.MustCompile(`\.(?:\w*test|spec|\w*e2e|stories|story|fixtures?|golden)\.[a-z]+$|(?:^|[^a-z])(?:model|token|llm)?[_.-]?(?:prices?|pricing|costs?)(?:[_.-]\w+)?\.(?:json|ya?ml|csv|ts|js|py|go)$`)
 
-// devConfigRe: test runner and CI config files.
+// devConfigRe: test runner and CI config files, and Django development /
+// test settings (Zulip's dev_settings.py, bench run 9 X12). local_settings.py
+// is often the production override, so it is not here.
 // catalogRe: model price lists and model catalogs (defaultPrices.ts,
 // model-catalog.json): a table of every model a vendor sells, used to show
 // costs, not what the product calls (leads QA F3).
@@ -174,7 +178,24 @@ var (
 	catalogDirRe = regexp.MustCompile(`^(?:pieces|nodes|integrations|plugins|connectors|extensions|tools|providers)$`)
 )
 
-var devConfigRe = regexp.MustCompile(`^(?:pytest\.ini|tox\.ini|noxfile\.py|\.coveragerc|\.gitlab-ci\.ya?ml|\.travis\.ya?ml|azure-pipelines\.ya?ml|bitbucket-pipelines\.ya?ml|cloudbuild\.ya?ml|\.pre-commit-config\.ya?ml|(?:docker-)?compose[._-](?:test|ci|e2e)\w*\.ya?ml|jest\.config\.\w+|vitest\.config\.\w+|playwright\.config\.\w+)$`)
+var devConfigRe = regexp.MustCompile(`^(?:pytest\.ini|tox\.ini|noxfile\.py|\.coveragerc|\.gitlab-ci\.ya?ml|\.travis\.ya?ml|azure-pipelines\.ya?ml|bitbucket-pipelines\.ya?ml|cloudbuild\.ya?ml|\.pre-commit-config\.ya?ml|(?:docker-)?compose[._-](?:test|ci|e2e)\w*\.ya?ml|jest\.config\.\w+|vitest\.config\.\w+|playwright\.config\.\w+|(?:dev|development|test)_settings\.py|settings_(?:dev|development|test)\.py)$`)
+
+// bifrostProviders: Bifrost's schemas.ModelProvider constants (a Go LLM
+// gateway library; the provider is the admin's pick, so each one the code
+// names is a provider it can send prompts to). ponytail: the import's default
+// name "schemas" only, and the providers in our table.
+var (
+	bifrostProviders = map[string]string{"OpenAI": "openai", "Azure": "azure-openai", "Anthropic": "anthropic", "Bedrock": "bedrock",
+		"Cohere": "cohere", "Vertex": "google-vertex", "Gemini": "google-gemini", "Mistral": "mistral", "Groq": "groq",
+		"OpenRouter": "openrouter", "Perplexity": "perplexity", "Cerebras": "cerebras", "XAI": "xai", "Ollama": "ollama"}
+	bifrostProviderRe = regexp.MustCompile(`\bschemas\.(OpenAI|Azure|Anthropic|Bedrock|Cohere|Vertex|Gemini|Mistral|Groq|OpenRouter|Perplexity|Cerebras|XAI|Ollama)\b`)
+)
+
+// standaloneScriptRe: a uv / PEP 723 inline-metadata script (a `uv run
+// --script` shebang or a `# /// script` block near the top): repo tooling run
+// on its own, like a file under scripts/ (bench run 9 X13: Zulip's issue
+// triage bot under tools/).
+var standaloneScriptRe = regexp.MustCompile(`(?m)\A#![^\n]*\buv run\b[^\n]*--script\b|^# /// script\s*$`)
 
 // devPath: code under these directories is not the product (evals, examples,
 // scripts, docs, CI, coding-agent config). Its findings are kept as
@@ -388,7 +409,9 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 			return nil
 		}
 		if d.IsDir() {
-			if rel != "." && skipDirs[d.Name()] {
+			// testHelpers, Tests too (bench run 9 X17); only test-named folders match
+			// in any case, so a PascalCase product folder (components/Build) is scanned.
+			if low := strings.ToLower(d.Name()); rel != "." && (skipDirs[d.Name()] || strings.Contains(low, "test") && skipDirs[low]) {
 				return filepath.SkipDir
 			}
 			if d.Name() == "mod" && path.Base(path.Dir(rel)) == "pkg" { // a Go module cache (GOPATH/pkg/mod) is not product code
@@ -462,7 +485,10 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if cut {
 			note(rel + ": cut short (more than " + strconv.Itoa(maxPerFile) + " findings or " + strconv.Itoa(maxCallsPerFn) + " AI call sites)")
 		}
-		dev := devPath(rel)
+		// ponytail: a uv script at the repo root is the product (a single-file
+		// MCP server); one in a folder is tooling. A product script in a folder of
+		// a script-only repo reads as tooling; the upgrade is a repo-level check.
+		dev := devPath(rel) || kind == "py" && strings.Contains(rel, "/") && standaloneScriptRe.Match(data[:min(len(data), 2048)])
 		for i := range fs {
 			fs[i].Dev, fs[i].tmpl = dev, fs[i].tmpl || tmpl
 		}
@@ -734,6 +760,7 @@ func add(out *[]Finding, f Finding) { *out = append(*out, f) }
 // scanFile returns the file's findings; cut reports that maxPerFile was hit.
 func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	code := kind == "py" || kind == "js" || kind == "go" || kind == "rb" || kind == "rs"
+	localIDs := map[string]bool{} // vector DBs built only as a local store in this file (Z1)
 	// Comments and docstrings are not evidence: "# TODO zero_data_retention=True",
 	// "x = 1; /* new Anthropic() */", a docstring's usage example.
 	lines := make([]string, len(raw))
@@ -773,14 +800,19 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// (openclaw.plugin.json, provider_descriptors.json): it configures the
 	// client (report-50). A front-end preset (model.json) stays data.
 	jsonBase := kind == "config" && strings.HasSuffix(strings.ToLower(rel), ".json") && manifestRe.MatchString(strings.ToLower(path.Base(rel)))
+	// A Camunda REST connector template (task type io.camunda:http-json): its
+	// url input is a request the engine sends (bench run 9 X18). ponytail:
+	// Camunda's template shape only; every vendor URL in a "value" counts.
+	camundaREST := kind == "config" && strings.HasSuffix(strings.ToLower(rel), ".json") && strings.Contains(strings.Join(raw, "\n"), `"io.camunda:http-json:`)
 	if localePath(rel) || kind == "config" && apiContract(raw) {
-		canSend, jsonBase = false, false
+		canSend, jsonBase, camundaREST = false, false, false
 	}
 	section, inDeps := "", false // pyproject.toml: only dependency tables/arrays count
 	calls := 0
 	var sdk map[string]string // names this file imports from a vendor SDK
 	var sdkCall, sdkDeco, sdkFactory *regexp.Regexp
 	liteFile, aiSDKFile, aiFile := false, false, false // imports litellm / crewai / dspy; the "ai" package; an AI-named module
+	bifrostFile := false                               // Go: imports Bifrost's provider constants (bench run 9 X16)
 	agentsFile := kind == "py" && agentsPyFile(lines)  // uses the OpenAI Agents SDK
 	rbLLMFile := kind == "rb" && rbLLMFileRe.MatchString(strings.Join(lines, "\n"))
 	var rsUses map[string]bool
@@ -801,6 +833,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		}
 		if m := goImportRe.FindStringSubmatch(l); kind == "go" && m != nil {
 			aiFile = aiFile || aiModRe.MatchString(m[1])
+			bifrostFile = bifrostFile || m[1] == "github.com/maximhq/bifrost/core/schemas"
 		}
 	}
 	if aiFile {
@@ -915,6 +948,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					add(&out, f("import", id, m[1]))
 				}
 			}
+			if bifrostFile {
+				for _, m := range bifrostProviderRe.FindAllStringSubmatch(line, -1) {
+					add(&out, f("vendor-call", bifrostProviders[m[1]], m[0]))
+				}
+			}
 		case "npm":
 			if m := npmDepRe.FindStringSubmatch(line); m != nil && npmIndex[m[1]] != "" {
 				add(&out, f("dependency", npmIndex[m[1]], m[1]))
@@ -1022,7 +1060,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			// list, bench run 7 W4); a cluster host's root (x.cloud.qdrant.io) still does.
 			siteRoot := strings.Trim(m[3], "/") == "" && strings.TrimPrefix(h, "www.") == regDomain(h)
 			sent, name := canSend && sentAt(lines, i, tline, mi[0], (id != "" && !siteRoot || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
-			sent = sent || jsonBase && id != "" && baseKeyRe.MatchString(valuePrefix(tline, mi[0]))
+			sent = sent || jsonBase && id != "" && baseKeyRe.MatchString(valuePrefix(tline, mi[0])) ||
+				camundaREST && id != "" && camundaValueRe.MatchString(valuePrefix(tline, mi[0]))
 			// addr: set under a base-URL key. The slot of an address parameter
 			// (W1) sends the value but is not addr: a helper's endpoint
 			// parameter takes any URL, weather and billing APIs too.
@@ -1061,7 +1100,16 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				if e.aiOnly && sent && !e.aiSig {
 					e.Kind, e.Provider = "outbound-host", ""
 				}
-				if !sent && name == "" {
+				// A constant or setting that holds the vendor's model list (Sentry's
+				// OPENROUTER_MODELS_API_URL, read for prices) is a catalog read: it
+				// sends the vendor no customer data (bench run 9 X14). ponytail: a
+				// model list fetched in place (fetchJson(".../v1/models",
+				// { Authorization: k })) still counts, as it carries the customer's
+				// key; a keyed request through such a constant reads as a catalog read.
+				// Gemini generates under /v1beta/models/{model}:generateContent, so
+				// its /models is a generation base (gpt_academic gemini_endpoint);
+				// Replicate runs models under /v1/models/{owner}/{name}/predictions.
+				if !sent && name == "" || !strings.HasPrefix(id, "endpoint:") && id != "google-gemini" && id != "replicate" && modelListPathRe.MatchString(m[3]) && assignEndRe.MatchString(valuePrefix(tline, mi[0])) {
 					e.Kind = "host"
 				}
 				if e.Kind == "endpoint" {
@@ -1171,6 +1219,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				if code && strings.HasSuffix(m, "(") {
 					w := window(lines, i, loc[1]-1)
 					if localStore(vc.id, w) {
+						localIDs[vc.id] = localIDs[vc.id] || !envRefRe.MatchString(w) // an env URI with a Lite default may be cloud
 						continue
 					}
 					v.byok = keyPassedIn(w, lines)
@@ -1179,6 +1228,14 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					}
 				}
 				add(&out, v)
+			}
+		}
+		// Azure OpenAI's deployment path exists only on Azure: appended to an
+		// endpoint from config it is Azure OpenAI whatever the host (cloud run 9 Z7).
+		if code && !vseen["azure-openai"] && !strings.Contains(line, "://") { // a full URL goes through the host table
+			if m := azureDeployPathRe.FindString(line); m != "" {
+				vseen["azure-openai"] = true
+				add(&out, f("vendor-call", "azure-openai", m))
 			}
 		}
 		// OpenAI / Anthropic clients go to their own vendor unless a base URL
@@ -1272,6 +1329,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				w := window(lines, i, m[1]-1)
 				if redirectCtor[last] || vseen[id] || strings.Contains(strings.Join(vmatch, " "), line[m[2]:m[3]]) || (id == "google-gemini" && vertexRedirRe.MatchString(w)) || strings.Contains(chain, ".tools.") ||
 					errClassRe.MatchString(last) || localStore(id, w) {
+					if localStore(id, w) && !envRefRe.MatchString(w) { // an env URI with a Lite default may be cloud
+						localIDs[id] = true
+					}
 					continue
 				}
 				vseen[id] = true
@@ -1412,6 +1472,16 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				}
 			}
 		}
+	}
+	// Z1: a file whose only client of a vector DB is a local one (Milvus Lite,
+	// embedded Qdrant) gives that vendor no place for its generic calls.
+	for _, v := range out {
+		if v.Kind == "vendor-call" || v.Kind == "endpoint" {
+			delete(localIDs, v.Provider) // a cloud client next to the local one
+		}
+	}
+	for i := range out {
+		out[i].local = out[i].Kind == "import" && localIDs[out[i].Provider]
 	}
 	return settleSent(out, lines), cut
 }
@@ -1799,6 +1869,13 @@ var (
 	// agentsModelRe: the agents get a non-OpenAI model or client (LiteLLM, an
 	// AI SDK model, a custom client or provider): the client's own host decides.
 	agentsModelRe = regexp.MustCompile(`\bLitellmModel\(|\bset_default_openai_client\(|\bsetDefaultOpenAIClient\(|\bOpenAI(?:ChatCompletions|Responses)Model\(|\baisdk\(|\bmodel_provider\s*=|\bmodelProvider\s*:`)
+	// camundaValueRe: a template property's "value": key, plain or a FEEL
+	// expression ("=\"https://...\"").
+	camundaValueRe = regexp.MustCompile(`"value"\s*:\s*"?=?\\?$`)
+	// modelListPathRe: a vendor's list-models path, nothing after /models.
+	modelListPathRe = regexp.MustCompile(`(?i)^(?:/api)?/v\d+(?:beta)?/models/?$`)
+	// assignEndRe: the value starts right after an assignment or key (X = ..., x: ...).
+	assignEndRe = regexp.MustCompile(`(?:[^=!<>]=|:)\s*$`)
 	// aiPathRe: a chat / generation-shaped request path.
 	aiPathRe = regexp.MustCompile(`(?i)/chat/completions\b|/v1/messages\b|/backend-api/|/(?:generate|stream)(?:$|[/?#])`)
 	// aiSigPathRe / aiPayloadRe: an AI request at an unlisted host's call site
@@ -1823,9 +1900,11 @@ var (
 	// nonAIHostRe: search, scrape and code-host APIs, status pages, docs sites
 	// (docs.cohere.com, inference-docs.cerebras.ai as a modelsUrl; bench v0.3.0
 	// V5), chat and social platforms (a WeCom channel, a LinkedIn OAuth URL;
-	// bench run 7 W4). Not AI vendors, so never an "Unlisted AI endpoint" (see
+	// bench run 7 W4), consumer search engines scraped as HTML (www.baidu.com/s;
+	// cloud run 9 Z3; the search hosts only: aistudio.baidu.com serves an LLM
+	// API). Not AI vendors, so never an "Unlisted AI endpoint" (see
 	// the supported web vendors in the README). ponytail: a list of names.
-	nonAIHostRe = regexp.MustCompile(`^status\.|^(?:[a-z0-9-]+-)?docs\.|(?:^|\.)(?:qq\.com|linkedin\.com|dingtalk\.com|feishu\.cn|larksuite\.com|slack\.com|discord\.com|telegram\.org|google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
+	nonAIHostRe = regexp.MustCompile(`^status\.|^(?:[a-z0-9-]+-)?docs\.|(?:^|\.)(?:qq\.com|linkedin\.com|dingtalk\.com|feishu\.cn|larksuite\.com|slack\.com|discord\.com|telegram\.org|google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$|^(?:www\.|m\.)?(?:baidu|sogou|so)\.com$|^(?:www\.)?yandex\.(?:com|ru)$|^search\.(?:yahoo|naver)\.com$`)
 	authPathRe  = regexp.MustCompile(`(?i)/(?:oauth2?|deviceauth|token|authorize|userinfo|revoke|introspect|jwks|\.well-known|login)(?:[/?#]|$)`)
 	urlCtorRe   = regexp.MustCompile(`(?:\bnew\s+)?\bURL\(\s*$`)
 )
@@ -2033,9 +2112,9 @@ func stripBlockComments(raw []string) []string {
 }
 
 // sampleCodeRe: a line of source code that only a code sample or generated
-// file holds inside a JS template literal: an import / require line or an
-// install / curl command.
-var sampleCodeRe = regexp.MustCompile(`(?m)^\s*(?:import\s+[^\n]*\bfrom\s+["']|import\s+["']|import\s+[\w.]+(?:\s+as\s+\w+)?;?\s*$|from\s+[\w.]+\s+import\s|(?:const|let|var)\s+\w+\s*=\s*require\(|pip3?\s+install\s|npm\s+(?:i|install)\s|curl\s)`)
+// file holds inside a JS template literal: an import / require line (plain or
+// destructured, bench run 9 X10) or an install / curl command.
+var sampleCodeRe = regexp.MustCompile(`(?m)^\s*(?:import\s+[^\n]*\bfrom\s+["']|import\s+["']|import\s+[\w.]+(?:\s+as\s+\w+)?;?\s*$|from\s+[\w.]+\s+import\s|(?:const|let|var)\s+(?:\w+|\{[^}\n]*\})\s*=\s*require\(|pip3?\s+install\s|npm\s+(?:i|install)\s|curl\s)`)
 
 // blankSampleCode blanks multi-line JS template literals that hold sample
 // code (a snippet shown in docs or a dashboard, a scaffold written to disk):
@@ -2194,7 +2273,7 @@ var (
 	// /mcp, /v1 path), not a docs or console page.
 	mcpPathRe  = regexp.MustCompile(`^/mcp(?:/|$)`)
 	apiURLRe   = regexp.MustCompile(`(?i)^(?:api|mcp|inference)[.-]|/(?:api|mcp|v\d+)(?:/|$)`)
-	tmplHostRe = regexp.MustCompile(`\$?\{[^{}\s"'\x60]{1,60}\}`)
+	tmplHostRe = regexp.MustCompile(`\$?\{[^{}\s"'\x60]{1,60}\}|%[sv]`) // ${region}, {region}, Go %s
 )
 
 var (
@@ -2297,6 +2376,26 @@ func wrapClasses(kind string, lines []string) []string {
 // provider. Framework packages are skipped (a LangChain prompt class is not a
 // vendor), except framework classes that name a vendor (llama_index Replicate);
 // so are type-only modules.
+// joinJSImports puts a named import written over several lines (prettier's
+// "import {\n  A,\n  B,\n} from 'x'") on one line (bench run 9, lightdash).
+// ponytail: up to 50 lines per import; line numbers are not kept.
+func joinJSImports(lines []string) []string {
+	out := make([]string, 0, len(lines))
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if jsOpenImportRe.MatchString(l) {
+			for end := i + 50; i+1 < len(lines) && i < end && !strings.Contains(l, "}"); {
+				i++
+				l += " " + strings.TrimSpace(lines[i])
+			}
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+var jsOpenImportRe = regexp.MustCompile(`^\s*import\s+(?:\w+\s*,\s*)?\{[^}]*$`)
+
 func sdkNames(kind string, lines []string) map[string]string {
 	out := map[string]string{}
 	bind := func(name, id string) {
@@ -2304,6 +2403,9 @@ func sdkNames(kind string, lines []string) map[string]string {
 		if identRe.MatchString(name) && !strings.HasPrefix(name, "_") && id != "" && kindOf(id) != "framework" {
 			out[name] = id
 		}
+	}
+	if kind == "js" {
+		lines = joinJSImports(lines)
 	}
 	for _, line := range lines {
 		switch kind {
@@ -2476,8 +2578,10 @@ func keyPassedIn(w string, lines []string) bool {
 func baseURL(w string) (host, port string, set, optional bool) {
 	loc := baseArgRe.FindStringIndex(w)
 	if loc == nil {
-		if shortBaseRe.MatchString(w) { // { apiKey, baseURL, fetch }: a variable
-			return "", "", true, false
+		// { apiKey, baseURL, fetch }: a variable. In a conditional spread,
+		// ...(baseURL ? { baseURL } : {}), it may be unset (bench run 9 X11).
+		if m := shortBaseRe.FindStringIndex(w); m != nil {
+			return "", "", true, spreadIfRe.MatchString(w[:m[0]+1])
 		}
 		return "", "", false, false
 	}
@@ -2507,12 +2611,13 @@ func baseURL(w string) (host, port string, set, optional bool) {
 var (
 	// optionalRe: a base-URL value that may be unset. os.environ["X"] and a
 	// plain variable are not: the vendor stays "not determined".
-	shortBaseRe = regexp.MustCompile(`[{,]\s*base(?:URL|Url)\s*[,}]`)
-	optionalRe  = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
-	spreadIfRe  = regexp.MustCompile(`(?:&&|\?)\s*\{\s*$`)
-	azureVarRe  = regexp.MustCompile(`(?i)\bazure_openai_\w`)
-	azureHintRe = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
-	ollamaVarRe = regexp.MustCompile(`(?i)\bollama_\w`)
+	shortBaseRe       = regexp.MustCompile(`[{,]\s*base(?:URL|Url)\s*[,}]`)
+	optionalRe        = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
+	spreadIfRe        = regexp.MustCompile(`(?:&&|\?)\s*\{\s*$`)
+	azureVarRe        = regexp.MustCompile(`(?i)\bazure_openai_\w`)
+	azureDeployPathRe = regexp.MustCompile(`["'/]openai/deployments/[^/"'\s]+/(?:chat/)?completions\b`)
+	azureHintRe       = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
+	ollamaVarRe       = regexp.MustCompile(`(?i)\bollama_\w`)
 	// ownBaseVarRe: a base-URL value read from the carrier vendor's own override
 	// setting (config.OPENAI_BASE_URL, settings.ANTHROPIC_API_BASE), by carrier:
 	// false = OpenAI, true = Anthropic. ponytail: a name match; a deployment that
@@ -3093,7 +3198,7 @@ func resolve(all []Finding) []Finding {
 	fileCode := map[string][]string{}                        // per file: imports, constructors, endpoints only
 	for _, f := range all {
 		// A host string is not a client: it never places a call or a model.
-		if f.Provider == "" || f.Kind == "model" || f.Kind == "host" || kindOf(f.Provider) == "framework" || f.aiOnly {
+		if f.Provider == "" || f.Kind == "model" || f.Kind == "host" || kindOf(f.Provider) == "framework" || f.aiOnly || f.local {
 			continue
 		}
 		if !contains(fileSet[f.File], f.Provider) {
@@ -3532,7 +3637,9 @@ func evidenceWord(f Finding) string {
 
 // servicePurpose: AI services that are not chat LLMs.
 var servicePurpose = map[string]string{"llamacloud": "document parsing / extraction / indexing", "elevenlabs": "text-to-speech / speech AI",
-	"azure-docintel": "document parsing / OCR", "azure-vision": "image analysis"}
+	"azure-docintel": "document parsing / OCR", "azure-vision": "image analysis",
+	"e2b": "code sandbox for AI agents (receives the code and files it runs)", "cursor": "coding agent (receives the task prompt and repository access)",
+	"mathpix": "PDF and image OCR (receives the documents)"}
 
 func defaultPurpose(p *Provider) string {
 	switch p.Kind {
