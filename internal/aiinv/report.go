@@ -142,7 +142,7 @@ var flagText = map[string]string{
 var retentionFlags = []string{"store:false", "store:true", "responses-store-default", "zdr-requested", "fine-tune-upload", "batch-upload", "provider-side-storage",
 	"file-upload", "file-upload:fine-tune", "file-upload:batch", "file-upload:assistants", "file-upload:user_data", "file-upload:vision", "file-upload:evals"}
 
-var kindLabel = map[string]string{"llm": "LLM / AI API", "web": "Web search / scraping", "vector-db": "Vector database", "observability": "LLM tracing", "framework": "Library", "self-hosted": "Self-hosted"}
+var kindLabel = map[string]string{"llm": "LLM / AI API", "web": "Web search / scraping", "vector-db": "Vector database", "observability": "LLM tracing", "framework": "Library", "self-hosted": "Self-hosted", "sandbox": "Agent sandbox / hosting"}
 
 func ft(f string) string {
 	if t, ok := flagText[f]; ok {
@@ -329,6 +329,9 @@ func header(w *strings.Builder, inv *Inventory, what string) {
 	}
 	fmt.Fprintf(w, "> %s (%d files scanned%s). **Draft: verify before you send or publish.**\n>\n> %s\n", src, inv.FilesScanned, skippedText(inv), inv.Disclaimer)
 	paths, sized := notRead(inv)
+	if inv.SizeLimited > sized { // truncated lists 100 at most
+		sized = inv.SizeLimited
+	}
 	if sized > 0 {
 		fmt.Fprintf(w, ">\n> Size limits: %d file(s) were skipped or cut short; see `truncated` in ai-subprocessors.json and check them by hand.\n", sized)
 	}
@@ -602,18 +605,21 @@ func WritePage(out io.Writer, inv *Inventory) error {
 	return err
 }
 
-// evRank orders a vendor's evidence for a reviewer: product client calls and
-// requests first, then other product rows, model ids, then dev-only rows.
+// evRank orders a vendor's evidence for a reviewer: product client calls
+// first, then request URLs (a billing-link table or proxy allowlist can be a
+// URL row; run 10 AA5), other product rows, model ids, then dev-only rows.
 func evRank(f Finding) int {
 	switch {
 	case f.Dev:
-		return 3
-	case f.Kind == "vendor-call" || f.Kind == "endpoint" || f.Kind == "call":
+		return 4
+	case f.Kind == "vendor-call" || f.Kind == "call":
 		return 0
+	case f.Kind == "endpoint":
+		return 1
 	case f.Kind == "model":
-		return 2
+		return 3
 	}
-	return 1
+	return 2
 }
 
 func writeEvidence(w *strings.Builder, fs []Finding, max int) {

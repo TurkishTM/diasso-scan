@@ -42,11 +42,12 @@ Top level:
 | `files_scanned`, `code_files_analysed`, `files_skipped_by_type` | int | Counts. |
 | `unanalysed_source_files` | object | Language to number of source files the scanner can't read. |
 | `files_skipped_binary`, `files_unreadable` | int | Files skipped as binary content or unreadable. |
+| `files_size_limited` | int | Files skipped or cut short by the size limits: files over 512 KB, JSON and YAML data files over 256 KB, files with too many findings. Counts all of them; `truncated` lists the first 100. |
 | `truncated` | array | Files skipped, unreadable or cut short by the size limits. Check this list. |
 | `providers` | array | One entry per vendor (below). |
 | `findings` | array | Every matched signal (below). |
 
-`providers[]`: `id`, `name`, `kind` (`llm`, `web`, `vector-db`, `observability`, `framework`, `self-hosted`), `subprocessor` (bool), `tier` (`called-in-code`, `unlisted-endpoint`, `customer-key`, `mentioned`), `reason` (why a mention is not confirmed), `note`, `purposes`, `models`, `regions`, `endpoints`, `data_categories`, `flags`, `files`, `evidence_count`.
+`providers[]`: `id`, `name`, `kind` (`llm`, `web`, `vector-db`, `observability`, `framework`, `self-hosted`, `sandbox`), `subprocessor` (bool), `tier` (`called-in-code`, `unlisted-endpoint`, `customer-key`, `mentioned`), `reason` (why a mention is not confirmed), `note`, `purposes`, `models`, `regions`, `endpoints`, `data_categories`, `flags`, `files`, `evidence_count`.
 
 `findings[]`: `file`, `line`, `provider`, `kind` (`import`, `dependency`, `env`, `endpoint`, `host`, `vendor-call`, `call`, `model`, `region`, `flag`, `prompt-logging`), `match` (the matched token), `purpose`, `model`, `region`, `flags`, `data_categories`, `dev_only`.
 

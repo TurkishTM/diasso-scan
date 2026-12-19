@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.4.0
+      - uses: diasso-dev/diasso-scan@v0.4.1
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -43,6 +43,6 @@ jobs:
 
 ## What the gate can't catch
 
-The gate catches honest changes. Someone with commit access can hide a vendor from it: a file over 512 KB, a line over 2,000 characters, a `vendor/` folder, or an edit to the workflow. A source file with more than one NUL byte per 4 KB is skipped as binary, and an unreadable file is skipped too; both are counted in the report header and listed in `truncated`, so check that list. Protect `.github/workflows/` and the baseline file with CODEOWNERS.
+The gate catches honest changes. Someone with commit access can hide a vendor from it: a file over 512 KB (a JSON or YAML file over 256 KB), a line over 2,000 characters, a `vendor/` folder, or an edit to the workflow. A source file with more than one NUL byte per 4 KB is skipped as binary, and an unreadable file is skipped too; both are counted in the report header and listed in `truncated`, so check that list. Protect `.github/workflows/` and the baseline file with CODEOWNERS.
 
 A live example runs on [diasso-dev/notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo/actions).

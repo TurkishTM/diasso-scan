@@ -2,6 +2,7 @@ package aiinv
 
 import (
 	"regexp"
+	"regexp/syntax"
 	"strings"
 )
 
@@ -27,9 +28,9 @@ type provider struct {
 // a finding is credited: --diff uses it to tell a rule change from a code
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
-// 6 = v0.3.3, 7 = v0.3.4
+// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 7
+const RulesVersion = 8
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -189,9 +190,9 @@ var providers = []provider{
 	{ID: "ibm-watsonx", Name: "IBM watsonx.ai", Kind: "llm", Py: []string{"ibm_watsonx_ai", "langchain_ibm"}, NPM: []string{"@ibm-cloud/watsonx-ai", "@langchain/ibm"},
 		Env: []string{"WATSONX_APIKEY", "WATSONX_API_KEY"}, Hosts: []string{`([a-z]+-[a-z]+)\.ml\.cloud\.ibm\.com`}, Calls: []string{`\bChatWatsonx\(`, `\bWatsonx(?:LLM|Embeddings)\(`}},
 	{ID: "google-code-assist", Name: "Google Gemini Code Assist API", Kind: "llm", Hosts: []string{`cloudcode-pa\.googleapis\.com`}},
-	{ID: "github-copilot", Name: "GitHub Copilot API", Kind: "llm", Hosts: []string{`api\.(?:individual\.|business\.|enterprise\.)?githubcopilot\.com`}}, // + api.github.com/copilot_internal (pathVendor)
-	{ID: "cloudflare-ai", Name: "Cloudflare Workers AI / AI Gateway", Kind: "llm", Hosts: []string{`gateway\.ai\.cloudflare\.com`}},                      // + api.cloudflare.com/.../ai/ (pathVendor)
-	{ID: "snowflake-cortex", Name: "Snowflake Cortex AI", Kind: "llm"},                                                                                   // <account>.snowflakecomputing.com/api/v2/cortex (pathVendor)
+	{ID: "github-copilot", Name: "GitHub Copilot API", Kind: "llm", Hosts: []string{`api\.(?:individual\.|business\.|enterprise\.)?githubcopilot\.com`}},                 // + api.github.com/copilot_internal (pathVendor)
+	{ID: "cloudflare-ai", Name: "Cloudflare Workers AI / AI Gateway", Kind: "llm", Hosts: []string{`gateway\.ai\.cloudflare\.com`}, Calls: []string{`\benv\.AI\.run\(`}}, // + api.cloudflare.com/.../ai/ (pathVendor)
+	{ID: "snowflake-cortex", Name: "Snowflake Cortex AI", Kind: "llm"},                                                                                                   // <account>.snowflakecomputing.com/api/v2/cortex (pathVendor)
 	{ID: "dify", Name: "Dify Cloud API", Kind: "llm", Py: []string{"dify_client"}, NPM: []string{"dify-client"}, Hosts: []string{`api\.dify\.ai`}},
 	{ID: "fastgpt", Name: "FastGPT Cloud", Kind: "llm", Hosts: []string{`api\.fastgpt\.in`}},
 	{ID: "linkai", Name: "LinkAI", Kind: "llm", Env: []string{"LINKAI_API_KEY"}, Hosts: []string{`api\.link-ai\.(?:tech|chat)`}},
@@ -311,8 +312,13 @@ var providers = []provider{
 	// Bench run 9 X15: Cursor's Background Agents API (Sentry posts the issue
 	// prompt to it) and E2B sandboxes, where agents run on customer data (Lightdash).
 	{ID: "cursor", Name: "Cursor (Background Agents API)", Kind: "llm", Env: []string{"CURSOR_API_KEY"}, Hosts: []string{`api\.cursor\.com`}, Web: []string{`(?:www\.)?cursor\.com`}},
-	{ID: "e2b", Name: "E2B (agent sandboxes)", Kind: "llm", Py: []string{"e2b", "e2b_code_interpreter"}, Pip: []string{"e2b", "e2b-code-interpreter"},
+	{ID: "e2b", Name: "E2B (agent sandboxes)", Kind: "sandbox", Py: []string{"e2b", "e2b_code_interpreter"}, Pip: []string{"e2b", "e2b-code-interpreter"},
 		NPM: []string{"e2b", "@e2b/code-interpreter"}, Env: []string{"E2B_API_KEY"}, Hosts: []string{`api\.e2b\.(?:app|dev)`}},
+	// Young-startup hunt 1219: Daytona sandboxes (Traceroot runs its RCA agent's
+	// code there) and Maritime micro-VMs (Rowboat hosts managed agents there).
+	{ID: "daytona", Name: "Daytona (agent sandboxes)", Kind: "sandbox", Py: []string{"daytona", "daytona_sdk"}, Pip: []string{"daytona", "daytona-sdk"},
+		NPM: []string{"@daytonaio/sdk"}, Env: []string{"DAYTONA_API_KEY"}, Hosts: []string{`(?:(?:proxy|analytics)\.)?app\.daytona\.io`}},
+	{ID: "maritime", Name: "Maritime (agent hosting)", Kind: "sandbox", Env: []string{"MARITIME_API_KEY"}, Hosts: []string{`api\.maritime\.sh`}},
 
 	{ID: "pinecone", Name: "Pinecone", Kind: "vector-db",
 		Py: []string{"pinecone", "langchain_pinecone", "llama_index.vector_stores.pinecone"}, Pip: []string{"pinecone-client"},
@@ -371,15 +377,15 @@ var providers = []provider{
 	{ID: "langsmith", Name: "LangSmith", Kind: "observability",
 		Py: []string{"langsmith"}, NPM: []string{"langsmith"},
 		Env:   []string{"LANGCHAIN_API_KEY", "LANGSMITH_API_KEY", "LANGCHAIN_TRACING_V2", "LANGSMITH_TRACING"},
-		Hosts: []string{`(?:(eu)\.)?(?:api\.)?smith\.langchain\.com`},
+		Hosts: []string{`(?:(eu|apac)\.|aws\.)?(?:api\.)?smith\.langchain\.com`},
 		Note:  "Tracing: receives prompts and model outputs when tracing is enabled."},
 	{ID: "braintrust", Name: "Braintrust", Kind: "observability", Py: []string{"braintrust"}, NPM: []string{"braintrust"},
-		Env: []string{"BRAINTRUST_API_KEY"}, Hosts: []string{`api\.braintrust\.dev`},
+		Env: []string{"BRAINTRUST_API_KEY"}, Hosts: []string{`api(?:-(eu))?\.braintrust\.dev`},
 		Note: "Tracing / evals: receives the prompts and outputs logged to it."},
 	{ID: "langfuse", Name: "Langfuse", Kind: "observability",
 		Py: []string{"langfuse"}, NPM: []string{"langfuse", "langfuse-node", "langfuse-langchain", "langfuse-vercel", "@langfuse/otel", "@langfuse/tracing", "@langfuse/openai", "@langfuse/langchain", "@langfuse/client"},
 		Env:   []string{"LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"},
-		Hosts: []string{`(?:(us|eu)\.)?cloud\.langfuse\.com`},
+		Hosts: []string{`(?:(us|eu|jp|hipaa)\.)?cloud\.langfuse\.com`},
 		// OTLP ingestion path (any host: self-hosted or cloud), span processors.
 		Calls: []string{`/api/public/otel\b`, `\bLangfuseSpanProcessor\(`, `\bLangfuseExporter\(`},
 		Note:  "Tracing: receives prompts and outputs. Can be self-hosted: a subprocessor only on Langfuse Cloud."},
@@ -387,7 +393,10 @@ var providers = []provider{
 	// only their AI features count (leads QA A2, T3), never the plain SDK.
 	{ID: "posthog-ai", Name: "PostHog (LLM analytics)", Kind: "observability",
 		Py: []string{"posthog.ai"}, NPM: []string{"@posthog/ai"},
-		Calls: []string{`\bposthog_client\s*=\s*\w`, `["']\$ai_(?:generation|trace|span|embedding)["']`, `/i/v0/ai/otel\b`},
+		// posthog_client= is the keyword PostHog's AI wrappers take (OpenAI(...,
+		// posthog_client=ph)); a spaced assignment (Notte's posthog_client =
+		// _posthog_client(), plain product analytics) is not (young hunt 1219 #4).
+		Calls: []string{`\bposthog_client=\w`, `["']\$ai_(?:generation|trace|span|embedding)["']`, `/i/v0/ai/otel\b`},
 		Note:  "LLM analytics: receives the prompts and outputs of traced calls unless privacy mode is on."},
 	{ID: "sentry-ai", Name: "Sentry (AI agent monitoring)", Kind: "observability",
 		Calls: []string{`\b(?:Sentry\.)?(?:vercelAI|openAI|anthropicAI|googleGenAI|langChain|langGraph)Integration\(`,
@@ -474,9 +483,101 @@ type hostRule struct {
 }
 
 type vendorCall struct {
-	re *regexp.Regexp
-	id string
+	re   *regexp.Regexp
+	id   string
+	hint litHint
 }
+
+// litHint: literals one of which every match of a rule contains, so a line
+// without any of them skips the regex (young hunt 1219 #13: the per-line rule
+// regexes made Corsair's 70k-file scan run for 20 minutes). ok=false: no
+// such literals, always run. fold: compare lowercased.
+type litHint struct {
+	lits []string
+	fold bool
+	ok   bool
+}
+
+// may reports whether line (lower: strings.ToLower(line)) can match.
+// ponytail: ASCII-safe; a (?i) rule matched only through a Unicode special
+// fold (U+017F for s) is skipped.
+func (h litHint) may(line, lower string) bool {
+	if !h.ok {
+		return true
+	}
+	if h.fold {
+		line = lower
+	}
+	for _, l := range h.lits {
+		if strings.Contains(line, l) {
+			return true
+		}
+	}
+	return false
+}
+
+func hintOf(pat string) litHint {
+	re, err := syntax.Parse(pat, syntax.Perl)
+	if err != nil {
+		return litHint{}
+	}
+	h := litHint{}
+	h.lits, h.ok = required(re.Simplify(), &h.fold)
+	if h.fold {
+		for i := range h.lits {
+			h.lits[i] = strings.ToLower(h.lits[i])
+		}
+	}
+	return h
+}
+
+// required: literals one of which any match of re must contain.
+func required(re *syntax.Regexp, fold *bool) ([]string, bool) {
+	switch re.Op {
+	case syntax.OpLiteral:
+		*fold = *fold || re.Flags&syntax.FoldCase != 0
+		return []string{string(re.Rune)}, true
+	case syntax.OpCapture, syntax.OpPlus:
+		return required(re.Sub[0], fold)
+	case syntax.OpRepeat:
+		if re.Min >= 1 {
+			return required(re.Sub[0], fold)
+		}
+	case syntax.OpConcat:
+		for _, sub := range re.Sub {
+			if l, ok := required(sub, fold); ok {
+				return l, true
+			}
+		}
+	case syntax.OpAlternate:
+		var all []string
+		for _, sub := range re.Sub {
+			l, ok := required(sub, fold)
+			if !ok {
+				return nil, false
+			}
+			all = append(all, l...)
+		}
+		return all, true
+	}
+	return nil, false
+}
+
+// envUpperUnderscore: every env name in the table has an upper-case letter
+// or digit right before an underscore, so a line without one holds none.
+var envUpperUnderscore bool
+
+func upperUnderscore(s string) bool {
+	for i := 1; i < len(s); i++ {
+		if c := s[i-1]; s[i] == '_' && (c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
+			return true
+		}
+	}
+	return false
+}
+
+// appSignalHints[i] is the hint of appSignals[i].
+var appSignalHints []litHint
 
 func pipNorm(s string) string {
 	return strings.ToLower(strings.NewReplacer("_", "-", ".", "-").Replace(s))
@@ -511,10 +612,20 @@ func init() {
 			hostRules = append(hostRules, hostRule{regexp.MustCompile(`^` + h + `$`), p.ID, true})
 		}
 		for _, c := range p.Calls {
-			vendorCalls = append(vendorCalls, vendorCall{regexp.MustCompile(c), p.ID})
+			vendorCalls = append(vendorCalls, vendorCall{regexp.MustCompile(c), p.ID, hintOf(c)})
 		}
 	}
 	envRe = regexp.MustCompile(`\b(` + strings.Join(envs, "|") + `)\b`)
+	envUpperUnderscore = true
+	for e := range envIndex {
+		envUpperUnderscore = envUpperUnderscore && upperUnderscore(e)
+	}
+	for _, a := range appSignals {
+		appSignalHints = append(appSignalHints, hintOf(a.re.String()))
+	}
+	for i := range genericCalls {
+		genericCalls[i].hint = hintOf(genericCalls[i].re.String())
+	}
 }
 
 // longestPrefix returns the provider of the longest dotted/slashed prefix of
@@ -540,6 +651,7 @@ type genericCall struct {
 	lite     bool // LiteLLM-style call (LiteLLM, CrewAI LLM, DSPy LM): its model id names the vendor
 	aiSDK    bool // Vercel AI SDK function: counts only in a file that imports it from "ai"
 	sqlBack  bool // SQL inside a string: the flag window starts at the statement's SELECT (up to 10 lines back)
+	hint     litHint
 }
 
 var vectorDBs = []string{"pinecone", "qdrant", "weaviate", "chroma-cloud", "milvus"}

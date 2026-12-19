@@ -46,6 +46,7 @@ func vendorTable() string {
 	kinds := []struct{ kind, label string }{
 		{"llm", "Model, speech and document APIs"},
 		{"web", "Web search and scraping APIs"},
+		{"sandbox", "Agent sandboxes and hosting"},
 		{"vector-db", "Vector stores"},
 		{"observability", "Tracing and LLM observability"},
 		{"framework", "Libraries (listed, not subprocessors)"},

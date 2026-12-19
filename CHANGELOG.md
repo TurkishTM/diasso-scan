@@ -2,6 +2,37 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.4.1 (2026-12-19)
+
+Fixes from a scan of 15 young startup repos (15 reported issues, 10 of them real), from bench run 10 (12 repos, AA1-AA8) and from one false "completion logging" finding in activepieces. We compared v0.4.0 and v0.4.1 on 39 repos, each pinned to a commit. No row that v0.4.0 got right is wrong in v0.4.1. Still open: Sim's hosted and bring-your-own-key tools look the same in code, so all its tool vendors stay "called"; n8n hosts that come from credential definitions, and 18 openclaw extension folders, are still missed.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.4.1
+```
+
+- Rules version 8. A `--diff` against a v0.4.0 baseline lists vendors found only by the new rules as "added (scanner update)".
+- A web link to a consumer chat site (`claude.ai`, `chatgpt.com`) picked by a ternary (`isClaude ? CLAUDE_URL : CHATGPT_URL`) is a link the user opens, not a request (Onlook).
+- pi-ai (`@earendil-works/pi-ai`, `@mariozechner/pi-ai`): `getModel("anthropic", ...)` with a literal provider is a call to that provider (Traceroot). A provider from a variable stays unknown.
+- New vendors: Daytona (agent sandboxes: `@daytonaio/sdk`, `daytona`, `DAYTONA_API_KEY`, `app.daytona.io` with its `proxy.` and `analytics.` hosts) and Maritime (agent hosting: `api.maritime.sh`, `MARITIME_API_KEY`).
+- A URL constant used as a parameter default in a one-line function signature (`function maritimeApi(key, base = MARITIME_API)`) counts as sent when that parameter reaches a request in the next 80 lines (Rowboat).
+- `*-example.ts`, `*_example.py` and similar files are examples, unless the name is a verb phrase such as `generate-example.ts`. Folders named `sdk-playground`, `sdks_playground` or `playground-sdk` are dev code. A plain `playground/` folder is still the product (Supermemory).
+- `posthog_client = Posthog(...)` with spaces around `=` is a plain PostHog analytics client, not PostHog LLM analytics (Notte). `posthog_client=...` as a keyword argument still counts.
+- Cloudflare Workers AI: `env.AI.run(...)` counts as a call, including when `env` is imported from the app's own module (Zero).
+- A function call written inside a JSON string (a test case's code field) is not a call.
+- Regional hosts are the vendor, not unlisted endpoints: `eu.`, `apac.` and `aws.api.smith.langchain.com` (LangSmith), `api-eu.braintrust.dev` (Braintrust) and `us.`, `eu.`, `jp.` and `hipaa.cloud.langfuse.com` (Langfuse). Tracing vendor findings under `import/` or `importers/` folders, or in `import-*.ts` files, are dev code: they read the customer's traces from those vendors (Latitude).
+- A code sample or template literal made of `NAME=value` env lines (onboarding snippets) is sample text, not code.
+- A vendor named like the scanned repo or its package scope (Laminar's own repo) keeps its row but gets a note: if it is your own product, those calls go to your own service.
+- JSON and YAML files over 256 KB are skipped and listed under size limits, like code files over 512 KB. The report header and the new `files_size_limited` JSON field count every file skipped or cut short for size.
+- A vendor host constant behind a fallback reaches the request: `fetch((process.env.GROQ_API_HOST || DEFAULT_GROQ_HOST) + path)`, and one hop through a local built by a host or URL helper (`const groqHost = llmsFixupHost(access.oaiHost || DEFAULT_GROQ_HOST, apiPath)`, then `url: llmsApiUrl(groqHost, apiPath)`). big-AGI now shows 10 more vendors as called.
+- `httpx.AsyncClient().get(url)` and `.post(url)` are requests, and so is a URL passed to a verb-named JSON, HTTP or API helper (`self._post_search_json("https://kagi.com/...", headers, body)`, `getJSON(url)`). nanobot's Kagi, Exa and Serper search now show as called.
+- Test doubles by file name are test code: `mock-db.ts`, `mocks.py`, `client.mock.ts`, `openai_fake.py`. `mock-interview.ts` and `mockup.tsx` are still product code (airi's pgvector row).
+- A provider plugin's address counts with no AI library in the file: an `ApiEndpoint("https://...")` object or a `base_url=` inside a `ModelProvider(`, `ProviderProfile(` or `ProviderSpec(` registration (hermes-agent plugins, nanobot), and a `*_BASE_URL` constant next to a model table with `contextWindow` or `maxTokens` (openclaw extensions). Unknown hosts there are listed as unlisted AI endpoints.
+- A static model catalog file (`models.dev/api.json`, NVIDIA's `featured-models.json`, any `.../models.json` or `catalog.json`) is a download, never an AI endpoint (openclaw, n8n).
+- E2B, Daytona and Maritime have the new kind `sandbox` ("Agent sandbox / hosting") instead of `llm`.
+- A word like "completion" or "prompt" inside a long log message (over 160 characters) is text, not a logged LLM completion. activepieces logged "this will NOT self-heal on deploy completion" and was reported as logging completions.
+- A vendor's evidence in the report lists client calls before request URLs, so a billing-link table or proxy allowlist is no longer the first line cited (hermes-agent's Groq row).
+- Speed: every rule now checks a literal string it needs before running its regular expression. Scan times on young startup repos: Onlook 31 s to 9 s, Latitude 116 s to 24 s, Cua 187 s to 49 s, Sim 594 s to 136 s.
+
 ## v0.4.0 (2026-12-19)
 
 ai-inventory is now Diasso Scan. The rules (version 7) and the reports are the same as in v0.3.4; the names changed, and since the Go module path is one of them, this is v0.4.0 and not a patch.

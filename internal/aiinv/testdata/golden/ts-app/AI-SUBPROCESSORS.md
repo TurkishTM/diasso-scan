@@ -48,8 +48,8 @@
 ### OpenRouter (Called in code)
 
 - `src/router.ts:3` `OpenAI() base URL openrouter.ai`
-- `src/router.ts:4` endpoint `openrouter.ai`
 - `src/router.ts:9` `chat.completions.create` (chat / text generation), model `meta-llama/llama-3.1-70b-instruct`; zero data retention requested
+- `src/router.ts:4` endpoint `openrouter.ai`
 - `src/router.ts:1` imports `openai`
 - `src/router.ts:5` reads env var `OPENROUTER_API_KEY`
 - `src/router.ts:12` zero data retention requested
@@ -57,9 +57,9 @@
 
 ### Qdrant (Called in code)
 
-- `src/vectors.ts:3` endpoint `abc-123.eu-central.aws.cloud.qdrant.io`
 - `src/vectors.ts:3` `QdrantClient()`
 - `src/vectors.ts:6` `search("docs", { vector` (retrieval)
+- `src/vectors.ts:3` endpoint `abc-123.eu-central.aws.cloud.qdrant.io`
 - `package.json:8` declares dependency `@qdrant/js-client-rest`
 - `src/vectors.ts:1` imports `@qdrant/js-client-rest`
 

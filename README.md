@@ -44,7 +44,7 @@ If your shell can't find `diasso-scan`, add `$(go env GOPATH)/bin` to your PATH.
 
 ## AI-BOM and AI subprocessor list: example output
 
-[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.4.0 on it prints:
+[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.4.1 on it prints:
 
 ```console
 $ diasso-scan notes-ai-demo
@@ -109,8 +109,9 @@ Every vendor lands in one tier. **Called in code** means product code builds a c
 <!-- vendors:start -->
 | Category | Count | Vendors |
 |---|--:|---|
-| Model, speech and document APIs | 108 | 01.AI (Yi), 302.AI (gateway), AI/ML API, AI21 Labs, AiHubMix (gateway), Alibaba Cloud Document Mind, Alibaba Cloud Model Studio (DashScope / Qwen), Amazon Bedrock, Anspire (search API / LLM gateway), Anthropic, API2D (OpenAI reseller), APIpie (gateway), AssemblyAI, Atlas Cloud, Avian, Azure AI Document Intelligence, Azure AI Vision, Azure OpenAI / Azure AI Foundry, Baichuan, Baidu Qianfan / ERNIE, Black Forest Labs (FLUX API), BytePlus ModelArk, Cerebras, Chutes, Cloudflare Workers AI / AI Gateway, Cohere, CometAPI (gateway), Cursor (Background Agents API), Deepgram, DeepInfra, DeepSeek, Dify Cloud API, Doc2X (PDF parsing), E2B (agent sandboxes), Eden AI (gateway), ElevenLabs, fal.ai, FastGPT Cloud, Fireworks AI, Fish Audio, Forge (TensorBlock), GigaChat (Sber), Gitee AI, GitHub Copilot API, GitHub Models, Google Cloud Vision API, Google Gemini API, Google Gemini Code Assist API, Google Vertex AI, Groq, HeyGen, Higgsfield, Hugging Face Inference, Hyperbolic, IBM watsonx.ai, iFlytek Spark, Inception Labs, Kling AI, LinkAI, LlamaCloud (LlamaParse / LlamaExtract / LlamaCloud Index), Mathpix (PDF and image OCR), Mem0 Platform (agent memory), Meta Llama API / Meta AI API, Microsoft Edge read-aloud TTS (edge-tts), MinerU cloud (PDF parsing), MiniMax, Mistral AI, ModelBest (MiniCPM API), ModelScope API-Inference (Alibaba), Moonshot AI (Kimi), Nebius AI Studio, NetMind, Nomic, Nous Portal (Nous Research inference API), Novita AI, NVIDIA API Catalog (NIM), OpenAI, OpenCode Zen (model gateway), OpenRouter, PayPerQ (gateway), Perplexity, PPIO (gateway), Replicate, Requesty (gateway), RunPod, SambaNova Cloud, SiliconFlow, Snowflake Cortex AI, Stability AI, StepFun, Tencent Hunyuan, Tetrate Agent Router Service (gateway), Tinfoil, Together AI, TwelveLabs, TypeSafe AI, Unstructured (hosted API), Venice AI, Vercel AI Gateway, Vercel v0 API, Volcengine Ark (ByteDance), Voyage AI, x6.ai (gateway), xAI, Xiaomi MiMo, Zep Cloud (agent memory), Zhipu AI / Z.ai (GLM), Zidong Taichu (CASIA model API) |
+| Model, speech and document APIs | 107 | 01.AI (Yi), 302.AI (gateway), AI/ML API, AI21 Labs, AiHubMix (gateway), Alibaba Cloud Document Mind, Alibaba Cloud Model Studio (DashScope / Qwen), Amazon Bedrock, Anspire (search API / LLM gateway), Anthropic, API2D (OpenAI reseller), APIpie (gateway), AssemblyAI, Atlas Cloud, Avian, Azure AI Document Intelligence, Azure AI Vision, Azure OpenAI / Azure AI Foundry, Baichuan, Baidu Qianfan / ERNIE, Black Forest Labs (FLUX API), BytePlus ModelArk, Cerebras, Chutes, Cloudflare Workers AI / AI Gateway, Cohere, CometAPI (gateway), Cursor (Background Agents API), Deepgram, DeepInfra, DeepSeek, Dify Cloud API, Doc2X (PDF parsing), Eden AI (gateway), ElevenLabs, fal.ai, FastGPT Cloud, Fireworks AI, Fish Audio, Forge (TensorBlock), GigaChat (Sber), Gitee AI, GitHub Copilot API, GitHub Models, Google Cloud Vision API, Google Gemini API, Google Gemini Code Assist API, Google Vertex AI, Groq, HeyGen, Higgsfield, Hugging Face Inference, Hyperbolic, IBM watsonx.ai, iFlytek Spark, Inception Labs, Kling AI, LinkAI, LlamaCloud (LlamaParse / LlamaExtract / LlamaCloud Index), Mathpix (PDF and image OCR), Mem0 Platform (agent memory), Meta Llama API / Meta AI API, Microsoft Edge read-aloud TTS (edge-tts), MinerU cloud (PDF parsing), MiniMax, Mistral AI, ModelBest (MiniCPM API), ModelScope API-Inference (Alibaba), Moonshot AI (Kimi), Nebius AI Studio, NetMind, Nomic, Nous Portal (Nous Research inference API), Novita AI, NVIDIA API Catalog (NIM), OpenAI, OpenCode Zen (model gateway), OpenRouter, PayPerQ (gateway), Perplexity, PPIO (gateway), Replicate, Requesty (gateway), RunPod, SambaNova Cloud, SiliconFlow, Snowflake Cortex AI, Stability AI, StepFun, Tencent Hunyuan, Tetrate Agent Router Service (gateway), Tinfoil, Together AI, TwelveLabs, TypeSafe AI, Unstructured (hosted API), Venice AI, Vercel AI Gateway, Vercel v0 API, Volcengine Ark (ByteDance), Voyage AI, x6.ai (gateway), xAI, Xiaomi MiMo, Zep Cloud (agent memory), Zhipu AI / Z.ai (GLM), Zidong Taichu (CASIA model API) |
 | Web search and scraping APIs | 34 | AnySearch (search API), Apify, Bing Search API (Microsoft), Bocha (search API), Brave Search API, Context.dev (search API), Crawl4AI Cloud (crawl API), Desearch (search API), Exa (search API), Firecrawl, Google Programmable Search (Custom Search JSON API), GroundRoute (search API), Jina AI (Reader / Search / Embeddings), Kagi Search API, Keenable (search API), Linkup (search API), Metaso (search API), Microsoft Web IQ (search API), Olostep (scrape API), Outcrawl (search and scrape API), Parallel (web search API), Querit (search API), SearchApi, SerpAPI (Google search API), Serper (Google search API), SerpKite (search API), Serply (search API), SpecStream (search API), Spider (crawl API), Tavily (search API), Tencent Cloud Web Search API (Yuanbao), TinyFish (search and fetch API), Traversaal Ares (search API), You.com Search API |
+| Agent sandboxes and hosting | 3 | Daytona (agent sandboxes), E2B (agent sandboxes), Maritime (agent hosting) |
 | Vector stores | 14 | Azure AI Search, Chroma Cloud, Couchbase (vector store), DataStax Astra DB, Elasticsearch (vector store), Milvus / Zilliz Cloud, MongoDB Atlas Vector Search, OpenSearch (vector store), pgvector (Postgres extension), Pinecone, Qdrant, turbopuffer, Upstash Vector, Weaviate |
 | Tracing and LLM observability | 14 | AgentOps, Arize / Phoenix, Braintrust, Datadog LLM Observability, Helicone, Laminar, Langfuse, LangSmith, Lunary, Opik (Comet), PostHog (LLM analytics), Sentry (AI agent monitoring), Traceloop, Weights & Biases Weave |
 | Libraries (listed, not subprocessors) | 12 | CrewAI, DSPy, genai (Rust), Haystack, LangChain, LiteLLM, LlamaIndex, Mastra, OpenAI Agents SDK, Rig (Rust), RubyLLM, Vercel AI SDK |
@@ -125,7 +126,7 @@ Languages: Python, JavaScript and TypeScript, Go, Ruby and Rust source, Svelte, 
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.4.0
+- uses: diasso-dev/diasso-scan@v0.4.1
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -139,13 +140,13 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 |---|---|
 | Go 1.24+ | `go install github.com/diasso-dev/diasso-scan@latest` |
 | Binary | Linux, macOS and Windows, amd64 and arm64, from [Releases](https://github.com/diasso-dev/diasso-scan/releases). Checksum steps: [docs/install.md](docs/install.md) |
-| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.0` |
+| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.1` |
 
 ## How it works and where it stops
 
 - It's regex matching, with no data-flow analysis. It matches imports, dependencies, env var names, vendor hosts, constructors and model ids, and it follows a host from a constant to a request within one file. It can't see a model or endpoint loaded from a database or runtime config.
 - Code only shows what you ask a vendor for. The scan can show endpoints, models, `store=false` and region settings. It can't show what a vendor keeps, your DPA or your account settings, so you confirm the final list.
-- It skips tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files and files over 512 KB. The report header counts what was skipped or unreadable.
+- It skips tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files, files over 512 KB and JSON or YAML data files over 256 KB. The report header counts what was skipped or unreadable.
 - If an app has a provider picker, the scan lists every provider the code can reach. It can't tell which one is the default.
 - We checked v0.3.2 by hand on 21 open-source AI apps, each pinned to a commit. Of the 458 vendor rows it reported, 455 were right. It found at most 455 of the 658 vendors those apps can call (69.1%), so expect misses, mostly in apps with a large provider catalog and in hosted vector stores and tracing vendors. Per-repo rows: [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html). There are newer runs too. The [bench page](https://diasso.dev/bench/) has them, 32 repos in all.
 
