@@ -40,6 +40,8 @@ diasso-scan notes-ai-demo
 
 The reports land in `./diasso-scan/`. Open `ai-questionnaire-draft.md` first. Other ways to install are [below](#install).
 
+If your shell can't find `diasso-scan`, add `$(go env GOPATH)/bin` to your PATH. That's where `go install` puts it.
+
 ## AI-BOM and AI subprocessor list: example output
 
 [notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.4.0 on it prints:
@@ -145,7 +147,7 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 - Code only shows what you ask a vendor for. The scan can show endpoints, models, `store=false` and region settings. It can't show what a vendor keeps, your DPA or your account settings, so you confirm the final list.
 - It skips tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files and files over 512 KB. The report header counts what was skipped or unreadable.
 - If an app has a provider picker, the scan lists every provider the code can reach. It can't tell which one is the default.
-- We checked v0.3.2 by hand on 21 open-source AI apps, each pinned to a commit. Of the 458 vendor rows it reported, 455 were right. It found at most 455 of the 658 vendors those apps can call (69.1%), so expect misses, mostly in apps with a large provider catalog and in hosted vector stores and tracing vendors. Per-repo rows: [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html).
+- We checked v0.3.2 by hand on 21 open-source AI apps, each pinned to a commit. Of the 458 vendor rows it reported, 455 were right. It found at most 455 of the 658 vendors those apps can call (69.1%), so expect misses, mostly in apps with a large provider catalog and in hosted vector stores and tracing vendors. Per-repo rows: [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html). There are newer runs too. The [bench page](https://diasso.dev/bench/) has them, 32 repos in all.
 
 The full list of limits, the accuracy rounds and a short FAQ are in [docs/how-it-works.md](docs/how-it-works.md).
 
