@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-mark-dark.svg">
-  <img src="docs/assets/logo-mark.svg" alt="Diasso" width="64" height="64">
-</picture>
+<a href="https://diasso.dev"><img src="docs/assets/diasso-logo.svg" alt="Diasso" width="220"></a>
 
 # ai-inventory
 
