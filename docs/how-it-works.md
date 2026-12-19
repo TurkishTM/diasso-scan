@@ -1,6 +1,6 @@
 # How Diasso Scan works, and where it stops
 
-Diasso Scan reads source files and matches literal signals: imports and dependencies, env var names, vendor hosts, vendor-specific constructors and model ids. It runs no code, calls no vendor and sends nothing over the network. Each finding keeps the matched token and its `file:line`; no source line or key value is copied into a report.
+Diasso Scan reads source files and matches literal signals: imports and dependencies, env var names, vendor hosts, vendor-specific constructors and model ids. It doesn't run code, call a vendor or send anything over the network. Each finding keeps the matched token and its `file:line`. Reports never copy a source line or a key value.
 
 ## Tiers
 

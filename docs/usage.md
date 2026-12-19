@@ -27,7 +27,7 @@ If you write the reports inside the repo you scan, add the folder to `.gitignore
 - `AI-SUBPROCESSORS.md`: a draft page for a trust center. One row per vendor: purpose, data categories (a guess from variable names), models, regions, retention and training flags, and the evidence list.
 - `ai-questionnaire-draft.md`: draft answers to 31 AI questionnaire rows (ids AI-01 to AI-80). Each answer has evidence and a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer". When the code can't answer a row, the draft says so.
 - `ai-subprocessors.json`: the same inventory for machines (schema below).
-- `ai-subprocessors-changes.md`, with `--diff`: vendors and models added or removed since the previous inventory, for subprocessor change notices.
+- `ai-subprocessors-changes.md`, written when you pass `--diff`. It lists the vendors and models added or removed since the previous inventory, which is what a subprocessor change notice needs.
 
 ## JSON schema (`diasso.ai-inventory/v1`)
 

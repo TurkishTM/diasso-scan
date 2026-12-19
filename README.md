@@ -28,7 +28,7 @@ Diasso Scan (formerly ai-inventory) is a free, MIT-licensed command-line tool an
 
 Use it when a buyer asks you to "list all AI subprocessors that process customer data", or when you want to know which AI vendors your app sends data to.
 
-It runs locally and reads files only. It doesn't run your code, call any vendor or send anything over the network, and reports never copy source lines or key values.
+It runs on your machine and only reads files. Your code doesn't run, no vendor gets called, and nothing goes out over the network. Reports don't copy source lines or key values either.
 
 ## Quick start
 
@@ -70,7 +70,7 @@ Each vendor then gets its evidence list:
 - `.env.example:6` reads env var `ANTHROPIC_API_KEY`
 ```
 
-pgvector shows up too, under libraries and self-hosted models: it runs in your own Postgres, so it isn't a subprocessor.
+pgvector shows up too, under libraries and self-hosted models. It runs in your own Postgres, so it isn't a subprocessor.
 
 The same AI-BOM as JSON, in `ai-subprocessors.json` (one entry, with `files`, `regions` and `endpoints` cut here):
 
@@ -91,7 +91,7 @@ The same AI-BOM as JSON, in `ai-subprocessors.json` (one entry, with `files`, `r
 
 The JSON uses its own schema ([`diasso.ai-inventory/v1`](docs/usage.md#json-schema-diassoai-inventoryv1)). It does not write CycloneDX or SPDX.
 
-Full, unedited reports for three public repos are in [`examples/`](examples/). A finished delivery, with the policy rows answered too, looks like [this sample](https://diasso.dev/sample.html).
+The [`examples/`](examples/) folder has full, unedited reports for three public repos. To see a finished delivery, with the policy rows answered too, look at [this sample](https://diasso.dev/sample.html).
 
 ## What you get
 
@@ -141,11 +141,11 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 
 ## How it works and where it stops
 
-- **Regex, no data flow.** It matches imports, dependencies, env var names, vendor hosts, constructors and model ids, and follows a host from a constant to a request within one file. A model or endpoint loaded from a database or runtime config is invisible to it.
-- **Code shows requests, not contracts.** It can show endpoints, models, `store=false` and region settings. It can't show what a vendor keeps, your DPA or your account settings. You confirm the final list.
-- **Some files are skipped:** tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files and files over 512 KB. The report header counts what was skipped or unreadable.
-- **Provider pickers list every provider** the code can reach, with no way to tell the default from the optional ones.
-- **Measured, with the numbers published.** We checked v0.3.2 by hand on 21 open-source AI apps, each pinned to a commit. Of the 458 vendor rows it reported, 455 were right. It found at most 455 of the 658 vendors those apps can call (69.1%), so expect misses, mostly in apps with a large provider catalog and in hosted vector stores and tracing vendors. Per-repo rows: [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html).
+- It's regex matching, with no data-flow analysis. It matches imports, dependencies, env var names, vendor hosts, constructors and model ids, and it follows a host from a constant to a request within one file. It can't see a model or endpoint loaded from a database or runtime config.
+- Code only shows what you ask a vendor for. The scan can show endpoints, models, `store=false` and region settings. It can't show what a vendor keeps, your DPA or your account settings, so you confirm the final list.
+- It skips tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files and files over 512 KB. The report header counts what was skipped or unreadable.
+- If an app has a provider picker, the scan lists every provider the code can reach. It can't tell which one is the default.
+- We checked v0.3.2 by hand on 21 open-source AI apps, each pinned to a commit. Of the 458 vendor rows it reported, 455 were right. It found at most 455 of the 658 vendors those apps can call (69.1%), so expect misses, mostly in apps with a large provider catalog and in hosted vector stores and tracing vendors. Per-repo rows: [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html).
 
 The full list of limits, the accuracy rounds and a short FAQ are in [docs/how-it-works.md](docs/how-it-works.md).
 
