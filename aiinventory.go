@@ -31,6 +31,10 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	commit := fset.String("commit", "", "commit sha recorded in the reports")
 	diff := fset.String("diff", "", "previous ai-subprocessors.json: also write ai-subprocessors-changes.md listing added/removed providers")
 	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
+	fset.Usage = func() {
+		fmt.Fprintf(fset.Output(), "Usage: diasso ai-inventory [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
+		fset.PrintDefaults()
+	}
 	var ignore globList
 	fset.Var(&ignore, "ignore", "skip paths whose repo-relative path matches this shell glob (path.Match; a matching directory skips its subtree); repeatable and comma-separated")
 	// Accept flags after the path too (`ai-inventory . --out x`).
@@ -45,13 +49,16 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		pos = append(pos, fset.Arg(0))
 		rest = fset.Args()[1:]
 	}
+	toolVersion := "(devel)"
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
+		toolVersion = bi.Main.Version
+	}
 	if *version {
-		v := "(devel)"
-		if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
-			v = bi.Main.Version
-		}
-		fmt.Fprintf(stdout, "ai-inventory %s\n", v)
+		fmt.Fprintf(stdout, "ai-inventory %s\n", toolVersion)
 		return nil
+	}
+	if *failOnAdded && *diff == "" {
+		return errors.New("--fail-on-added needs --diff PREVIOUS.json")
 	}
 	if len(pos) > 1 {
 		return fmt.Errorf("one path at most, got %d", len(pos))
@@ -91,18 +98,21 @@ func runAIInventory(args []string, stdout io.Writer) error {
 			ignore = append(ignore, filepath.ToSlash(rel))
 		}
 	}
-	var seen atomic.Int64
-	stop := func() {}
-	if st, err := os.Stderr.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
-		// ponytail: char device = terminal (or /dev/null, where the lines are harmless).
-		stop = progress(os.Stderr, 5*time.Second, &seen)
+	if home, _ := os.UserHomeDir(); abs == filepath.Dir(abs) || abs == home {
+		fmt.Fprintf(os.Stderr, "ai-inventory: warning: %s is not a repository; scanning every file below it can take hours\n", abs)
 	}
+	var seen atomic.Int64
+	every := 30 * time.Second // off a terminal (CI, pipes) too, so a long scan never looks hung
+	if st, err := os.Stderr.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
+		every = 5 * time.Second // ponytail: char device = terminal (or /dev/null, where the lines are harmless)
+	}
+	stop := progress(os.Stderr, every, &seen)
 	inv, err := aiinv.ScanProgress(abs, ignore, &seen)
 	stop()
 	if err != nil {
 		return err
 	}
-	inv.Repo, inv.Commit = *repo, *commit
+	inv.Repo, inv.Commit, inv.ToolVersion = *repo, *commit, toolVersion
 	if inv.Repo == "" {
 		inv.Repo = filepath.Base(abs)
 	}
@@ -137,25 +147,29 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	}
 	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned%s -> %s\n",
 		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), skipped, *out)
-	if prev == nil {
+	if n := inv.SkippedBinary + inv.Unreadable; n > 0 {
+		fmt.Fprintf(os.Stderr, "ai-inventory: warning: %d unreadable, %d skipped as binary content; AI use in them is not in the report (see truncated in ai-subprocessors.json)\n", inv.Unreadable, inv.SkippedBinary)
+	}
+	changes := filepath.Join(*out, "ai-subprocessors-changes.md")
+	if prev == nil { // a stale changes file would contradict this report (QA-1219 L2)
+		if fi, err := os.Lstat(changes); err == nil && fi.Mode().IsRegular() {
+			if err := os.Remove(changes); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
+	if n := aiinv.VersionNote(prev, inv); n != "" {
+		fmt.Fprintf(os.Stderr, "ai-inventory: note: %s\n", n)
+	}
 	ch := aiinv.Diff(prev, inv)
-	f, err := aiinv.CreateFile(*out, "ai-subprocessors-changes.md")
-	if err != nil {
-		return err
-	}
-	err = aiinv.WriteChanges(f, prev, inv, ch)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
+	if err := aiinv.WriteFile(*out, "ai-subprocessors-changes.md", func(w io.Writer) error { return aiinv.WriteChanges(w, prev, inv, ch) }); err != nil {
 		return err
 	}
 	added := false
 	for _, c := range ch {
 		fmt.Fprintf(stdout, "%s: %s %s\n", c.OpText(), c.Provider.Name, strings.Join(c.Models, " "))
-		added = added || strings.HasPrefix(c.Op, "added")
+		added = added || strings.HasPrefix(c.Op, "added") && !c.Reclassified
 	}
 	if len(ch) == 0 {
 		fmt.Fprintln(stdout, "no AI subprocessor changes")

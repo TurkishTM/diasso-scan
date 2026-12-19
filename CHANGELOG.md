@@ -4,8 +4,29 @@ All notable changes to ai-inventory. Versions follow [semantic versioning](https
 
 ## v0.2.0 (2026-12-19)
 
-- Moved to github.com/diasso-dev/ai-inventory; update `go install` paths and `uses:` lines. Old jtizdev paths keep working for v0.1.x only.
-- No detection or report changes from v0.1.6.
+- Moved to github.com/diasso-dev/ai-inventory; update `go install` paths and `uses:` lines. The v0.1.x releases and tags were removed; `go install` of the old jtizdev path still resolves through the Go module proxy, and Action users need `uses: diasso-dev/ai-inventory@v0.2.0`.
+
+Fixes from a QA run as a new user on 6 repos outside the bench list (rag-postgres-openai-python, e2b fragments, mods, maybe, spring-petclinic-ai, RAG_Techniques) and from bench run 4.
+
+- Python: the closing `"""` of an assigned multi-line string (a prompt template) on its own line no longer opens a fake docstring. Every `"""` / `'''` opener and closer is tracked (with `r` / `f` / `b` / `u` prefixes), so code after a prompt is read and later docstring examples are not calls. RAG_Techniques: Amazon Bedrock is now found (`helper_functions.py:360`).
+- Notebooks: the 512 KB cap applies to the code cells, not to saved outputs (whole file up to 20 MB). RAG_Techniques: 3 notebooks no longer skipped.
+- A source file with a NUL byte is no longer dropped silently: it is listed in `truncated` as `skipped, binary content`, counted in `files_skipped_binary` and in the report header. UTF-16 files with a byte order mark are decoded and read.
+- Unreadable files and folders are listed in `truncated`, counted in `files_unreadable` and in the report header, and the command prints a warning.
+- Azure OpenAI through its v1 endpoint (`base_url=f"{AZURE_OPENAI_ENDPOINT}/openai/v1/"`, or any `AZURE_OPENAI_*` setting) is credited to Azure OpenAI. An `OLLAMA_*` base URL is listed as self-hosted Ollama.
+- Java / Kotlin: Maven `pom.xml`, Gradle `build.gradle(.kts)` and version catalogs are read for AI SDKs (Spring AI, LangChain4j, openai-java, anthropic-java, azure-ai-openai, google-genai, AWS `bedrockruntime`). A Spring AI / LangChain4j starter plus its `api-key` property (`.properties` or YAML) counts as Called. spring-petclinic-ai: OpenAI and Azure OpenAI move from Mentioned to Called. Asked for in #4.
+- JS/TS: an SDK loaded lazily (`await import("x")`, or a loader wrapping `() => import("x")`) and built from the module object (`new sdk.Mistral(...)`) counts as Called.
+- The JSON records `tool_version` and `rules_version`. `--diff` against a baseline from other rules prints a note; a vendor whose evidence (file and match) was already in the baseline is listed as "added (scanner update)" and does not fail `--fail-on-added`. Any other addition still fails.
+- `--fail-on-added` without `--diff` is an error. A run without `--diff` removes a stale `ai-subprocessors-changes.md` from `--out`. Reports are written to a temp file and renamed.
+- Action: the step summary keeps the command's lines (text block), and each added vendor gets an `::error::` annotation.
+- A call on a client built by a function in another file of the repo (`const client = await clientFor(id)`, `clientFor` imported from your own code) is credited to the vendor that function builds, with its flags (`store: false`).
+- pgvector similarity searches in SQL (`ORDER BY embedding <=> $1::vector`) are retrieval calls; a `WHERE workspace_id = ...` filter in the statement counts as tenant scoping for AI-17.
+- `.sql` files are read for key-named columns (AI-32) and `CREATE EXTENSION vector`. A column in an ORM schema and in its SQL migration is listed once.
+- A model id with one unknown word after a versioned name (`gpt-6-luna`) is still that vendor's model. Bare Mistral ids are never Bedrock's (Bedrock ids carry a `mistral.` prefix), and newer Bedrock ids without a `-vN` suffix (`zai.glm-4.7-flash`) are read.
+- A URL passed to `sign()` (aws4fetch) is a request. A region set as a default (`AI_GATEWAY_BEDROCK_REGION: z.string().default("us-east-1")`) is read, and a setting named for a vendor credits that vendor.
+- Dev-only: `samples/`, `seed/`, `seeds/`, `storybook*` folders and `samples.*` / `seed*` files. Model price lists and catalogs (`defaultPrices.ts`, `model-catalog.json`) are skipped like price tables. trigger.dev: Langfuse no longer Called from sample webhook bodies; OpenAI's model list went from 82 ids to 5.
+- AI-61: `*_AI_*_ENABLED` / `*_AGENT_ENABLED` settings, `aiGatewayEnabled`-style flags and early returns on a missing AI key (`if (!env.OPENAI_API_KEY)`) are kill switches.
+- AI-25: a Responses API call without `store: false` (`responses.create`, or the AI SDK's `openai("...")` with `@ai-sdk/openai` 2.x or later) is reported: OpenAI stores those by default.
+- A Go module cache (`pkg/mod` holding `cache/download`) inside the scanned tree is skipped. A progress line is printed every 30 s off a terminal too, with a warning when the path is `/` or the home folder. `--help` shows the `[PATH]` synopsis.
 
 ## v0.1.6 (2026-12-18)
 

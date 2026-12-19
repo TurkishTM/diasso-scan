@@ -10,6 +10,7 @@ package aiinv
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -19,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"unicode/utf16"
 )
 
 // Schema is the version of the JSON inventory format.
@@ -54,6 +56,8 @@ type Finding struct {
 	assign   string   // endpoint not yet sent: the name it is assigned to (sent if that name reaches a request)
 	aiSig    bool     // unlisted endpoint: an AI payload or path at its call site
 	agentRun bool     // vendor-call: an OpenAI Agents SDK run (dropped when the repo gives its agents another model provider)
+	factory  string   // call: its receiver came from this function, imported from the repo's own code (clientFor)
+	sdkResp  bool     // vendor-call: AI SDK openai("model") with no store setting in the file (Responses API from @ai-sdk/openai 2.x)
 }
 
 // Provider is the per-vendor summary.
@@ -85,7 +89,11 @@ type Inventory struct {
 	CodeFiles     int            `json:"code_files_analysed"`
 	SkippedByType int            `json:"files_skipped_by_type"`             // files not read because of their type (docs, images, other formats)
 	Unanalysed    map[string]int `json:"unanalysed_source_files,omitempty"` // language -> source files the scanner cannot read
-	Truncated     []string       `json:"truncated,omitempty"`               // files skipped or cut short by the size limits
+	SkippedBinary int            `json:"files_skipped_binary,omitempty"`    // source files skipped because their content looks binary (a NUL byte)
+	Unreadable    int            `json:"files_unreadable,omitempty"`        // files and directories the scan could not read (permissions)
+	Truncated     []string       `json:"truncated,omitempty"`               // files skipped, unreadable or cut short by the size limits
+	ToolVersion   string         `json:"tool_version,omitempty"`            // scanner version that wrote this file (set by the CLI)
+	RulesVersion  int            `json:"rules_version,omitempty"`           // detection rules version (see RulesVersion); 0 = before v0.2.0
 	Providers     []Provider     `json:"providers"`
 	Findings      []Finding      `json:"findings"`
 }
@@ -131,7 +139,7 @@ func isTestFile(name string) bool {
 			return true
 		}
 	}
-	return testNameRe.MatchString(low) || strings.HasPrefix(low, "test_") && strings.HasSuffix(low, ".py") || low == "conftest.py"
+	return testNameRe.MatchString(low) || catalogRe.MatchString(low) || strings.HasPrefix(low, "test_") && strings.HasSuffix(low, ".py") || low == "conftest.py"
 }
 
 // testNameRe: foo.test.ts, foo.spec.js, foo.servertest.ts, foo.gatewaye2e.ts,
@@ -139,6 +147,15 @@ func isTestFile(name string) bool {
 var testNameRe = regexp.MustCompile(`\.(?:\w*test|spec|\w*e2e|stories|story|fixtures?)\.[a-z]+$|(?:^|[^a-z])(?:model|token|llm)?[_.-]?(?:prices?|pricing|costs?)(?:[_.-]\w+)?\.(?:json|ya?ml|csv|ts|js|py|go)$`)
 
 // devConfigRe: test runner and CI config files.
+// catalogRe: model price lists and model catalogs (defaultPrices.ts,
+// model-catalog.json): a table of every model a vendor sells, used to show
+// costs, not what the product calls (leads QA F3).
+var catalogRe = regexp.MustCompile(`prices?\.(?:json|ya?ml|csv|[cm]?[jt]s|py|go)$|(?:model|llm)s?[_.-]?catalog[\w.-]*\.(?:json|ya?ml|[cm]?[jt]s|py|go)$`)
+
+// sampleSeedRe: sample payloads and seed scripts (samples.ts, seed-ai-spans.mts):
+// made-up data, not the product's own calls (leads QA F1, F3).
+var sampleSeedRe = regexp.MustCompile(`^(?:samples?|seed(?:s|er|ers|ing)?)(?:[._-]|$)`)
+
 var devConfigRe = regexp.MustCompile(`^(?:pytest\.ini|tox\.ini|noxfile\.py|\.coveragerc|\.gitlab-ci\.ya?ml|\.travis\.ya?ml|azure-pipelines\.ya?ml|bitbucket-pipelines\.ya?ml|cloudbuild\.ya?ml|\.pre-commit-config\.ya?ml|(?:docker-)?compose[._-](?:test|ci|e2e)\w*\.ya?ml|jest\.config\.\w+|vitest\.config\.\w+|playwright\.config\.\w+)$`)
 
 // devPath: code under these directories is not the product (evals, examples,
@@ -148,7 +165,7 @@ func devPath(rel string) bool {
 	switch base := strings.ToLower(path.Base(rel)); {
 	case base == ".mcp.json", base == "claude_desktop_config.json": // a developer's MCP client config, not the product
 		return true
-	case devConfigRe.MatchString(base): // test runner and CI config (bench bug 6)
+	case devConfigRe.MatchString(base), sampleSeedRe.MatchString(base): // test runner and CI config (bench bug 6); samples, seeds
 		return true
 	}
 	dirs := strings.Split(strings.ToLower(path.Dir(rel)), "/")
@@ -158,7 +175,8 @@ func devPath(rel string) bool {
 		// CI, coding-agent and editor state, never the product.
 		case strings.HasPrefix(d, ".") && d != ".", d == "examples", d == "example", d == "scripts", d == "notebooks", d == "docs", d == "doc", d == "documentation",
 			d == "cookbook", d == "cookbooks", d == "bench", strings.HasSuffix(d, "-bench"), strings.HasPrefix(d, "eval"), strings.HasPrefix(d, "benchmark"),
-			strings.HasSuffix(d, "-docs"), strings.HasSuffix(d, "_docs"), strings.Contains(d, "fixture"):
+			strings.HasSuffix(d, "-docs"), strings.HasSuffix(d, "_docs"), strings.Contains(d, "fixture"),
+			d == "samples", d == "sample", d == "handauthored", d == "seed", d == "seeds", d == "seeders", strings.HasPrefix(d, "storybook"):
 			return true
 		}
 	}
@@ -221,11 +239,12 @@ func secretShaped(v string) bool {
 // Limits: a hostile or generated file cannot make the scan slow or the report
 // huge. ponytail: fixed caps; a skipped file is listed in Inventory.Truncated.
 const (
-	maxFileSize    = 512 << 10
-	maxPerFile     = 2000
-	maxCallsPerFn  = 250 // call sites per file: each reads a 2 KB argument window
-	maxFindings    = 50000
-	maxTruncatedLn = 100
+	maxFileSize     = 512 << 10
+	maxNotebookSize = 20 << 20 // whole .ipynb, outputs included; its code is capped at maxFileSize
+	maxPerFile      = 2000
+	maxCallsPerFn   = 250 // call sites per file: each reads a 2 KB argument window
+	maxFindings     = 50000
+	maxTruncatedLn  = 100
 )
 
 // fileKind decides how a file is read. "" = skip.
@@ -245,6 +264,8 @@ func fileKind(name string) string {
 		return "" // generated type declarations: no calls
 	case low == "go.mod":
 		return "gomod"
+	case low == "pom.xml", low == "build.gradle", low == "build.gradle.kts", strings.HasSuffix(low, ".versions.toml"):
+		return "jvm"
 	case strings.HasPrefix(low, "requirements") && strings.HasSuffix(low, ".txt"), low == "pipfile", low == "setup.cfg", low == "pyproject.toml":
 		return "pip"
 	case strings.HasSuffix(low, "-lock.json"), strings.HasSuffix(low, ".lock"), low == "pnpm-lock.yaml", low == "go.sum", strings.HasSuffix(low, ".min.js"):
@@ -266,6 +287,8 @@ func fileKind(name string) string {
 		return "py"
 	case ".go":
 		return "go"
+	case ".sql": // schema DDL: key columns and the pgvector extension only
+		return "sql"
 	case ".yaml", ".yml", ".toml", ".json", ".ini", ".cfg", ".conf", ".properties", ".tf", ".tfvars", ".hcl", ".prisma":
 		return "config"
 	}
@@ -298,12 +321,23 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	}
 	n, code, skipped := 0, 0, 0
 	unanalysed := map[string]int{}
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil // unreadable entry: skip, keep walking
+	binary, unreadable := 0, 0
+	unread := func(rel string, err error) { // QA-1219 M3: never skip silently
+		why := "permission denied"
+		var pe *fs.PathError
+		if !errors.Is(err, fs.ErrPermission) && errors.As(err, &pe) {
+			why = pe.Err.Error()
 		}
+		unreadable++
+		note(rel + ": unreadable (" + why + ")")
+	}
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
+		if err != nil {
+			unread(rel, err) // keep walking
+			return nil
+		}
 		if rel != "." && matchAny(ignore, rel) {
 			if d.IsDir() {
 				return filepath.SkipDir
@@ -313,6 +347,11 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if d.IsDir() {
 			if rel != "." && skipDirs[d.Name()] {
 				return filepath.SkipDir
+			}
+			if d.Name() == "mod" && path.Base(path.Dir(rel)) == "pkg" { // a Go module cache (GOPATH/pkg/mod) is not product code
+				if _, err := os.Stat(filepath.Join(p, "cache", "download")); err == nil {
+					return filepath.SkipDir
+				}
 			}
 			return nil
 		}
@@ -326,7 +365,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		}
 		kind := fileKind(d.Name())
 		isEnv, tmpl := envFile(d.Name())
-		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && d.Type().IsRegular() && !isTestFile(d.Name()) && !devPath(rel) {
+		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && kind != "jvm" && d.Type().IsRegular() && !isTestFile(d.Name()) && !devPath(rel) {
 			unanalysed[lang]++
 		}
 		if (kind == "" && !isEnv) || isTestFile(d.Name()) || !d.Type().IsRegular() {
@@ -339,12 +378,23 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if err != nil {
 			return nil
 		}
-		if info.Size() > maxFileSize {
-			note(rel + ": skipped, larger than 512 KB")
+		// A notebook's saved outputs (plots) do not count: its cap applies to
+		// the code cells below (QA-1219 M1).
+		nbook := strings.EqualFold(path.Ext(d.Name()), ".ipynb")
+		if info.Size() > maxFileSize && !nbook || info.Size() > maxNotebookSize {
+			note(rel + ": skipped, larger than " + map[bool]string{false: "512 KB", true: "20 MB"}[nbook])
 			return nil
 		}
 		data, err := os.ReadFile(p)
-		if err != nil || bytes.IndexByte(data[:min(len(data), 8192)], 0) >= 0 {
+		if err != nil {
+			unread(rel, err)
+			return nil
+		}
+		if data = decodeText(data); bytes.IndexByte(data[:min(len(data), 8192)], 0) >= 0 {
+			if kind != "" { // a source file with binary-looking content: say so, or it hides from the gate (M2)
+				binary++
+				note(rel + ": skipped, binary content")
+			}
 			return nil
 		}
 		if isEnv {
@@ -358,7 +408,14 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if kind == "py" || kind == "js" || kind == "go" {
 			code++
 		}
-		fs, cut := scanFile(rel, kind, scriptLines(d.Name(), strings.Split(string(data), "\n")))
+		lines := scriptLines(d.Name(), strings.Split(string(data), "\n"))
+		if nbook {
+			if size := len(lines) + len(strings.Join(lines, "")); size > maxFileSize {
+				note(rel + ": skipped, more than 512 KB of code")
+				return nil
+			}
+		}
+		fs, cut := scanFile(rel, kind, lines)
 		if cut {
 			note(rel + ": cut short (more than " + strconv.Itoa(maxPerFile) + " findings or " + strconv.Itoa(maxCallsPerFn) + " AI call sites)")
 		}
@@ -372,11 +429,12 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	if err != nil {
 		return nil, err
 	}
-	inv := &Inventory{Schema: Schema, Disclaimer: disclaimer, FilesScanned: n, CodeFiles: code, SkippedByType: skipped, Truncated: truncated}
+	inv := &Inventory{Schema: Schema, Disclaimer: disclaimer, FilesScanned: n, CodeFiles: code, SkippedByType: skipped,
+		SkippedBinary: binary, Unreadable: unreadable, Truncated: truncated, RulesVersion: RulesVersion}
 	if len(unanalysed) > 0 {
 		inv.Unanalysed = unanalysed
 	}
-	inv.Findings = resolve(scrub(own.drop(all), secrets))
+	inv.Findings = resolve(scrub(springAuto(own.drop(all)), secrets))
 	inv.Providers = summarize(inv.Findings)
 	return inv, nil
 }
@@ -539,6 +597,24 @@ func nbString(q string) string {
 	return s
 }
 
+// decodeText returns UTF-8 text: a UTF-16 file with a byte order mark (some
+// Windows editors) is decoded, a UTF-8 BOM dropped (QA-1219 M2). Anything
+// else is returned as is.
+func decodeText(b []byte) []byte {
+	if len(b) >= 2 && (b[0] == 0xFF && b[1] == 0xFE || b[0] == 0xFE && b[1] == 0xFF) {
+		u := make([]uint16, (len(b)-2)/2)
+		for i := range u {
+			if b[0] == 0xFF {
+				u[i] = uint16(b[2+2*i]) | uint16(b[3+2*i])<<8
+			} else {
+				u[i] = uint16(b[2+2*i])<<8 | uint16(b[3+2*i])
+			}
+		}
+		return []byte(string(utf16.Decode(u)))
+	}
+	return bytes.TrimPrefix(b, []byte("\xEF\xBB\xBF"))
+}
+
 // otherLang: source languages the scanner does not analyse. They are counted
 // so the reports can say the result is incomplete.
 var otherLang = map[string]string{".rb": "Ruby", ".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".scala": "Scala", ".cs": "C#",
@@ -581,6 +657,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	switch kind {
 	case "gem":
 		lines = gemNames(raw, strings.HasSuffix(strings.ToLower(rel), ".lock"))
+	case "jvm":
+		lines = jvmNames(raw)
 	case "js":
 		lines = blankSampleCode(stripBlockComments(raw))
 	case "go":
@@ -645,6 +723,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			sdkFactory = regexp.MustCompile(`^\s*(?:return\s+|[\w.]+\s*(?::\s*[^=]+)?=\s*)(` + strings.Join(alt, "|") + `)\s*$`)
 		}
 	}
+	if kind == "config" { // Spring AI / LangChain4j credential properties (springAuto)
+		for _, k := range springKeys(lines) {
+			add(&out, Finding{File: rel, Line: k.line + 1, Kind: "config-key", Provider: k.id, Match: k.key})
+		}
+	}
 	for i, line := range lines {
 		if len(out) >= maxPerFile || calls >= maxCallsPerFn {
 			cut = true
@@ -666,6 +749,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		}
 		if c := keyColumn(rel, kind, line); c != "" {
 			add(&out, f("db-key-column", "", c))
+		}
+		if kind == "sql" {
+			if m := pgExtRe.FindString(line); m != "" {
+				add(&out, f("vendor-call", "pgvector", shorten(m)))
+			}
+			continue // seed rows in SQL are data, not evidence
 		}
 		if kind == "env" { // names only: env values are never read into findings
 			name, _, _ := strings.Cut(line, "=")
@@ -725,10 +814,18 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := npmDepRe.FindStringSubmatch(line); m != nil && npmIndex[m[1]] != "" {
 				add(&out, f("dependency", npmIndex[m[1]], m[1]))
 			}
+			if m := aiSDKOpenAIDepRe.FindStringSubmatch(line); m != nil {
+				if major, _ := strconv.Atoi(m[1]); major >= 2 {
+					add(&out, f("ai-sdk-responses", "", m[0])) // internal marker for resolve; never output
+				}
+			}
 		case "gem":
 			if id := gemProviders[line]; id != "" {
 				add(&out, f("dependency", id, line))
 			}
+			continue
+		case "jvm":
+			add(&out, f("dependency", jvmProvider(line), line)) // jvmNames kept AI SDK artifacts only
 			continue
 		case "gomod":
 			if m := goModRe.FindStringSubmatch(line); m != nil {
@@ -963,8 +1060,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 
 		// Line-level flags.
 		if m := regionRe.FindStringSubmatch(line); m != nil {
-			r := f("region", "", m[1])
-			r.Region, r.cands = m[1], []string{"bedrock", "google-vertex", "azure-openai"}
+			r := f("region", "", m[2])
+			r.Region, r.cands = m[2], []string{"bedrock", "google-vertex", "azure-openai"}
+			for _, c := range r.cands { // the key names the vendor: AI_GATEWAY_BEDROCK_REGION
+				if strings.Contains(strings.ReplaceAll(strings.ToLower(m[1]), "_", "-"), strings.TrimPrefix(c, "google-")) {
+					r.cands, r.named = []string{c}, true
+				}
+			}
 			add(&out, r)
 		}
 		if zdrRe.MatchString(line) {
@@ -991,6 +1093,17 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				vseen[id] = true
 				v := f("vendor-call", id, shorten(chain)+"()")
 				v.byok = keyPassedIn(w, lines)
+				// AI SDK: openai("gpt-...") is a Responses API call from @ai-sdk/openai 2.x
+				// on (resolve checks the version), openai.responses(...) always. OpenAI
+				// stores those unless store: false is set (leads QA F7).
+				if kind == "js" && id == "openai" && aiSDKOpenAI(lines) && !storeSetRe.MatchString(strings.Join(lines, "\n")) {
+					switch chain[len(line[m[2]:m[3]]):] {
+					case "":
+						v.sdkResp = true
+					case ".responses":
+						v.Flags = append(v.Flags, "responses-store-default")
+					}
+				}
 				add(&out, v)
 			}
 			if m := sdkDeco.FindStringSubmatch(line); m != nil && !vseen[sdk[m[1]]] {
@@ -1016,9 +1129,21 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if !g.lite && !g.aiSDK && g.cands != nil {
 				c.recv, c.traced = traceRecv(lines, line[:loc[0]], sdk, 0)
 				c.multi = len(g.cands) > 1
+				if !c.traced {
+					c.factory = importedFactory(lines, line[:loc[0]])
+				}
 			}
 			w := window(lines, i, loc[1]-1)
+			if g.sqlBack {
+				w = line
+				for k := i - 1; k >= max(0, i-10) && !strings.Contains(strings.ToUpper(w), "SELECT"); k-- {
+					w = lines[k] + "\n" + w
+				}
+			}
 			c.Flags = callFlags(w, g.flag)
+			if strings.Contains(c.Match, "responses.") && !storeSetRe.MatchString(w) {
+				c.Flags = append(c.Flags, "responses-store-default")
+			}
 			if strings.Contains(strings.ToLower(c.Match), "stream") && !contains(c.Flags, "streaming") {
 				c.Flags = append(c.Flags, "streaming")
 			}
@@ -1056,7 +1181,69 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 		}
 	}
+	if code { // functions that build a vendor client, for calls in other files (importedFactory)
+		for _, v := range out {
+			if v.Kind != "vendor-call" {
+				continue
+			}
+			for k := v.Line - 1; k >= 0; k-- {
+				if m := funcDefRe.FindStringSubmatch(lines[k]); m != nil {
+					out = append(out, Finding{File: rel, Kind: "client-factory", Match: m[1] + m[2] + m[3], recv: v.Provider})
+					break
+				}
+			}
+		}
+	}
 	return settleSent(out, lines), cut
+}
+
+// funcDefRe: a function definition (JS/TS function or arrow const, Python def,
+// Go func). ponytail: the nearest one above a client constructor is taken as
+// the function that builds it; no scope tracking.
+var funcDefRe = regexp.MustCompile(`^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>|^\s*(?:async\s+)?def\s+(\w+)|^func\s+(?:\([^)]*\)\s*)?(\w+)`)
+
+var (
+	storeSetRe       = regexp.MustCompile(`["']?\bstore["']?\s*[:=]`)
+	aiSDKOpenAIDepRe = regexp.MustCompile(`"@ai-sdk/openai"\s*:\s*"[\^~>=v\s]*(\d+)`)
+)
+
+// aiSDKOpenAI: the file imports the AI SDK's OpenAI provider.
+func aiSDKOpenAI(lines []string) bool {
+	for _, l := range lines {
+		for _, m := range jsImportRe.FindAllStringSubmatch(l, -1) {
+			if m[1] == "@ai-sdk/openai" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// importedFactory: the function a call's receiver was built by, when this file
+// imports it from the repo's own code (const client = await clientFor(id),
+// clientFor imported from "@/lib/ai/client"). resolve credits the call to the
+// vendor whose client that function builds (notes-ai-demo gap 2).
+func importedFactory(lines []string, pre string) string {
+	m := recvChainRe.FindStringSubmatch(pre)
+	if m == nil {
+		return ""
+	}
+	root := strings.Split(m[1], ".")[0]
+	q := regexp.QuoteMeta(root)
+	assign := regexp.MustCompile(`(?:^|[^\w.$])` + q + `\s*(?::[^=]*)?=\s*(?:await\s+)?([A-Za-z_$][\w$]*)\s*\(`)
+	for _, l := range lines {
+		a := assign.FindStringSubmatch(l)
+		if a == nil {
+			continue
+		}
+		name := regexp.MustCompile(`\b` + regexp.QuoteMeta(a[1]) + `\b`)
+		for _, imp := range lines {
+			if (jsImportRe.MatchString(imp) || pyImportRe.MatchString(imp)) && name.MatchString(imp) {
+				return a[1]
+			}
+		}
+	}
+	return ""
 }
 
 // recvChainRe: the receiver chain right before a generic call shape
@@ -1230,7 +1417,7 @@ var (
 	// reqFnRe: calls whose URL argument is requested or becomes a client's
 	// address. reqVerbRe needs an HTTP-client receiver (requests.post, axios.get,
 	// http.Post, self.session.get), so dict.get(k, url) is not a request.
-	reqFnRe   = regexp.MustCompile(`^(?:\w*(?:[fF]etch|[rR]equest)\w*|axios|got|ky|urlopen|urlretrieve|WebSocket|EventSource|Dial|create_connection|With(?:BaseURL|Endpoint)|set(?:BaseURL|BaseUrl|Endpoint)|\w*Client\w*)$`)
+	reqFnRe   = regexp.MustCompile(`^(?:\w*(?:[fF]etch|[rR]equest)\w*|sign|axios|got|ky|urlopen|urlretrieve|WebSocket|EventSource|Dial|create_connection|With(?:BaseURL|Endpoint)|set(?:BaseURL|BaseUrl|Endpoint)|\w*Client\w*)$`)
 	reqVerbRe = regexp.MustCompile(`^(?:get|post|put|patch|delete|head|request|stream|send|ws_connect|Get|Post|PostForm|Head)$`)
 	reqRecvRe = regexp.MustCompile(`(?i)^(?:requests|httpx|axios|aiohttp|urllib3|session|\w+_?session|\w*client|http|https|got|ky|superagent|needle|request|\$http|resty|req)$`)
 	// aiModRe: an imported module named for AI (a LangChain tool, a local
@@ -1509,30 +1696,73 @@ func apiContract(raw []string) bool {
 	return false
 }
 
-// pyDocRe: a line that starts a string statement (module, class or function
-// docstring, or a bare string expression).
-var pyDocRe = regexp.MustCompile(`^\s*[rRuUbB]{0,2}("""|''')`)
-
-// blankDocstrings blanks Python string statements: a docstring's usage
-// example is not a call. Code after the closing quotes is kept.
+// blankDocstrings blanks Python string statements (module, class or function
+// docstrings, bare string expressions): a docstring's usage example is not a
+// call. It tracks every string opener and closer on a line (triple single
+// or double quotes with any r/u/b/f prefix), outside comments and other
+// strings, so the closing quotes of an assigned multi-line string (PROMPT = """ ... """ on its own
+// line) never open a fake docstring (QA-1219 H1). Assigned and argument
+// strings keep their text; code after a closing quote is kept. ponytail: a
+// small lexer, not a tokenizer: brackets count for "starts a statement", a
+// backslash line continuation does not.
 func blankDocstrings(raw []string) []string {
 	out := make([]string, len(raw))
-	delim := ""
+	delim, blank, depth := "", false, 0 // open triple-quoted string; blanked; bracket depth
 	for i, s := range raw {
-		rest := s
-		if delim == "" {
-			m := pyDocRe.FindStringSubmatchIndex(s)
-			if m == nil {
-				out[i] = s
+		b := []byte(s)
+		for j := 0; j < len(b); j++ {
+			c := b[j]
+			if delim != "" {
+				switch {
+				case c == '\\':
+					if blank {
+						b[j] = ' '
+						if j+1 < len(b) {
+							b[j+1] = ' '
+						}
+					}
+					j++
+				case strings.HasPrefix(s[j:], delim):
+					if blank {
+						copy(b[j:j+3], "   ")
+					}
+					delim, blank = "", false
+					j += 2
+				case blank:
+					b[j] = ' '
+				}
 				continue
 			}
-			delim, rest = s[m[2]:m[3]], s[m[3]:]
+			switch {
+			case c == '#':
+				j = len(b) // a comment: stripComment drops it
+			case c == '(' || c == '[' || c == '{':
+				depth++
+			case (c == ')' || c == ']' || c == '}') && depth > 0:
+				depth--
+			case c == '"' || c == '\'':
+				if q := s[j:min(j+3, len(s))]; q == `"""` || q == "'''" {
+					p := j // the string's start, prefix included
+					for p > 0 && strings.IndexByte("rRuUbBfF", s[p-1]) >= 0 {
+						p--
+					}
+					delim, blank = q, depth == 0 && strings.TrimSpace(s[:p]) == ""
+					if blank {
+						for k := p; k < j+3; k++ {
+							b[k] = ' '
+						}
+					}
+					j += 2
+					continue
+				}
+				for j++; j < len(b) && b[j] != c; j++ { // a one-line string
+					if b[j] == '\\' {
+						j++
+					}
+				}
+			}
 		}
-		if j := strings.Index(rest, delim); j >= 0 {
-			out[i], delim = rest[j+3:], ""
-			continue
-		}
-		out[i] = ""
+		out[i] = string(b)
 	}
 	return out
 }
@@ -1551,6 +1781,7 @@ var (
 	vertexRedirRe = regexp.MustCompile(`\bvertexai\s*[:=]\s*(?:True|true)\b|\bBackendVertexAI\b|\bvertexai_config\s*=|\bVertexAIConfig\(`)
 	jsImportSpec  = regexp.MustCompile(`^\s*import\s+(.+?)\s+from\s*["']([^"']+)["']`)
 	jsRequireSpec = regexp.MustCompile(`^\s*(?:const|let|var)\s+(.+?)\s*=\s*require\(\s*["']([^"']+)["']`)
+	jsDynSpec     = regexp.MustCompile(`^\s*(?:const|let|var)\s+(.+?)\s*=\s*await\s+.*?\bimport\(\s*["']([^"']+)["']\s*\)`)
 	goImportSpec  = regexp.MustCompile(`^\s*(?:import\s+)?(?:(\w+)\s+)?"([^"]+)"`)
 	identRe       = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
 	// apiURLRe: a URL that looks like an API (api / mcp host, or an /api,
@@ -1608,6 +1839,9 @@ func sdkNames(kind string, lines []string) map[string]string {
 			m := jsImportSpec.FindStringSubmatch(line)
 			if m == nil {
 				m = jsRequireSpec.FindStringSubmatch(line)
+			}
+			if m == nil { // lazy load: const sdk = await import("x") or await loadPeer("x", () => import("x")) (bench S1)
+				m = jsDynSpec.FindStringSubmatch(line)
 			}
 			if m == nil || strings.HasPrefix(m[1], "type ") {
 				continue
@@ -1751,8 +1985,14 @@ func baseURL(w string) (host, port string, set, optional bool) {
 			return h, m[2], true, false
 		}
 	}
-	if strings.Contains(v, "/openai/deployments") { // Azure's URL shape, host from config
+	// Azure's URL shapes (deployments, and the v1 API at /openai/v1), or an
+	// AZURE_OPENAI_* setting: Azure OpenAI with the host from config (QA-1219
+	// M4). An OLLAMA_* setting is a self-hosted Ollama server (L10).
+	if strings.Contains(v, "/openai/deployments") || strings.Contains(v, "/openai/v1") || azureVarRe.MatchString(v) {
 		return "azure", "", true, false
+	}
+	if ollamaVarRe.MatchString(v) {
+		return "ollama", "", true, false
 	}
 	return "", "", true, optionalRe.MatchString(v) || spreadIfRe.MatchString(w[:loc[0]])
 }
@@ -1760,8 +2000,10 @@ func baseURL(w string) (host, port string, set, optional bool) {
 var (
 	// optionalRe: a base-URL value that may be unset. os.environ["X"] and a
 	// plain variable are not: the vendor stays "not determined".
-	optionalRe = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
-	spreadIfRe = regexp.MustCompile(`&&\s*\{\s*$`)
+	optionalRe  = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
+	spreadIfRe  = regexp.MustCompile(`&&\s*\{\s*$`)
+	azureVarRe  = regexp.MustCompile(`(?i)\bazure_openai_\w`)
+	ollamaVarRe = regexp.MustCompile(`(?i)\bollama_\w`)
 )
 
 // argValue returns one argument expression: up to the first ',' ')' '}' or
@@ -1802,7 +2044,9 @@ func carrierCall(f func(kind, prov, match string) Finding, name, host, port stri
 	case host == "":
 		v.Provider, v.Match = configEndpoint, name+"() base URL set by configuration"
 	case host == "azure":
-		v.Provider, v.Match = "azure-openai", name+"() base URL .../openai/deployments/... (Azure)"
+		v.Provider, v.Match = "azure-openai", name+"() base URL .../openai/... (Azure)"
+	case host == "ollama":
+		v.Provider, v.Match = "ollama", name+"() base URL from an OLLAMA_* setting"
 	default:
 		v.Provider, v.Match = hostTarget(host, port), name+"() base URL "+host
 	}
@@ -2129,6 +2373,30 @@ func scrub(all []Finding, secrets map[string]bool) []Finding {
 // (precision over recall).
 func resolve(all []Finding) []Finding {
 	carriers := map[string]bool{"openai": true, "anthropic": true, "google-gemini": true}
+	// A call on a client built by a function in another file of the repo goes
+	// to the one vendor that function builds ("*": several, nothing moves).
+	factories := map[string]string{}
+	for _, f := range all {
+		if f.Kind == "client-factory" && !f.Dev {
+			if v := factories[f.Match]; v == "" || v == f.recv {
+				factories[f.Match] = f.recv
+			} else {
+				factories[f.Match] = "*"
+			}
+		}
+	}
+	responsesSDK := false // @ai-sdk/openai 2.x or later declared: openai("model") uses the Responses API
+	for _, f := range all {
+		responsesSDK = responsesSDK || f.Kind == "ai-sdk-responses"
+	}
+	for i, f := range all {
+		if v := factories[f.factory]; f.Kind == "call" && f.factory != "" && v != "" && v != "*" {
+			all[i].traced, all[i].recv = true, v
+		}
+		if f.sdkResp && responsesSDK {
+			all[i].Flags = append(all[i].Flags, "responses-store-default")
+		}
+	}
 	// ponytail: repo-wide. Any agent given another model provider drops every
 	// Agents SDK run's OpenAI call; a repo mixing both keeps OpenAI "mentioned".
 	agentsOther := false
@@ -2398,7 +2666,9 @@ func resolve(all []Finding) []Finding {
 			}
 		case "region":
 			f.Provider = pick(f.File, f.cands, "")
-			if !contains(fileSet[f.File], f.Provider) {
+			if f.named && repoSet[f.cands[0]] { // the setting's name says which vendor
+				f.Provider = f.cands[0]
+			} else if !contains(fileSet[f.File], f.Provider) {
 				f.Provider = ""
 			}
 		case "flag", "prompt-field":
@@ -2610,6 +2880,8 @@ var (
 	djangoColRe  = regexp.MustCompile(`^\s*(\w+)\s*=\s*models\.(?:CharField|TextField|BinaryField)\(`)
 	sqlaColRe    = regexp.MustCompile(`^\s*(\w+)\s*(?::\s*Mapped\[[^\]]*\])?\s*=\s*(?:\w+\.)?(?:Column|mapped_column)\(`)
 	prismaColRe  = regexp.MustCompile(`^\s*(\w+)\s+String\??(?:\s|$)`)
+	sqlColRe     = regexp.MustCompile(`(?i)^\s*"?(\w+)"?\s+(?:text|bytea|varchar|character\s+varying|n?char|blob|clob|string|json|jsonb)\b`)
+	pgExtRe      = regexp.MustCompile(`(?i)\bCREATE\s+EXTENSION\s+(?:IF\s+NOT\s+EXISTS\s+)?"?vector\b`)
 	keyColNameRe = regexp.MustCompile(`(?i)(?:api_?key|api_?token|secret_?key)$`)
 )
 
@@ -2625,6 +2897,10 @@ func keyColumn(rel, kind, line string) string {
 	case strings.HasSuffix(rel, ".prisma"):
 		if m = prismaColRe.FindStringSubmatch(line); m != nil {
 			orm = "Prisma"
+		}
+	case kind == "sql":
+		if m = sqlColRe.FindStringSubmatch(line); m != nil {
+			orm = "SQL"
 		}
 	}
 	if m == nil && kind == "py" {
@@ -2669,6 +2945,8 @@ func evidenceWord(f Finding) string {
 		return "imports"
 	case "dependency":
 		return "declared dependencies"
+	case "config-key":
+		return "config keys"
 	case "host":
 		return "host strings (not a request)"
 	}

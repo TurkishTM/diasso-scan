@@ -15,7 +15,7 @@ It reads files and writes three reports. It does not run your code, call any ven
 
 ## Install
 
-> **Moved.** This repo moved from `github.com/jtizdev/ai-inventory` to `github.com/diasso-dev/ai-inventory` in v0.2.0. Update `go install` paths and `uses:` lines. The old paths keep working for v0.1.x only.
+> **Moved.** This repo moved from `github.com/jtizdev/ai-inventory` to `github.com/diasso-dev/ai-inventory` in v0.2.0. Update `go install` paths and `uses:` lines. The v0.1.x releases were removed; the old `go install` path still resolves through the Go module proxy, and Action users need the new `uses:` line.
 
 With Go 1.24 or later:
 
@@ -61,7 +61,7 @@ It writes:
 - `ai-subprocessors.json`: the inventory in a machine-readable form (schema `diasso.ai-inventory/v1`).
 - `AI-SUBPROCESSORS.md`: a draft page for a trust center. One row per vendor: purpose, data categories (a guess from variable names), models, regions, retention and training flags, and evidence.
 - `ai-questionnaire-draft.md`: draft answers to 31 AI questionnaire rows (ids AI-01 to AI-80), each with evidence and a status: "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer".
-- `ai-subprocessors-changes.md`, with `--diff`: vendors and models added or removed since the previous inventory, for subprocessor change notices. `--fail-on-added` exits with code 3 when a vendor was added.
+- `ai-subprocessors-changes.md`, with `--diff`: vendors and models added or removed since the previous inventory, for subprocessor change notices. `--fail-on-added` exits with code 3 when a vendor was added. The JSON records the scanner and rules versions (`tool_version`, `rules_version`). Against a baseline from other rules, `--diff` prints a note, and a vendor whose evidence was already in the baseline under another name is listed as "added (scanner update)" and does not fail the gate.
 
 ## Sample output
 
@@ -123,7 +123,7 @@ jobs:
 - The action refuses to write reports through a symlink.
 - Inputs: `path`, `out`, `previous`, `fail-on-added`, `require-baseline`, `artifact-name`. See [`action.yml`](action.yml).
 
-The gate catches honest changes. Someone with commit access can hide a vendor from it (a file over 512 KB, a line over 2,000 characters, a `vendor/` directory, or an edit to the workflow). Protect `.github/workflows/` and the baseline file with CODEOWNERS.
+The gate catches honest changes. Someone with commit access can hide a vendor from it (a file over 512 KB, a line over 2,000 characters, a `vendor/` directory, or an edit to the workflow). A source file with a NUL byte is skipped as binary, and an unreadable file is skipped too; both are counted and listed in the report header and in `truncated`, so check that list. Protect `.github/workflows/` and the baseline file with CODEOWNERS.
 
 ## How vendors are sorted
 
@@ -142,14 +142,14 @@ Detected vendors include OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bed
 
 **You confirm the final list. This report points to evidence.** Code shows what your app requests (endpoints, models, `store=false`, zero-retention flags, regions). It can't show what a vendor keeps, your contract terms or your account settings.
 
-- **Languages:** Python, JavaScript/TypeScript and Go source, the `<script>` blocks of Svelte, Vue and Astro components, Astro frontmatter, and the code cells of Jupyter notebooks (since v0.1.4). For Ruby, literal `gem` declarations in `Gemfile` and direct dependencies in `Gemfile.lock` can show a vendor as Mentioned. For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ the tool reads config files only (`.properties`, YAML, TOML, JSON); Maven `pom.xml`, Gradle and `.csproj` files are not read. The report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
+- **Languages:** Python, JavaScript/TypeScript and Go source, the `<script>` blocks of Svelte, Vue and Astro components, Astro frontmatter, and the code cells of Jupyter notebooks (since v0.1.4). For Ruby, literal `gem` declarations in `Gemfile` and direct dependencies in `Gemfile.lock` can show a vendor as Mentioned. For Java and Kotlin, AI SDKs declared in Maven `pom.xml`, Gradle `build.gradle(.kts)` and version catalogs (Spring AI, LangChain4j, openai-java, anthropic-java, azure-ai-openai, google-genai, AWS `bedrockruntime`) are Mentioned, and a Spring AI or LangChain4j starter plus its `api-key` property counts as Called (Spring builds that client by itself). For Java, Kotlin, C#, Ruby, PHP, Rust, Swift, Scala, Elixir, Dart and C++ code the tool reads config files only (`.properties`, YAML, TOML, JSON); `.csproj` files are not read. The report header counts the files it skipped. When those outnumber the analysed files, "not detected" answers become "Not determined".
 - **Regex, no data flow.** The tool follows a host from a constant to a request within one file, one hop. A call shape several vendors share (`messages.create`, `rerank`, `chat.completions.create`) counts for a vendor only when its receiver was built from that vendor's client in the same file, or the file imports that vendor; a client passed in from another file leaves the call unattributed (since v0.1.5). A model id or endpoint loaded from a database or runtime config is invisible to it. Data categories are guesses from identifier names.
-- **Skipped:** tests, fixtures, comments, docstrings, Markdown, notebook markdown cells and outputs, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB and lines over 2,000 characters. From `.env.*` templates it reads variable names only.
+- **Skipped:** tests, fixtures, model price lists and model catalogs (`*prices.*`, `model-catalog.*`), comments, docstrings, Markdown, notebook markdown cells and outputs, `node_modules`, `vendor`, build output, symlinks, `.env` and `.env.local`, files over 512 KB (notebooks: over 512 KB of code; saved outputs do not count) and lines over 2,000 characters. UTF-16 files with a byte order mark are read. From `.env.*` templates it reads variable names only.
 - **Not inventoried:** search and scrape APIs other than Serper, SerpAPI, Google Programmable Search and Firecrawl (Tavily, Exa, Bing and others). Questionnaires often count them as subprocessors, so add them by hand. Speech, document-AI and vision vendors outside the table are covered only when AI-related code sends to their host.
 - **Sample code in Python strings still counts.** Example code kept in a Python string (other than a docstring), such as an import line or a request, can still produce a finding; JS/TS template literals are ignored since v0.1.3.
 - **Managed-key proxies:** when your company calls a vendor with its own key through its own proxy, the scan sees the proxy host, not the vendor.
 - **Benchmarks:** folders named `bench*` count as dev-only. Benchmark code kept under other folder names is read as product code.
-- **Dev-only paths:** code and config under any dot-folder (`.github`, `.claude`, `.agents`, `.circleci`), `examples/`, `scripts/`, `docs/`, `*-docs/`, `eval*/` and `*fixture*/` folders, and test runner or CI files (`pytest.ini`, `tox.ini`, `noxfile.py`, `.gitlab-ci.yml` and similar) count as "mentioned" only.
+- **Dev-only paths:** code and config under any dot-folder (`.github`, `.claude`, `.agents`, `.circleci`), `examples/`, `scripts/`, `docs/`, `*-docs/`, `eval*/`, `*fixture*/`, `samples/`, `seed/`, `seeds/` and `storybook*` folders, `samples.*` and `seed*` files (sample payloads, seed scripts), and test runner or CI files (`pytest.ini`, `tox.ini`, `noxfile.py`, `.gitlab-ci.yml` and similar) count as "mentioned" only.
 - **Unlisted endpoints need an AI call site.** A request to a host outside the vendor table is an "Unlisted AI endpoint" only when the code around the request (3 lines before, 12 after) carries a model, messages or prompt payload, a completion, embedding, inference or speech path, an LLM client or tracer name, or the host itself is named for AI (`*.ai`, `llm.`, `inference.`). Other requests from AI-related code (a weather or Airtable tool, an OAuth login) are listed under "Other hosts called from AI-related code". An AI vendor outside the table whose payload is built further from the request (for example Vectara or Unstructured in Flowise) lands in that list too.
 - **Your own domains are dropped.** Hosts under the repo folder's name, the npm scope, the root package name or a package `homepage` / `url` are the product's own backend, update or share service, never a vendor. A domain that happens to share the repo's name is dropped as well.
 - **Vector-store methods** (`upsert`, `query`, `similarity_search`) count for a store only when its client is imported or built in the same file.

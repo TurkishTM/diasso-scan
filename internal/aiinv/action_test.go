@@ -37,7 +37,11 @@ func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, g
 			t.Fatal(err)
 		}
 	}
-	write(t, tmp, "ai-inventory-cli", "#!/bin/sh\nexit 0\n")
+	fake := "#!/bin/sh\nexit 0\n"
+	if env["diasso"] != "" { // a fake diasso script body
+		fake = env["diasso"]
+	}
+	write(t, tmp, "ai-inventory-cli", fake)
 	var cases []string
 	for _, p := range gh404 {
 		cases = append(cases, "  *\""+p+"\"*) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;")
@@ -52,6 +56,9 @@ func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, g
 	cmd.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "GITHUB_WORKSPACE=" + ws, "RUNNER_TEMP=" + tmp,
 		"GITHUB_OUTPUT=" + ghOut, "GITHUB_STEP_SUMMARY=" + filepath.Join(dir, "summary"), "GITHUB_REPOSITORY=o/r", "GITHUB_SHA=abc", "IN_PATH=."}
 	for k, v := range env {
+		if k == "diasso" {
+			continue
+		}
 		if k == "symlink" {
 			os.Mkdir(filepath.Join(dir, "target"), 0o755)
 			os.Symlink(filepath.Join(dir, "target"), filepath.Join(ws, v))

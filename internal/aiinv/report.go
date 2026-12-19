@@ -68,17 +68,33 @@ func SafeDir(root, dir string) error {
 	return os.MkdirAll(abs, 0o755)
 }
 
-// CreateFile creates (or truncates) dir/name, refusing a symlink or any
-// non-regular file at that path.
-func CreateFile(dir, name string) (*os.File, error) {
+// WriteFile writes dir/name through a temp file in dir and a rename, so an
+// interrupt or a full disk never leaves a half-written report (QA-1219 L3). A
+// symlink or any non-regular file at that path is refused.
+func WriteFile(dir, name string, fn func(io.Writer) error) error {
 	p := filepath.Join(dir, name)
 	if fi, err := os.Lstat(p); err == nil && !fi.Mode().IsRegular() {
 		if fi.Mode()&os.ModeSymlink != 0 {
-			return nil, fmt.Errorf("%s: %w", p, ErrSymlink)
+			return fmt.Errorf("%s: %w", p, ErrSymlink)
 		}
-		return nil, fmt.Errorf("%s: not a regular file", p)
+		return fmt.Errorf("%s: not a regular file", p)
 	}
-	return os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	f, err := os.CreateTemp(dir, "."+name+".tmp*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name()) // no-op after the rename
+	err = fn(f)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Chmod(f.Name(), 0o644)
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), p) // rename replaces a symlink itself, never its target
 }
 
 // WriteAll writes the three outputs into dir (see SafeDir for root).
@@ -86,20 +102,11 @@ func WriteAll(root, dir string, inv *Inventory) error {
 	if err := SafeDir(root, dir); err != nil {
 		return err
 	}
-	for name, fn := range map[string]func(io.Writer, *Inventory) error{
-		"ai-subprocessors.json":     WriteJSON,
-		"AI-SUBPROCESSORS.md":       WritePage,
-		"ai-questionnaire-draft.md": WriteQuestionnaire,
-	} {
-		f, err := CreateFile(dir, name)
-		if err != nil {
-			return err
-		}
-		err = fn(f, inv)
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
+	for _, o := range []struct {
+		name string
+		fn   func(io.Writer, *Inventory) error
+	}{{"ai-subprocessors.json", WriteJSON}, {"AI-SUBPROCESSORS.md", WritePage}, {"ai-questionnaire-draft.md", WriteQuestionnaire}} {
+		if err := WriteFile(dir, o.name, func(w io.Writer) error { return o.fn(w, inv) }); err != nil {
 			return err
 		}
 	}
@@ -107,31 +114,32 @@ func WriteAll(root, dir string, inv *Inventory) error {
 }
 
 var flagText = map[string]string{
-	"store:false":            "store=false requested",
-	"store:true":             "store=true (vendor keeps responses)",
-	"zdr-requested":          "zero data retention requested",
-	"fine-tune-upload":       "fine-tuning job (data sent for training a custom model)",
-	"batch-upload":           "batch job (inputs held by vendor until processed)",
-	"file-upload":            "file upload to vendor",
-	"provider-side-storage":  "vendor-side storage (assistants / vector stores)",
-	"end-user-id":            "end-user id sent",
-	"streaming":              "streaming",
-	"tool-calling":           "tool / function calling",
-	"plaintext-http":         "non-TLS (http://) endpoint",
-	"file-upload:fine-tune":  "file uploaded for fine-tuning",
-	"file-upload:batch":      "file uploaded for batch processing",
-	"file-upload:assistants": "file uploaded for assistants (stored by vendor)",
-	"file-upload:user_data":  "file uploaded (user_data, stored by vendor)",
-	"file-upload:vision":     "image file uploaded",
-	"file-upload:evals":      "file uploaded for evals",
-	"file-or-image-input":    "file / image input",
-	"tenant-scoped":          "tenant / namespace filter in call",
-	"no-approval":            "tool approval set to never",
-	"feedback-to-vendor":     "feedback sent to vendor",
+	"store:false":             "store=false requested",
+	"responses-store-default": "Responses API call without store=false: OpenAI stores responses by default (30 days) unless the account has zero data retention",
+	"store:true":              "store=true (vendor keeps responses)",
+	"zdr-requested":           "zero data retention requested",
+	"fine-tune-upload":        "fine-tuning job (data sent for training a custom model)",
+	"batch-upload":            "batch job (inputs held by vendor until processed)",
+	"file-upload":             "file upload to vendor",
+	"provider-side-storage":   "vendor-side storage (assistants / vector stores)",
+	"end-user-id":             "end-user id sent",
+	"streaming":               "streaming",
+	"tool-calling":            "tool / function calling",
+	"plaintext-http":          "non-TLS (http://) endpoint",
+	"file-upload:fine-tune":   "file uploaded for fine-tuning",
+	"file-upload:batch":       "file uploaded for batch processing",
+	"file-upload:assistants":  "file uploaded for assistants (stored by vendor)",
+	"file-upload:user_data":   "file uploaded (user_data, stored by vendor)",
+	"file-upload:vision":      "image file uploaded",
+	"file-upload:evals":       "file uploaded for evals",
+	"file-or-image-input":     "file / image input",
+	"tenant-scoped":           "tenant / namespace filter in call",
+	"no-approval":             "tool approval set to never",
+	"feedback-to-vendor":      "feedback sent to vendor",
 }
 
 // retentionFlags are the flags that answer "is data stored / trained on".
-var retentionFlags = []string{"store:false", "store:true", "zdr-requested", "fine-tune-upload", "batch-upload", "provider-side-storage",
+var retentionFlags = []string{"store:false", "store:true", "responses-store-default", "zdr-requested", "fine-tune-upload", "batch-upload", "provider-side-storage",
 	"file-upload", "file-upload:fine-tune", "file-upload:batch", "file-upload:assistants", "file-upload:user_data", "file-upload:vision", "file-upload:evals"}
 
 var kindLabel = map[string]string{"llm": "LLM / AI API", "web": "Web search / scraping", "vector-db": "Vector database", "observability": "LLM tracing", "framework": "Library", "self-hosted": "Self-hosted"}
@@ -282,10 +290,32 @@ func title(inv *Inventory) string {
 // skippedText: ", 12 skipped by type" when files were not read because of
 // their type (Markdown, images, formats the scanner does not parse).
 func skippedText(inv *Inventory) string {
-	if inv.SkippedByType == 0 {
-		return ""
+	s := ""
+	if inv.SkippedByType > 0 {
+		s = fmt.Sprintf(", %d skipped by type", inv.SkippedByType)
 	}
-	return fmt.Sprintf(", %d skipped by type", inv.SkippedByType)
+	if inv.SkippedBinary > 0 {
+		s += fmt.Sprintf(", %d skipped as binary", inv.SkippedBinary)
+	}
+	if inv.Unreadable > 0 {
+		s += fmt.Sprintf(", %d unreadable", inv.Unreadable)
+	}
+	return s
+}
+
+// notRead splits the truncated list: paths the scan could not read or
+// skipped as binary (listed in the header, QA-1219 M2/M3) and the rest.
+func notRead(inv *Inventory) (paths []string, sizeLimited int) {
+	for _, t := range inv.Truncated {
+		if p, ok := strings.CutSuffix(t, ": skipped, binary content"); ok {
+			paths = append(paths, mdCode(p)+" (binary)")
+		} else if p, _, ok := strings.Cut(t, ": unreadable ("); ok {
+			paths = append(paths, mdCode(p)+" (unreadable)")
+		} else {
+			sizeLimited++
+		}
+	}
+	return paths, sizeLimited
 }
 
 func header(w *strings.Builder, inv *Inventory, what string) {
@@ -295,8 +325,16 @@ func header(w *strings.Builder, inv *Inventory, what string) {
 		src += " at commit `" + inv.Commit + "`"
 	}
 	fmt.Fprintf(w, "> %s (%d files scanned%s). **Draft: verify before you send or publish.**\n>\n> %s\n", src, inv.FilesScanned, skippedText(inv), inv.Disclaimer)
-	if len(inv.Truncated) > 0 {
-		fmt.Fprintf(w, ">\n> Size limits: %d file(s) were skipped or cut short; see `truncated` in ai-subprocessors.json and check them by hand.\n", len(inv.Truncated))
+	paths, sized := notRead(inv)
+	if sized > 0 {
+		fmt.Fprintf(w, ">\n> Size limits: %d file(s) were skipped or cut short; see `truncated` in ai-subprocessors.json and check them by hand.\n", sized)
+	}
+	if n := inv.SkippedBinary + inv.Unreadable; n > 0 {
+		more := ""
+		if n > len(paths) {
+			more = fmt.Sprintf(" and %d more", n-len(paths))
+		}
+		fmt.Fprintf(w, ">\n> **Not read:** %d file(s) or folder(s) could not be read or look binary, so AI use in them is not in this report: %s%s. Check them by hand.\n", n, strings.Join(paths, ", "), more)
 	}
 	if n := llmSubprocessors(inv); n >= selectableAt {
 		fmt.Fprintf(w, ">\n> **%d LLM vendors are called in code.** An app that lets an admin or user pick the provider lists every provider it supports. This is what the code can send data to, not what one deployment uses: keep the ones your deployment enables.\n", n)
@@ -814,7 +852,19 @@ func WriteQuestionnaire(out io.Writer, inv *Inventory) error {
 	var dbk []Finding // key-named DB columns count only in a repo that uses an AI vendor
 	for _, p := range inv.Providers {
 		if p.Kind != "framework" && p.Kind != "self-hosted" && !IsLocal(p.ID) {
-			dbk = ev(kind("db-key-column"))
+			// One row per column: an ORM schema (.prisma, models.py) before the SQL
+			// migrations generated from it (leads QA: trigger.dev listed apiKey twice).
+			all := ev(kind("db-key-column"))
+			sort.SliceStable(all, func(a, b int) bool {
+				return !strings.HasSuffix(all[a].File, ".sql") && strings.HasSuffix(all[b].File, ".sql")
+			})
+			seen := map[string]bool{}
+			for _, f := range all {
+				if col, _, _ := strings.Cut(f.Match, " "); !seen[col] {
+					seen[col] = true
+					dbk = append(dbk, f)
+				}
+			}
 			break
 		}
 	}
@@ -932,10 +982,17 @@ type Change struct {
 	Op       string // "added" | "removed" | "models" | "added-customer-key" | "removed-customer-key"
 	Provider Provider
 	Models   []string // for "models": "+id" / "-id"
+	// Reclassified: an added provider whose evidence (file and match) was all
+	// in the baseline under another provider, with a different rules version:
+	// a scanner rule change, not a code change. --fail-on-added ignores it.
+	Reclassified bool
 }
 
 // OpText is the change as printed: "added (customer-key)".
 func (c Change) OpText() string {
+	if c.Reclassified {
+		return c.Op + " (scanner update)"
+	}
 	if op, ok := strings.CutSuffix(c.Op, "-customer-key"); ok {
 		return op + " (customer-key)"
 	}
@@ -960,6 +1017,28 @@ func Diff(old, cur *Inventory) []Change {
 		}
 		return m
 	}
+	// QA-1219 M6: with another rules version, an added provider whose every
+	// finding (file and match) was already in the baseline, credited to
+	// another provider or to none, comes from a rule change, not a code change.
+	var oldEv map[[2]string]bool
+	if old.RulesVersion != cur.RulesVersion {
+		oldEv = map[[2]string]bool{}
+		for _, f := range old.Findings {
+			oldEv[[2]string{f.File, f.Match}] = true
+		}
+	}
+	reclassified := func(id string) bool {
+		n := 0
+		for _, f := range cur.Findings {
+			if f.Provider == id {
+				if !oldEv[[2]string{f.File, f.Match}] {
+					return false
+				}
+				n++
+			}
+		}
+		return n > 0
+	}
 	var out []Change
 	for _, ck := range []bool{false, true} {
 		suf := ""
@@ -970,7 +1049,7 @@ func Diff(old, cur *Inventory) []Change {
 		for id, p := range c {
 			op, ok := o[id]
 			if !ok {
-				out = append(out, Change{Op: "added" + suf, Provider: p})
+				out = append(out, Change{Op: "added" + suf, Provider: p, Reclassified: oldEv != nil && reclassified(id)})
 				continue
 			}
 			var ms []string
@@ -1011,10 +1090,17 @@ func WriteChanges(out io.Writer, old, cur *Inventory, ch []Change) error {
 	var w strings.Builder
 	fmt.Fprintf(&w, "# AI subprocessor changes: %s\n\n", title(cur))
 	fmt.Fprintf(&w, "Compared commit `%s` with `%s`.\n\n%s\n\n", orDash(old.Commit), orDash(cur.Commit), clientConfirms)
+	if n := VersionNote(old, cur); n != "" {
+		fmt.Fprintf(&w, "**Note:** %s\n\n", n)
+	}
 	if len(ch) == 0 {
 		w.WriteString("No AI subprocessor was added or removed.\n")
 	}
 	for _, c := range ch {
+		if c.Reclassified {
+			fmt.Fprintf(&w, "- **Reclassified by a scanner update:** %s (%s). Its evidence was already in the baseline under another name: %s. No code change; check it and refresh the baseline.\n", c.Provider.Name, c.OpText(), mdPaths(c.Provider.Files))
+			continue
+		}
 		switch c.Op {
 		case "added":
 			fmt.Fprintf(&w, "- **Added:** %s (%s). Evidence: %s. If you promise customers notice of new subprocessors, send it before this ships.\n", c.Provider.Name, strings.Join(c.Provider.Purposes, "; "), mdPaths(c.Provider.Files))
@@ -1030,6 +1116,25 @@ func WriteChanges(out io.Writer, old, cur *Inventory, ch []Change) error {
 	}
 	_, err := io.WriteString(out, w.String())
 	return err
+}
+
+// VersionNote explains a rules version change between a baseline and this
+// scan ("" when both use the same rules).
+func VersionNote(old, cur *Inventory) string {
+	if old.RulesVersion == cur.RulesVersion {
+		return ""
+	}
+	v := func(inv *Inventory) string {
+		s := "rules version " + strconv.Itoa(inv.RulesVersion)
+		if inv.RulesVersion == 0 {
+			s = "no rules version (before v0.2.0)"
+		}
+		if inv.ToolVersion != "" {
+			s += ", " + inv.ToolVersion
+		}
+		return s
+	}
+	return fmt.Sprintf("the baseline was written by another scanner version (%s; this scan: %s). New rules can add or rename vendors without a code change. Vendors whose evidence was already in the baseline are marked as reclassified and do not fail --fail-on-added; any other addition still does. Refresh the baseline once you have checked the list.", v(old), v(cur))
 }
 
 func orDash(s string) string {

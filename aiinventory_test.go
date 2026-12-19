@@ -146,3 +146,50 @@ func TestAIInventoryV011(t *testing.T) {
 		t.Fatalf("progress: %q", b.String())
 	}
 }
+
+// QA-1219 L1, L2, M6: --fail-on-added needs --diff; a run without --diff
+// removes a stale changes file; the JSON records its versions, and against a
+// baseline from older rules a vendor whose evidence was already there is
+// reported as a scanner update, not a new subprocessor.
+func TestAIInventoryQA1219(t *testing.T) {
+	fx := filepath.Join("internal", "aiinv", "testdata", "python-app")
+	out := t.TempDir()
+	var stdout bytes.Buffer
+	if err := runAIInventory([]string{fx, "--out", out, "--fail-on-added"}, &stdout); err == nil || !strings.Contains(err.Error(), "--fail-on-added needs --diff") {
+		t.Fatalf("L1: got %v", err)
+	}
+	stale := filepath.Join(out, "ai-subprocessors-changes.md")
+	os.WriteFile(stale, []byte("Removed: Anthropic\n"), 0o644)
+	if err := runAIInventory([]string{fx, "--out", out}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Errorf("L2: stale changes file kept (%v)", err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(out, "ai-subprocessors.json"))
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	if m["tool_version"] == nil || m["rules_version"] == nil {
+		t.Fatalf("M6: versions missing: tool %v rules %v", m["tool_version"], m["rules_version"])
+	}
+	var kept []any
+	for _, p := range m["providers"].([]any) {
+		if p.(map[string]any)["id"] != "pinecone" {
+			kept = append(kept, p)
+		}
+	}
+	m["providers"] = kept
+	delete(m, "rules_version") // a v0.1.x baseline
+	prev := filepath.Join(t.TempDir(), "prev.json")
+	b, _ := json.Marshal(m)
+	os.WriteFile(prev, b, 0o644)
+	stdout.Reset()
+	if err := runAIInventory([]string{"--out", out, "--diff", prev, "--fail-on-added", fx}, &stdout); err != nil {
+		t.Fatalf("M6: reclassified vendor failed the gate: %v", err)
+	}
+	if !strings.Contains(stdout.String(), "added (scanner update): Pinecone") {
+		t.Errorf("M6: stdout = %q", stdout.String())
+	}
+}

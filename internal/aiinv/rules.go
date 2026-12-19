@@ -22,6 +22,12 @@ type provider struct {
 	Local          bool // runs inside your own infrastructure (a database extension): never a subprocessor
 }
 
+// RulesVersion is the version of the detection rules, written into every
+// inventory. Bump it in any release that changes what a rule detects or how
+// a finding is credited: --diff uses it to tell a rule change from a code
+// change. 1 = v0.2.0 (inventories before v0.2.0 carry no version).
+const RulesVersion = 1
+
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
 var providers = []provider{
@@ -342,6 +348,7 @@ type genericCall struct {
 	fileOnly bool // attribute only to a candidate imported / constructed in the same file
 	lite     bool // LiteLLM-style call (LiteLLM, CrewAI LLM, DSPy LM): its model id names the vendor
 	aiSDK    bool // Vercel AI SDK function: counts only in a file that imports it from "ai"
+	sqlBack  bool // SQL inside a string: the flag window starts at the statement's SELECT (up to 10 lines back)
 }
 
 var vectorDBs = []string{"pinecone", "qdrant", "weaviate", "chroma-cloud", "milvus"}
@@ -401,6 +408,9 @@ var genericCalls = []genericCall{
 	// file (bench bug 2: a Qdrant or Chroma upsert is not Pinecone's).
 	{re: regexp.MustCompile(`\.upsert\(|\.Upsert\(`), purpose: "vector storage", cands: vectorDBs, fileOnly: true},
 	{re: regexp.MustCompile(`\b(?:similarity_search\w*|max_marginal_relevance_search|as_retriever)\(|\.query\(\s*\{?\s*(?:vector|queryVector|query_vector|topK|top_k)\b|\.search\(\s*(?:collection_name|query_vector|["'][\w-]+["']\s*,\s*\{\s*vector)`), purpose: "retrieval", cands: vectorDBs, fileOnly: true},
+	// pgvector: a SQL distance search (ORDER BY embedding <=> $1::vector). The
+	// window reaches back to the SELECT so a WHERE tenant filter counts.
+	{re: regexp.MustCompile(`(?i)(?:embedding\w*|vector)\b[^;\n]*?(?:<=>|<->|<#>|<\+>)|(?:<=>|<->|<#>|<\+>)[^;\n]*?::vector\b`), purpose: "retrieval", cands: []string{"pgvector"}, sqlBack: true},
 	gc(`\.create_feedback\(|\.createFeedback\(`, "feedback", []string{"langsmith"}, "feedback-to-vendor"),
 	gc(`\blangfuse\.score\(|\.score\(\s*(?:trace_id|traceId|name)`, "feedback", []string{"langfuse"}, "feedback-to-vendor"),
 }
@@ -420,22 +430,30 @@ type family struct {
 // with a family name ("gpt-4o-hunter2-db-password") is never a model.
 const seg = `(?:-(?:v?\d+(?:\.\d+)*(?:x\d+)?[a-z]?|mini|nano|pro|max|plus|turbo|preview|instruct|vision|audio|realtime|search|transcribe|tts|hd|codex|chat|latest|high|low|medium|thinking|reasoning|non|instant|exp|experimental|beta|lite|flash|ultra|image|images|generation|live|native|dialog|embedding|small|large|fast|deep|research|computer|use|customtools|opus|sonnet|haiku|code|light|nightly|r7b|english|multilingual|mamba|\d+k))*`
 
+// unk: one plain lowercase word the seg list does not know, after a versioned
+// stem (gpt-6-luna). ponytail: 3-10 letters, once; a tail with digits or
+// several words (gpt-4o-hunter2-db-password) is still not a model id.
+const unk = `(?:-[a-z]{3,10})?`
+
 var families = []family{
-	{regexp.MustCompile(`^(?:gpt-\d+(?:\.\d+)?o?` + seg + `|gpt-oss-\d+b|gpt-image-\d(?:\.\d)?(?:-mini)?|chatgpt-4o-latest|o[134](?:-mini|-pro|-preview|-deep-research)(?:-high|-low|-\d{4}-\d{2}-\d{2})?|text-embedding-(?:3-small|3-large|ada-002)|dall-e-[23]|whisper-1|tts-1(?:-hd)?|(?:omni|text)-moderation-(?:latest|stable|\d{4}-\d{2}-\d{2}))$`),
+	{regexp.MustCompile(`^(?:gpt-\d+(?:\.\d+)?o?` + seg + unk + `|gpt-oss-\d+b|gpt-image-\d(?:\.\d)?(?:-mini)?|chatgpt-4o-latest|o[134](?:-mini|-pro|-preview|-deep-research)(?:-high|-low|-\d{4}-\d{2}-\d{2})?|text-embedding-(?:3-small|3-large|ada-002)|dall-e-[23]|whisper-1|tts-1(?:-hd)?|(?:omni|text)-moderation-(?:latest|stable|\d{4}-\d{2}-\d{2}))$`),
 		"openai", []string{"azure-openai", "openrouter", "bedrock", "openai"}, "openai"}, // gpt-oss also runs on Bedrock
-	{regexp.MustCompile(`^claude-(?:\d+(?:\.\d+)*|instant|opus|sonnet|haiku)` + seg + `(?:@\d{8})?$`), "anthropic", []string{"bedrock", "google-vertex", "openrouter", "anthropic"}, "anthropic"},
-	{regexp.MustCompile(`^(?:gemini-(?:\d+(?:\.\d+)*|pro|flash|ultra|nano|embedding|exp)` + seg + `|text-embedding-00\d|text-multilingual-embedding-00\d|imagen-\d(?:\.\d)?` + seg + `)$`), "google", []string{"google-vertex", "openrouter", "google-gemini"}, "google-gemini"},
+	{regexp.MustCompile(`^claude-(?:\d+(?:\.\d+)*|instant|opus|sonnet|haiku)` + seg + unk + `(?:@\d{8})?$`), "anthropic", []string{"bedrock", "google-vertex", "openrouter", "anthropic"}, "anthropic"},
+	{regexp.MustCompile(`^(?:gemini-(?:\d+(?:\.\d+)*|pro|flash|ultra|nano|embedding|exp)` + seg + unk + `|text-embedding-00\d|text-multilingual-embedding-00\d|imagen-\d(?:\.\d)?` + seg + `)$`), "google", []string{"google-vertex", "openrouter", "google-gemini"}, "google-gemini"},
 	{regexp.MustCompile(`^(?:command-(?:r7b|r|a|light|nightly)` + seg + `|(?:embed|rerank)-(?:english|multilingual|v\d+(?:\.\d+)?)` + seg + `)$`), "cohere", []string{"bedrock", "cohere"}, "cohere"},
-	{regexp.MustCompile(`^(?:mistral-(?:large|medium|small|tiny|embed|ocr|saba)|codestral|pixtral|ministral|magistral|open-mi[sx]tral|devstral|voxtral)` + seg + `$`), "mistral", []string{"bedrock", "openrouter", "mistral"}, "mistral"},
+	{regexp.MustCompile(`^(?:mistral-(?:large|medium|small|tiny|embed|ocr|saba)|codestral|pixtral|ministral|magistral|open-mi[sx]tral|devstral|voxtral)` + seg + `$`), "mistral", []string{"openrouter", "mistral"}, "mistral"}, // Bedrock ids carry a "mistral." prefix (bedrockModel)
 	{regexp.MustCompile(`^deepseek-(?:chat|reasoner|coder)` + seg + `$`), "deepseek", []string{"together", "fireworks", "openrouter", "bedrock", "deepseek"}, "deepseek"},
-	{regexp.MustCompile(`^grok-(?:\d+(?:\.\d+)*|beta|vision|code)` + seg + `$`), "xai", []string{"openrouter", "xai"}, "xai"},
+	{regexp.MustCompile(`^grok-(?:\d+(?:\.\d+)*|beta|vision|code)` + seg + unk + `$`), "xai", []string{"openrouter", "xai"}, "xai"},
 	{regexp.MustCompile(`^voyage-(?:\d+(?:\.\d+)*|large|code|finance|law|multilingual|multimodal|context|lite)` + seg + `$`), "voyage", []string{"voyage"}, "voyage"},
 	{regexp.MustCompile(`(?i)^(?:(?:meta-llama|mistralai|qwen|deepseek-ai)/[\w.-]+|google/gemma[\w.-]*|microsoft/phi[\w.-]*|llama-?[234][\w.-]*-(?:instruct|chat|\d+b)[\w.-]*|mixtral-[\w.-]+|qwen[\w.-]*-(?:instruct|chat|\d+b)[\w.-]*)$`), "open", []string{"groq", "together", "fireworks", "openrouter", "replicate", "huggingface", "bedrock", "ollama", "vllm", "tgi", "llamacpp", "hf-local"}, ""},
 }
 
 // bedrockModel: "anthropic.claude-3-haiku-20240307-v1:0" or a cross-region
 // inference profile "eu.anthropic.claude-...". Group 1 is the geo prefix.
-var bedrockModel = regexp.MustCompile(`^(?:(us|eu|apac|global|us-gov)\.)?(?:anthropic|amazon|meta|cohere|mistral|ai21|deepseek|qwen|openai|writer|stability)\.[\w.:-]+-v\d[\w.:-]*$`)
+// Newer ids drop the -vN suffix ("zai.glm-4.7-flash", "openai.gpt-oss-120b-1:0");
+// those need a hyphen and a digit, so "openai.types" or "meta.description" is
+// never a model (leads QA F2).
+var bedrockModel = regexp.MustCompile(`^(?:(us|eu|apac|global|us-gov)\.)?(?:(?:anthropic|amazon|meta|cohere|mistral|ai21|deepseek|qwen|openai|writer|stability)\.[\w.:-]+-v\d[\w.:-]*|(?:zai|moonshot|minimax|qwen|deepseek|openai|mistral|meta|google|nvidia)\.[a-z][\w.]*-[\w.:-]*\d[\w.:-]*)$`)
 
 // routePrefix: "<router>/<model>" ids (LiteLLM, OpenRouter, Fireworks). A prefix
 // naming a gateway attributes the model to that gateway; a vendor prefix only
@@ -504,7 +522,9 @@ var (
 	urlModelRe  = regexp.MustCompile(`/(?:models|deployments)/([\w.@-]+)`)
 	literalRe   = regexp.MustCompile("\"([^\"\\\\\\n]{2,160})\"|'([^'\\\\\\n]{2,160})'|`([^`\\\\\\n]{2,160})`")
 	cfgValueRe  = regexp.MustCompile(`[:=]\s*([\w./:@-]{2,160})\s*(?:#.*)?$`)
-	regionRe    = regexp.MustCompile(`(?i)\b(?:region(?:_?name)?|aws_?region|location)["']?\s*[:=]\s*["']([a-z]{2,}(?:-[a-z]+)+-?\d+)["']`)
+	// regionRe: group 1 the key (AI_GATEWAY_BEDROCK_REGION), group 2 the region,
+	// also behind a default (z.string().default("us-east-1"), ?? "x", getenv("K", "x")).
+	regionRe    = regexp.MustCompile(`(?i)\b((?:\w+_)?(?:region(?:_?name)?|aws_?region|location))["']?\s*[:=]\s*(?:[^"'\n,;]{0,60}?(?:\.default\(|\?\?|\|\||\bor\b)\s*|[\w.$]*(?:getenv|Getenv|get)\(\s*["'][^"']*["']\s*,\s*)?["']([a-z]{2,}(?:-[a-z]+)+-?\d+)["']`)
 	zdrRe       = regexp.MustCompile(`(?i)data_collection["']?\s*[:=]\s*["']deny|\bzdr["']?\s*[:=]\s*true|(?:zero_?data_?retention|zeroDataRetention)["']?\s*[:=]\s*(?:true|True|1)\b`)
 	filePurpose = regexp.MustCompile(`\bpurpose["']?\s*[:=]\s*["'](fine-tune|batch|assistants|vision|user_data|evals)["']`)
 	promptLogRe = regexp.MustCompile(`(?i)\b(?:logger|logging|log|console|slog|logrus|zap|fmt\.(?:print|fprint|sprint)\w*|log\.print\w*)(?:\.\w+)?\s*\((.*)`)
@@ -537,7 +557,11 @@ var appSignals = []appSignal{
 	{"secret-manager", regexp.MustCompile(`(?i)\bsecretsmanager\b|@aws-sdk/client-secrets-manager|SecretManagerServiceClient|\baccess_secret_version\b|\bget_secret_value\b|GetSecretValueCommand|azure\.keyvault|@azure/keyvault-secrets|\bhvac\.Client\b|\bdoppler\b|\b1password\b`), false, true},
 	{"mcp", regexp.MustCompile(`@modelcontextprotocol/(?:sdk|client|server|core)\b|^\s*(?:from\s+mcp(?:\.\w+)*\s+import|import\s+mcp\b)|github\.com/mark3labs/mcp-go|github\.com/modelcontextprotocol/go-sdk|"mcpServers"|\bmcp_servers\b|["']type["']\s*:\s*["']mcp["']|\bMultiServerMCPClient\(|\bMCPServer\w*\(|\bFastMCP\(|\bdefine_mcp\(|langchain_mcp_adapters|\bMCPClient\(|\b(?:experimental_)?createMCPClient\(|["']https?://[^"'\s]*/mcp/?["']`), false, false},
 	{"tool-definition", regexp.MustCompile(`^\s*@(?:tool|function_tool|mcp\.tool|server\.tool|app\.tool)\b|\.bind_?[tT]ools\(|\bcreate_react_agent\(|\bcreate_(?:deep_)?agent\(|\bdefine_deep_agent\(|\bAgentExecutor\(|\bFunctionTool(?:\.from_defaults)?\(|\.from_tools\(|\bStructuredTool\b|\btools\s*[:=]\s*\[\s*[^\]\s]|\btools:\s*\{\s*\w+\s*(?:,|\}|:\s*\w+\()|\btool\(\s*\{|\bactiveTools\b|\bfunction_?[dD]eclarations\b|["']type["']\s*:\s*["']function["']`), true, true},
-	{"kill-switch", regexp.MustCompile(`(?i)\b(?:(?:enable|disable)_?(?:ai|llm|gpt|openai|anthropic|genai|copilot)(?:_?features?)?|(?:ai|llm|gpt|genai|copilot)[_.-]?(?:features?[_.-]?)?(?:enabled|disabled|kill_?switch)|is_?ai_?enabled|aiEnabled|isAIEnabled|llmEnabled)\b`), false, false},
+	{"kill-switch", regexp.MustCompile(`(?i)\b(?:(?:enable|disable)_?(?:ai|llm|gpt|openai|anthropic|genai|copilot)(?:_?features?)?|(?:ai|llm|gpt|genai|copilot)[_.-]?(?:features?[_.-]?)?(?:enabled|disabled|kill_?switch)|is_?ai_?enabled|aiEnabled|isAIEnabled|llmEnabled)\b` +
+		// Leads QA F6: AI_GATEWAY_ENABLED, DASHBOARD_AGENT_ENABLED, aiGatewayEnabled, and
+		// an early return on a missing AI key (if (!env.OPENAI_API_KEY)). Case-sensitive
+		// so EMAIL_ENABLED / detailEnabled stay out.
+		`|(?-i:\b(?:[A-Z0-9]+_)*(?:AI|LLM|GPT|GENAI|AGENT|COPILOT)(?:_[A-Z0-9]+)*_(?:ENABLED|DISABLED)\b|\b[a-z]*(?:ai|Ai|AI|llm|Llm|agent|Agent)(?:[A-Z][a-z0-9]*)*(?:Enabled|Disabled)\b|\bif\s*\(?\s*(?:!\s*|not\s+)[\w.]*(?:OPENAI|ANTHROPIC|GEMINI|GOOGLE_AI|MISTRAL|COHERE|GROQ|XAI|DEEPSEEK|AI)_API_KEY\b)`), false, false},
 	{"unsafe-output-sink", regexp.MustCompile(`dangerouslySetInnerHTML|\.innerHTML\s*=|\bv-html\b|\beval\(|\bnew Function\(|\bmark_safe\(|\btemplate\.HTML\(|\bshell\s*=\s*True\b|(?:^|[^.\w])exec\(`), true, true},
 	{"audit-log", regexp.MustCompile(`(?i)\baudit_?\w*\s*[.(]`), true, true},
 	{"approval-gate", regexp.MustCompile(`(?i)\b(?:human_in_the_loop|interrupt_before|interrupt_after|needs_?approval|requires?_?approval|approval_required|needsApproval)\b`), false, true},

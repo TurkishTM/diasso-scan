@@ -95,9 +95,15 @@ runs:
         if [ -n "$prev" ]; then args+=(--diff "$prev"); fi
         if [ "$IN_FAIL" = "true" ] && [ -n "$prev" ]; then args+=(--fail-on-added); fi
         set +e
-        "$RUNNER_TEMP/ai-inventory-cli" "${args[@]}" -- "$IN_PATH" | tee -a "$GITHUB_STEP_SUMMARY"
-        rc=${PIPESTATUS[0]}
+        "$RUNNER_TEMP/ai-inventory-cli" "${args[@]}" -- "$IN_PATH" > "$RUNNER_TEMP/ai-inventory.txt"
+        rc=$?
         set -e
+        cat "$RUNNER_TEMP/ai-inventory.txt"
+        # A text fence keeps the aligned lines in the step summary.
+        { echo '```text'; cat "$RUNNER_TEMP/ai-inventory.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$rc" = 3 ]; then
+          sed -n -E 's/^added( \(customer-key\))?: (.*)$/::error::New AI subprocessor: \2/p' "$RUNNER_TEMP/ai-inventory.txt"
+        fi
         # Upload only reports ai-inventory wrote (0 = ok, 3 = subprocessor added).
         if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then echo "out=$out" >> "$GITHUB_OUTPUT"; fi
         exit "$rc"
