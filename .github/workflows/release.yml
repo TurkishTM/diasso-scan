@@ -25,13 +25,17 @@ jobs:
           go-version: "1.26.12"
       - run: go test -count=1 ./...
       # syft on PATH for the sboms stanza in .goreleaser.yaml (one SBOM per archive).
-      - uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           syft-version: "v1.57.2"
+      # Release notes = this tag's section of CHANGELOG.md (changelog is disabled in .goreleaser.yaml).
+      - run: |
+          awk -v h="## ${GITHUB_REF_NAME} " 'index($0,h)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md" || { echo "no CHANGELOG section for ${GITHUB_REF_NAME}"; exit 1; }
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "v2.20.2"
-          args: release --clean
+          args: release --clean --release-notes ${{ runner.temp }}/notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # SLSA build provenance for every file in checksums.txt.

@@ -26,9 +26,10 @@ type provider struct {
 // inventory. Bump it in any release that changes what a rule detects or how
 // a finding is credited: --diff uses it to tell a rule change from a code
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
-// 5 = v0.3.2
+// 5 = v0.3.2,
+// 6 = v0.3.3
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 5
+const RulesVersion = 6
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -294,6 +295,11 @@ var providers = []provider{
 		Calls: []string{`\bDocument(?:Intelligence|Analysis)Client\(`}},
 	{ID: "azure-vision", Name: "Azure AI Vision", Kind: "llm",
 		Py: []string{"azure.ai.vision"}, Pip: []string{"azure-ai-vision-imageanalysis"}, NPM: []string{"@azure-rest/ai-vision-image-analysis"}, Calls: []string{`\bImageAnalysisClient\(`}},
+	{ID: "google-vision", Name: "Google Cloud Vision API", Kind: "llm", // bench run 8 X4: roboflow's OCR block
+		Py: []string{"google.cloud.vision"}, Pip: []string{"google-cloud-vision"}, NPM: []string{"@google-cloud/vision"}, Go: []string{"cloud.google.com/go/vision"},
+		Hosts: []string{`vision\.googleapis\.com`}, Calls: []string{`\bImageAnnotatorClient\(`}},
+	{ID: "chutes", Name: "Chutes", Kind: "llm", Env: []string{"CHUTES_API_KEY"}, Hosts: []string{`(?:llm|api)\.chutes\.ai`}},   // bench run 8 X4: NEAR AI's attested partner
+	{ID: "tinfoil", Name: "Tinfoil", Kind: "llm", Env: []string{"TINFOIL_API_KEY"}, Hosts: []string{`inference\.tinfoil\.sh`}}, // bench run 8 X4: NEAR AI's attested partner
 
 	{ID: "pinecone", Name: "Pinecone", Kind: "vector-db",
 		Py: []string{"pinecone", "langchain_pinecone", "llama_index.vector_stores.pinecone"}, Pip: []string{"pinecone-client"},
@@ -738,7 +744,7 @@ type appSignal struct {
 var appSignals = []appSignal{
 	{"redaction", regexp.MustCompile(`(?i)\b(?:redact\w*|anonymi[sz]e\w*|scrub\w*|deidentif\w*|pseudonymi[sz]e\w*|(?:mask|strip|remove)_?(?:pii|email|phone|sensitive)\w*)\s*\(|\bpresidio_(?:analyzer|anonymizer)\b|\bscrubadub\b`), true, true},
 	{"secret-manager", regexp.MustCompile(`(?i)\bsecretsmanager\b|@aws-sdk/client-secrets-manager|SecretManagerServiceClient|\baccess_secret_version\b|\bget_secret_value\b|GetSecretValueCommand|azure\.keyvault|@azure/keyvault-secrets|\bhvac\.Client\b|\bdoppler\b|\b1password\b`), false, true},
-	{"mcp", regexp.MustCompile(`@modelcontextprotocol/(?:sdk|client|server|core)\b|^\s*(?:from\s+mcp(?:\.\w+)*\s+import|import\s+mcp\b)|github\.com/mark3labs/mcp-go|github\.com/modelcontextprotocol/go-sdk|"mcpServers"|\bmcp_servers\b|["']type["']\s*:\s*["']mcp["']|\bMultiServerMCPClient\(|\bMCPServer\w*\(|\bFastMCP\(|\bdefine_mcp\(|langchain_mcp_adapters|\bMCPClient\(|\b(?:experimental_)?createMCPClient\(|["']https?://[^"'\s]*/mcp/?["']`), false, false},
+	{"mcp", regexp.MustCompile(`@modelcontextprotocol/(?:sdk|client|server|core)\b|^\s*(?:from\s+mcp(?:\.\w+)*\s+import|import\s+mcp\b)|github\.com/mark3labs/mcp-go|github\.com/modelcontextprotocol/go-sdk|"mcpServers"|\bmcp_servers\b|["']type["']\s*:\s*["']mcp["']|\bMultiServerMCPClient\(|\bMCPServer\w*\(|\bFastMCP\(|\bdefine_mcp\(|langchain_mcp_adapters|\bMCPClient\(|\b(?:experimental_)?createMCPClient\(|["'\x60]https?://[^"'\s\x60]*/mcp/?["'\x60]|["'\x60]https?://[^/"'\s\x60]+/mcp/[^"'\s\x60]*["'\x60]`), false, false}, // the last: an MCP server below /mcp, which scanFile drops as a URL (run 8 X3)
 	{"tool-definition", regexp.MustCompile(`^\s*@(?:tool|function_tool|mcp\.tool|server\.tool|app\.tool)\b|\.bind_?[tT]ools\(|\bcreate_react_agent\(|\bcreate_(?:deep_)?agent\(|\bdefine_deep_agent\(|\bAgentExecutor\(|\bFunctionTool(?:\.from_defaults)?\(|\.from_tools\(|\bStructuredTool\b|\btools\s*[:=]\s*\[\s*[^\]\s]|\btools:\s*\{\s*\w+\s*(?:,|\}|:\s*\w+\()|\btool\(\s*\{|\bactiveTools\b|\bfunction_?[dD]eclarations\b|["']type["']\s*:\s*["']function["']`), true, true},
 	{"kill-switch", regexp.MustCompile(`(?i)\b(?:(?:enable|disable)_?(?:ai|llm|gpt|openai|anthropic|genai|copilot)(?:_?features?)?|(?:ai|llm|gpt|genai|copilot)[_.-]?(?:features?[_.-]?)?(?:enabled|disabled|kill_?switch)|is_?ai_?enabled|aiEnabled|isAIEnabled|llmEnabled)\b` +
 		// Leads QA F6: AI_GATEWAY_ENABLED, DASHBOARD_AGENT_ENABLED, aiGatewayEnabled, and

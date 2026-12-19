@@ -193,6 +193,17 @@ func devPath(rel string) bool {
 		if devDirRe.MatchString(d) || d == "community" && i > 0 && catalogDirRe.MatchString(dirs[i-1]) {
 			return true
 		}
+		// An ETL source connector (Airbyte's connectors/source-openai, Estuary's
+		// top-level source-anthropic, PostHog's warehouse_sources/sources/groq) reads
+		// the customer's own vendor account: no customer data goes to the vendor
+		// (bench run 8 X6). Destination connectors still count. A top-level
+		// source-* folder counts only when it names a vendor id, so a product
+		// folder like source-app stays product. ponytail: the Airbyte / Estuary /
+		// PostHog naming only.
+		if src, ok := strings.CutPrefix(d, "source-"); ok && (i > 0 && dirs[i-1] == "connectors" || i == 0 && byID[strings.TrimSuffix(src, "-native")] != nil) ||
+			d == "sources" && i > 0 && strings.HasSuffix(dirs[i-1], "_sources") {
+			return true
+		}
 		switch {
 		// Any dot-folder (.github, .claude, .agents, .circleci, .devcontainer):
 		// CI, coding-agent and editor state, never the product.
@@ -995,8 +1006,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			m := []string{tline[mi[0]:mi[1]], tline[mi[2]:mi[3]], tline[mi[4]:mi[5]], tline[mi[6]:mi[7]]}
 			h := strings.ReplaceAll(strings.ToLower(m[2]), "x0tmpl", "*")
 			id, region := matchHost(strings.ReplaceAll(h, "*", "x0tmpl"))
-			if id == "github-copilot" && strings.HasPrefix(m[3], "/mcp") {
-				id = "" // api.githubcopilot.com/mcp/: GitHub's MCP tool server, not the Copilot model API (bench v0.3.0 V3)
+			if mcpPathRe.MatchString(m[3]) {
+				// An MCP server (api.githubcopilot.com/mcp/, mcp.exa.ai/mcp in an MCP
+				// catalog): MCP use (appSignals), not a model or search API, and not an
+				// unlisted AI endpoint (bench v0.3.0 V3, run 8 X3). ponytail: the
+				// /mcp path only; an MCP server on another path stays a host.
+				continue
 			}
 			if id == "" {
 				id = pathVendor(h + m[3])
@@ -1186,6 +1201,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					continue // createAnthropic().tools.x(): a tool definition, no request
 				}
 				host, port, set, optional := baseURL(w)
+				if set && host == "" && !optional && ownBaseVarRe[strings.Contains(name, "Anthropic")].MatchString(w) {
+					optional = true // baseURL: config.OPENAI_BASE_URL: the vendor's own override setting, unset = the vendor (bench run 8 X2)
+				}
 				if set && host == "" && azureHintRe.MatchString(w) { // createOpenAICompatible({ name: "azure-foundry", headers: { "api-key": k } }) (bench R2)
 					host = "azure"
 				}
@@ -1895,7 +1913,16 @@ func ctxPrefix(lines []string, i int, pre string) string {
 	if strings.TrimSpace(pre) != "" {
 		return pre
 	}
-	return strings.Join(lines[max(0, i-3):i], "\n") + "\n" + pre
+	// The 3 lines above, after skipping the blank (comment-stripped) lines right
+	// above the value: comments between fetch( and its URL argument hid the call
+	// (bench run 8 X9).
+	var ctx []string
+	for j := i - 1; j >= 0 && len(ctx) < 3; j-- {
+		if len(ctx) > 0 || strings.TrimSpace(lines[j]) != "" {
+			ctx = append([]string{lines[j]}, ctx...)
+		}
+	}
+	return strings.Join(ctx, "\n") + "\n" + pre
 }
 
 func sentPre(pre string, loose bool) bool {
@@ -2165,6 +2192,7 @@ var (
 	identRe       = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
 	// apiURLRe: a URL that looks like an API (api / mcp host, or an /api,
 	// /mcp, /v1 path), not a docs or console page.
+	mcpPathRe  = regexp.MustCompile(`^/mcp(?:/|$)`)
 	apiURLRe   = regexp.MustCompile(`(?i)^(?:api|mcp|inference)[.-]|/(?:api|mcp|v\d+)(?:/|$)`)
 	tmplHostRe = regexp.MustCompile(`\$?\{[^{}\s"'\x60]{1,60}\}`)
 )
@@ -2485,6 +2513,15 @@ var (
 	azureVarRe  = regexp.MustCompile(`(?i)\bazure_openai_\w`)
 	azureHintRe = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
 	ollamaVarRe = regexp.MustCompile(`(?i)\bollama_\w`)
+	// ownBaseVarRe: a base-URL value read from the carrier vendor's own override
+	// setting (config.OPENAI_BASE_URL, settings.ANTHROPIC_API_BASE), by carrier:
+	// false = OpenAI, true = Anthropic. ponytail: a name match; a deployment that
+	// points OPENAI_BASE_URL elsewhere is still read as OpenAI, as with
+	// process.env.OPENAI_BASE_URL (optionalRe).
+	ownBaseVarRe = map[bool]*regexp.Regexp{
+		false: regexp.MustCompile(`(?i)\bbase_?url\b["']?\s*[:=]\s*[\w.\[\]"']*\bOPENAI_(?:API_)?BASE(?:_?URL)?\b`),
+		true:  regexp.MustCompile(`(?i)\bbase_?url\b["']?\s*[:=]\s*[\w.\[\]"']*\bANTHROPIC_(?:API_)?BASE(?:_?URL)?\b`),
+	}
 )
 
 // argValue returns one argument expression: up to the first ',' ')' '}' or

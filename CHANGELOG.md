@@ -2,6 +2,17 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.3.3 (2026-12-19)
+
+Fixes from bench run 8 (10 company product repos at pinned commits, bug classes X2, X3, X4, X6 and X9). On those repos 39 of the 42 scored rows are right, up from 35 of 62 in v0.3.2.
+
+- Rules version 6. A `--diff` against a v0.3.2 baseline lists vendors found only by the new rules as "added (scanner update)".
+- An OpenAI or Anthropic client whose base URL comes from that vendor's own override setting (`baseURL: config.OPENAI_BASE_URL`, `base_url=settings.ANTHROPIC_BASE_URL`) now counts as a call to that vendor, as `process.env.OPENAI_BASE_URL` already did. The "endpoint set by configuration" row stays, because the setting can point elsewhere. v0.3.2 showed OpenAI as "mentioned" for Firecrawl's `createOpenAI` in `generic-ai.ts`.
+- A URL whose path starts with `/mcp` is an MCP server. It shows up as MCP use, including deeper paths like `/mcp/sse` and URLs in template strings, and is no longer listed as an unlisted AI endpoint or a call to the vendor's API. Until now only GitHub's MCP server got this treatment. inkeep's MCP catalog (`mcp.exa.ai/mcp`, `mcp.granola.ai/mcp` and 8 more) drops 9 unlisted endpoints and an Exa "called" row, and lobe-chat's official MCP list drops 19 unlisted endpoints and a Parallel row.
+- New vendors: Google Cloud Vision API (`vision.googleapis.com`, `google-cloud-vision`, `@google-cloud/vision`; roboflow's OCR block), Chutes (`llm.chutes.ai`, `api.chutes.ai`) and Tinfoil (`inference.tinfoil.sh`).
+- ETL source connectors read the customer's own account at a vendor (`source-openai` pulls the organization usage API, `source-anthropic` pulls cost reports), so their requests are not calls and their findings show as mentioned. This covers Airbyte's `connectors/source-*`, PostHog's `warehouse_sources/sources/<vendor>` and top-level folders like Estuary's `source-anthropic`. A top-level `source-*` folder only counts when the rest of its name is a vendor id, so a product folder such as `source-app` still reports its calls. Destination connectors still count.
+- A request URL on its own line counts as sent when comment lines sit between it and the call (`fetch(`, a comment, then the URL). The scanner looked only at the 3 lines above the URL, so 3 comment lines hid PostHog's ElevenLabs text-to-speech request in its desktop app.
+
 ## v0.3.2 (2026-12-19)
 
 Fixes from bench run 7 (10 new repos at pinned commits, bugs W1-W4): vendors shown as "mentioned" that the app calls, registry base URLs that were not listed, and 3 wrong rows.
