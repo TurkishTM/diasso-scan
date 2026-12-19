@@ -62,7 +62,7 @@ Full, unedited reports for three public repos are in [`examples/`](examples/). A
 
 - **`AI-SUBPROCESSORS.md`**: a subprocessor page draft, one row per vendor with purpose, data categories, models, regions, retention flags and evidence.
 - **`ai-questionnaire-draft.md`**: draft answers to 31 AI questionnaire rows, each marked "Evidence in code", "Partly from code: needs policy answer" or "Needs policy answer".
-- **`ai-subprocessors.json`**: the same inventory for scripts and CI ([schema](docs/usage.md#json-schema-diasso-ai-inventoryv1)).
+- **`ai-subprocessors.json`**: the same inventory for scripts and CI ([schema](docs/usage.md#json-schema-diassoai-inventoryv1)).
 - **A change gate**: `--diff previous.json --fail-on-added` exits 3 when a pull request adds a vendor, so subprocessor change notices don't get missed.
 
 ## What it detects
