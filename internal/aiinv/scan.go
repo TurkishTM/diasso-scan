@@ -795,9 +795,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	if aiFile {
 		out = append(out, Finding{File: rel, Kind: "ai-file"}) // marks the file AI-related; never output
 	}
-	var own map[string]bool // class names this file imports from the repo's own code
+	var own map[string]bool        // class names this file imports from the repo's own code
+	var params map[string][]string // positional parameters of the callees this file defines
 	if code {
 		own = ownNames(rel, kind, lines)
+		params = paramNames(kind, lines)
 		for _, c := range wrapClasses(kind, lines) {
 			out = append(out, Finding{File: rel, Kind: "wrap-class", Match: c}) // read by resolve; never output
 		}
@@ -1000,9 +1002,19 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				id = pathVendor(h + m[3])
 			}
 			// A consumer web host (claude.ai, chatgpt.com) counts only as a request
-			// URL, never through a url: key in a listing (leads QA T5).
-			sent, name := canSend && sentAt(lines, i, tline, mi[0], (id != "" || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
+			// URL, never through a url: key in a listing (leads QA T5). Nor does a
+			// vendor's bare site root (url: 'https://metaso.cn/' in a mini-app
+			// list, bench run 7 W4); a cluster host's root (x.cloud.qdrant.io) still does.
+			siteRoot := strings.Trim(m[3], "/") == "" && strings.TrimPrefix(h, "www.") == regDomain(h)
+			sent, name := canSend && sentAt(lines, i, tline, mi[0], (id != "" && !siteRoot || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
 			sent = sent || jsonBase && id != "" && baseKeyRe.MatchString(valuePrefix(tline, mi[0]))
+			// addr: set under a base-URL key. The slot of an address parameter
+			// (W1) sends the value but is not addr: a helper's endpoint
+			// parameter takes any URL, weather and billing APIs too.
+			addr := sent && baseKeyRe.MatchString(ctxPrefix(lines, i, valuePrefix(tline, mi[0])))
+			if code && canSend && urlGetterRe.MatchString(argParam(params, valuePrefix(tline, mi[0]))) {
+				sent = true
+			}
 			if canSend && !sent && code && id != "" && !webHost(h) && returnRe.MatchString(tline[:mi[0]]) && urlGetter(lines, i) {
 				sent = true // AIProvider::Groq => Ok("https://api.groq.com/..."), in fn get_base_url
 			}
@@ -1019,7 +1031,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				hosts[h] = sent || !strings.HasPrefix(id, "endpoint:") // a pending unlisted host may still be an outbound host
 				e := f("endpoint", id, h)
 				// A chat / generation-shaped path makes the request AI-related in any file.
-				e.aiOnly = strings.HasPrefix(id, "endpoint:") && !aiPathRe.MatchString(m[3])
+				// So does an address setting next to an LLM client name (a provider
+				// registry file that imports no AI library; bench run 7 W3), unless it
+				// is an OAuth login URL (tokenEndpoint: 'https://auth.openai.com/oauth/token').
+				// A base URL that names the API it speaks (openai.qiniu.com/v1,
+				// api.longcat.chat/openai/v1) needs no client name near it.
+				e.aiOnly = strings.HasPrefix(id, "endpoint:") && !aiPathRe.MatchString(m[3]) &&
+					!(addr && !authPathRe.MatchString(m[3]) && (aiDialectURLRe.MatchString(h+m[3]) || aiIdentNear(lines, i)))
 				e.assign = name
 				// Anywhere else an unlisted host is an AI endpoint only when its call
 				// site carries an AI payload or path (bench bug 1): a weather,
@@ -1254,6 +1272,23 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					}
 				}
 				add(&out, v)
+			}
+			// The app's own class that subclasses a vendor SDK class (class
+			// GeminiChatModel(ChatGoogleGenerativeAI):) uses that vendor (bench run
+			// 7 W2). Not a carrier class (ChatOpenAI: its base URL decides), an SDK
+			// error or warning, or a data type (types.Part, openai.BaseModel).
+			if m := pyBasesRe.FindStringSubmatch(line); kind == "py" && m != nil {
+				for _, b := range strings.Split(m[2], ",") {
+					b = strings.TrimSpace(b)
+					root, _, _ := strings.Cut(b, ".")
+					last := b[strings.LastIndexByte(b, '.')+1:]
+					if id := sdk[root]; id != "" && !vseen[id] && identRe.MatchString(last) && last[0] >= 'A' && last[0] <= 'Z' &&
+						!redirectCtor[last] && !errClassRe.MatchString(last) && !strings.HasSuffix(last, "Warning") && last != "BaseModel" &&
+						root != "types" && !strings.Contains(b, ".types.") {
+						vseen[id] = true
+						add(&out, f("vendor-call", id, "class "+m[1]+"("+b+")"))
+					}
+				}
 			}
 			if m := sdkDeco.FindStringSubmatch(line); m != nil && !vseen[sdk[m[1]]] {
 				vseen[sdk[m[1]]] = true
@@ -1559,6 +1594,25 @@ func aiCallSite(lines []string, i int) bool {
 	return false
 }
 
+// aiIdentNear: an LLM client used near line i (aiClientUseRe), outside prose
+// strings ("enables LLMs to ..." in a description) and declarations. ponytail:
+// a fixed window of 6 lines before (the registry call that opens the object,
+// a few keys above its baseUrl) and 12 after, like aiCallSite.
+func aiIdentNear(lines []string, i int) bool {
+	prose := func(s string) string {
+		if strings.Contains(s, " ") {
+			return `""`
+		}
+		return s
+	}
+	for _, l := range lines[max(0, i-6):min(len(lines), i+13)] {
+		if len(l) <= 2000 && !pyImportRe.MatchString(l) && !jsImportRe.MatchString(l) && aiClientUseRe.MatchString(declNameRe.ReplaceAllString(literalRe.ReplaceAllStringFunc(l, prose), "")) {
+			return true
+		}
+	}
+	return false
+}
+
 // returnRe / fnNameRe / urlGetterRe: a vendor URL returned (return, a match
 // arm, Ok(...)) by a function named for a base URL or endpoint is an address
 // setting (leads QA W1). ponytail: the nearest function definition above, 60
@@ -1566,7 +1620,7 @@ func aiCallSite(lines []string, i int) bool {
 var (
 	returnRe    = regexp.MustCompile(`(?:\breturn|=>|\bOk\()\s*["'\x60]?$`)
 	fnNameRe    = regexp.MustCompile(`\b(?:fn|def|func|function)\s+(?:\([^)]*\)\s*)?(\w+)\s*[(<]`)
-	urlGetterRe = regexp.MustCompile(`(?i)base_?url|api_?base|endpoint|api_?url`)
+	urlGetterRe = regexp.MustCompile(`(?i)base_?url|api_?base|endpoint|api_?url|api_?host`)
 )
 
 func urlGetter(lines []string, i int) bool {
@@ -1578,6 +1632,103 @@ func urlGetter(lines []string, i int) bool {
 	return false
 }
 
+// paramNames: the positional parameters of the classes and functions this
+// file defines: a Python class's annotated fields (a dataclass), a def's or
+// a JS function's parameters. A URL passed in the slot of one named for an
+// address (endpoint, base_url, defaultApiHost) is an address setting, as if
+// passed by that key (bench run 7 W1: deer-flow's
+// ManagedModelProvider("anthropic", "Anthropic", "https://api.anthropic.com")).
+// ponytail: same-file definitions only, no inheritance; a class's fields are
+// read up to its first def, a parameter list over 20 lines at most.
+var (
+	pyClassRe = regexp.MustCompile(`^class\s+(\w+)\b[^:]*:\s*$`)
+	pyFieldRe = regexp.MustCompile(`^\s+(\w+)\s*:\s*[^\s=]`)
+	pyBasesRe = regexp.MustCompile(`^\s*class\s+(\w+)\s*\(([^)]*)\)\s*:`)
+	fnDefRe   = regexp.MustCompile(`^\s*(?:export\s+)?(?:async\s+)?(?:def|function)\s+(\w+)\s*\(`)
+)
+
+func paramNames(kind string, lines []string) map[string][]string {
+	out := map[string][]string{}
+	cls := ""
+	for i, l := range lines {
+		if kind == "py" {
+			if m := pyClassRe.FindStringSubmatch(l); m != nil {
+				cls = m[1]
+				continue
+			}
+			if t := strings.TrimSpace(l); cls != "" && t != "" {
+				if m := pyFieldRe.FindStringSubmatch(l); m != nil && !strings.HasPrefix(t, "def ") {
+					out[cls] = append(out[cls], m[1])
+				} else if t[0] != '@' && t[0] != '"' && t[0] != '\'' {
+					cls = ""
+				}
+			}
+		}
+		m := fnDefRe.FindStringSubmatchIndex(l)
+		if m == nil {
+			continue
+		}
+		text := strings.Join(lines[i:min(len(lines), i+20)], "\n")[m[1]:]
+		var names []string
+		depth, start := 0, 0
+		for k := 0; k < len(text) && depth >= 0; k++ {
+			switch c := text[k]; {
+			case c == '(' || c == '[' || c == '{' || c == '<':
+				depth++
+			case c == ')' || c == ']' || c == '}' || c == '>' && (k == 0 || text[k-1] != '='):
+				depth--
+			}
+			if depth < 0 || depth == 0 && text[k] == ',' {
+				p := leadIdentRe.FindString(strings.TrimLeft(text[start:k], " \t\n*"))
+				if p != "self" && p != "cls" {
+					names = append(names, p)
+				}
+				start = k + 1
+			}
+		}
+		out[l[m[2]:m[3]]] = names
+	}
+	return out
+}
+
+// argParam: the parameter name for the value whose code before it, on its
+// line, is pre: a positional argument of a call to a callee in params ("" if
+// not, or if the argument is passed by keyword or inside a list or object).
+func argParam(params map[string][]string, pre string) string {
+	pre = literalRe.ReplaceAllString(pre, `""`)
+	depth, idx := 0, 0
+	for k := len(pre) - 1; k >= 0; k-- {
+		switch c := pre[k]; c {
+		case ')', ']', '}':
+			depth++
+		case '[', '{':
+			if depth == 0 {
+				return ""
+			}
+			depth--
+		case '=':
+			if depth == 0 && idx == 0 {
+				return "" // a keyword argument: its key decides (baseKeyRe)
+			}
+		case ',':
+			if depth == 0 {
+				idx++
+			}
+		case '(':
+			if depth > 0 {
+				depth--
+				continue
+			}
+			m := callNameRe.FindStringSubmatch(pre[:k])
+			if m == nil || idx >= len(params[m[2]]) {
+				return ""
+			}
+			return params[m[2]][idx]
+		}
+	}
+	return ""
+}
+
 // valueDefault: what may stand between a key and its value: an env / config
 // read with this value as its default, or the other side of || ?? or ?:.
 const valueDefault = `(?:<%=\s*)?(?:(?:[^=!<>,;{}()]|\([^()=]*\))*?(?:\|\||\?\?|\bor\b|\belse\b|\?|:)\s*|[\w.$]*(?:getenv|Getenv|LookupEnv|get|fetch)\(\s*["'][^"']*["']\s*,\s*)?`
@@ -1585,10 +1736,10 @@ const valueDefault = `(?:<%=\s*)?(?:(?:[^=!<>,;{}()]|\([^()=]*\))*?(?:\|\||\?\?|
 var (
 	// baseKeyRe: the text before a value is an address setting: a key or
 	// variable named like a base URL or URL (base_url=, baseURL:, YAML
-	// base-url:, OPEN_ROUTER_BASE_URL =, azureEndpoint =, url:), possibly
+	// base-url:, OPEN_ROUTER_BASE_URL =, azureEndpoint =, apiHost:, url:), possibly
 	// behind an env / config default (os.getenv("X", ...), process.env.X ||
 	// ..., x or ..., c ? a : ...). Never a comparison (==, !=, startswith).
-	baseKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*(?:base[_-]?ur[il]|api[_-]?base(?:[_-]?ur[il])?|[_-]base|endpoint|server[_-]?ur[il])["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
+	baseKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*(?:base[_-]?ur[il]|api[_-]?base(?:[_-]?ur[il])?|[_-]base|endpoint|server[_-]?ur[il]|api[_-]?host)["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
 	// urlKeyRe: a key or variable named url / uri. It is an address for a
 	// vendor API host, but for other hosts only when the URL looks like an API
 	// (provider_url, docsUrl, logo_uri name web pages).
@@ -1638,14 +1789,26 @@ var (
 	// aiIdentRe: an LLM client, class or LLM tracer next to the request
 	// (createOpenAI(), class X(OpenAILLM), ArizeTracerOptions). aiHostRe: a
 	// host named for AI.
-	aiIdentRe   = regexp.MustCompile(`\w*(?:LLM|Tracer|(?i:openai|anthropic|gemini|chatmodel|languagemodel))\w*`)
-	aiHostRe    = regexp.MustCompile(`(?i)\.ai$|(?:^|[.-])(?:llms?|gpt|ai|genai|inference)(?:[.-]|$)`)
-	aiPayloadRe = regexp.MustCompile(`["']?\b(?:messages|prompt|max_tokens|maxTokens|max_completion_tokens|max_new_tokens|system_prompt|systemPrompt|stop_sequences|model|model_name|modelName|modelId)\b["']?\s*\]?\s*[:=]|[{,]\s*(?:model|messages|prompt)\s*[,}]`)
+	aiIdentRe = regexp.MustCompile(`\w*(?:LLM|Tracer|(?i:openai|anthropic|gemini|chatmodel|languagemodel))\w*`)
+	// aiClientUseRe (W3, aiIdentNear): an LLM client named where it is used: a
+	// call (openaiCompatible({), a member (ModelProviderType.OpenAI), a value
+	// (adapterFamily: 'openai', "type": "openai_chat_completion") or a quoted
+	// key ('openai-responses': {). Not a declared name or a bare key
+	// (OPENAI_MODEL = ..., function OpenAISettings(), OpenAI: 'openai.png'), and
+	// not a tracer: an OTel TracerProvider sits next to collector endpoints.
+	// declNameRe drops the declared names first.
+	aiClientUseRe  = regexp.MustCompile(`[\w$]*(?:LLM|(?i:openai|anthropic|gemini|chatmodel|languagemodel))[\w$]*\s*\(|[\w$\])]\.[\w$]*(?:LLM|(?i:openai|anthropic|gemini|chatmodel|languagemodel))|[:=]\s*["'\x60]?[\w$-]*(?:LLM|(?i:openai|anthropic|gemini|chatmodel|languagemodel))[\w$-]*(?:["'\x60]|\s*[,;)}]|\s*$)|["'\x60][\w-]*(?:LLM|(?i:openai|anthropic|gemini|chatmodel|languagemodel))[\w-]*["'\x60]\s*:`)
+	aiDialectURLRe = regexp.MustCompile(`(?i)(?:^|[./-])(?:openai|anthropic|gemini)(?:[./-]|$)`)
+	declNameRe     = regexp.MustCompile(`\b(?:function|def|class|interface|type|const|let|var)\s+[\w$]+`)
+	aiHostRe       = regexp.MustCompile(`(?i)\.ai$|(?:^|[.-])(?:llms?|gpt|ai|genai|inference)(?:[.-]|$)`)
+	aiPayloadRe    = regexp.MustCompile(`["']?\b(?:messages|prompt|max_tokens|maxTokens|max_completion_tokens|max_new_tokens|system_prompt|systemPrompt|stop_sequences|model|model_name|modelName|modelId)\b["']?\s*\]?\s*[:=]|[{,]\s*(?:model|messages|prompt)\s*[,}]`)
 	// nonAIHostRe: search, scrape and code-host APIs, status pages, docs sites
 	// (docs.cohere.com, inference-docs.cerebras.ai as a modelsUrl; bench v0.3.0
-	// V5). Not AI vendors, so never an "Unlisted AI endpoint" (see the supported
-	// web vendors in the README).
-	nonAIHostRe = regexp.MustCompile(`^status\.|^(?:[a-z0-9-]+-)?docs\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
+	// V5), chat and social platforms (a WeCom channel, a LinkedIn OAuth URL;
+	// bench run 7 W4). Not AI vendors, so never an "Unlisted AI endpoint" (see
+	// the supported web vendors in the README). ponytail: a list of names.
+	nonAIHostRe = regexp.MustCompile(`^status\.|^(?:[a-z0-9-]+-)?docs\.|(?:^|\.)(?:qq\.com|linkedin\.com|dingtalk\.com|feishu\.cn|larksuite\.com|slack\.com|discord\.com|telegram\.org|google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
+	authPathRe  = regexp.MustCompile(`(?i)/(?:oauth2?|deviceauth|token|authorize|userinfo|revoke|introspect|jwks|\.well-known|login)(?:[/?#]|$)`)
 	urlCtorRe   = regexp.MustCompile(`(?:\bnew\s+)?\bURL\(\s*$`)
 )
 

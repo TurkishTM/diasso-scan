@@ -25,9 +25,10 @@ type provider struct {
 // RulesVersion is the version of the detection rules, written into every
 // inventory. Bump it in any release that changes what a rule detects or how
 // a finding is credited: --diff uses it to tell a rule change from a code
-// change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1
+// change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
+// 5 = v0.3.2
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 4
+const RulesVersion = 5
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -119,8 +120,8 @@ var providers = []provider{
 	// sends data to that vendor, not to OpenAI (see carrierCtorRe).
 	{ID: "moonshot", Name: "Moonshot AI (Kimi)", Kind: "llm", Env: []string{"MOONSHOT_API_KEY"}, Hosts: []string{`api\.moonshot\.(?:ai|cn)`}, Web: []string{`kimi\.moonshot\.cn`, `(?:www\.)?kimi\.com`}},
 	{ID: "dashscope", Name: "Alibaba Cloud Model Studio (DashScope / Qwen)", Kind: "llm",
-		Py: []string{"dashscope"}, Env: []string{"DASHSCOPE_API_KEY"}, Hosts: []string{`dashscope(?:-intl|-us)?\.aliyuncs\.com`}, Calls: []string{`\bChatTongyi\(`}},
-	{ID: "minimax", Name: "MiniMax", Kind: "llm", Env: []string{"MINIMAX_API_KEY"}, Hosts: []string{`api\.minimaxi?\.(?:io|com|chat)`}},
+		Py: []string{"dashscope"}, Env: []string{"DASHSCOPE_API_KEY"}, Hosts: []string{`(?:[a-z0-9-]+\.)?dashscope(?:-intl|-us)?\.aliyuncs\.com`}, Calls: []string{`\bChatTongyi\(`}},
+	{ID: "minimax", Name: "MiniMax", Kind: "llm", Env: []string{"MINIMAX_API_KEY"}, Hosts: []string{`api\.minimaxi?\.(?:io|com|chat|cn)`}},
 	{ID: "nebius", Name: "Nebius AI Studio", Kind: "llm", Env: []string{"NEBIUS_API_KEY"}, Hosts: []string{`api\.(?:studio|tokenfactory)\.nebius\.(?:ai|com)`}},
 	{ID: "siliconflow", Name: "SiliconFlow", Kind: "llm", Env: []string{"SILICONFLOW_API_KEY"}, Hosts: []string{`api\.siliconflow\.(?:cn|com)`}},
 	{ID: "zhipu", Name: "Zhipu AI / Z.ai (GLM)", Kind: "llm", Py: []string{"zhipuai"}, Env: []string{"ZHIPUAI_API_KEY"}, Hosts: []string{`open\.bigmodel\.cn`, `api\.z\.ai`}, Web: []string{`chatglm\.cn`}},
@@ -277,6 +278,12 @@ var providers = []provider{
 	{ID: "querit", Name: "Querit (search API)", Kind: "web", Hosts: []string{`api\.querit\.ai`}},
 	{ID: "metaso", Name: "Metaso (search API)", Kind: "web", Hosts: []string{`metaso\.cn`}},
 	{ID: "groundroute", Name: "GroundRoute (search API)", Kind: "web", Hosts: []string{`api\.groundroute\.ai`}},
+	// Bench run 7 (cherry-studio web-search catalog): search and crawl APIs
+	// that take the user's query, named like Tavily, not "Unlisted AI endpoint".
+	{ID: "tencent-wsa", Name: "Tencent Cloud Web Search API (Yuanbao)", Kind: "web", Hosts: []string{`api\.wsa\.cloud\.tencent\.com`}},
+	{ID: "crawl4ai", Name: "Crawl4AI Cloud (crawl API)", Kind: "web", Hosts: []string{`api\.crawl4ai\.com`}},
+	{ID: "desearch", Name: "Desearch (search API)", Kind: "web", Hosts: []string{`api\.desearch\.ai`}},
+	{ID: "serpkite", Name: "SerpKite (search API)", Kind: "web", Hosts: []string{`api\.serpkite\.com`}},
 	{ID: "spider", Name: "Spider (crawl API)", Kind: "web", Py: []string{"spider"}, Pip: []string{"spider-client"}, NPM: []string{"@spider-cloud/spider-client"},
 		Env: []string{"SPIDER_API_KEY"}, Hosts: []string{`api\.spider\.cloud`}},
 	{ID: "apify", Name: "Apify", Kind: "web", Py: []string{"apify_client"}, NPM: []string{"apify-client"}, Env: []string{"APIFY_API_TOKEN"},

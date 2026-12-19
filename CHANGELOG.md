@@ -2,6 +2,19 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.3.2 (2026-12-19)
+
+Fixes from bench run 7 (10 new repos at pinned commits, bugs W1-W4): vendors shown as "mentioned" that the app calls, registry base URLs that were not listed, and 3 wrong rows.
+
+- Rules version 5. A `--diff` against a v0.3.1 baseline lists vendors found only by the new rules as "added (scanner update)".
+- A vendor host set as `apiHost` (also `api_host`, `defaultApiHost`, `MOONSHOT_AI_API_HOST =`) is that vendor's address, like `baseURL`. chatbox's provider definitions now show Groq, Moonshot, SiliconFlow, Fish Audio, Tencent Hunyuan, Xiaomi MiMo, Zhipu, GitHub Copilot, Qwen and xAI as called, not mentioned.
+- A URL passed by position into a field or parameter named for an address, of a class or function defined in the same file, is that address. deer-flow's `ManagedModelProvider("anthropic", "Anthropic", "https://api.anthropic.com")` (dataclass field `endpoint`) and cherry-studio's web-search catalog `capability('searchKeywords', 'required', 'https://api.tavily.com')` (parameter `defaultApiHost`) now count. One-line calls only.
+- The app's own Python class that subclasses a vendor SDK class (`class GeminiChatModel(ChatGoogleGenerativeAI)`) uses that vendor (deer-flow). A subclass of a class whose base URL decides the vendor (`ChatOpenAI`, `ChatAnthropic`, `OpenAI`) or of an SDK error, warning or data type (`types.Part`, `openai.BaseModel`) does not count.
+- A base URL in a provider-registry file that imports no AI library is listed as an unlisted AI endpoint when an LLM client name is a few lines away (`openaiCompatible({ baseUrl: 'https://api.qnaigc.com' })` in cherry-studio's provider registry, chatbox's LongCat). The client name must be in use there: a call, a member (`ModelProviderType.OpenAI`), a value (`adapterFamily: 'openai'`) or a quoted key. Words in prose strings ("enables LLMs to ..."), declared names (`OPENAI_MODEL =`, `function OpenAISettings()`), bare keys (`OpenAI: 'openai.png'`) and OTel tracers do not count, so an app's own API base, a CDN, PostHog's `api_host` or a trace collector next to them stays out. A URL passed into an address parameter (above) is not listed this way, and neither is an OAuth URL (`tokenEndpoint: 'https://auth.openai.com/oauth/token'`, `/userinfo`, `/revoke`, `/.well-known/...`).
+- Not AI endpoints: a vendor's bare site root under a `url:` key (`url: 'https://metaso.cn/'` in cherry-studio's mini-app list), and chat or social platforms (WeCom and other `qq.com` hosts, LinkedIn, DingTalk, Feishu / Lark, Slack, Discord, Telegram). A cloud cluster's root URL (`https://abc-123.eu-central.aws.cloud.qdrant.io`) still counts.
+- New web search and crawl vendors, named like Tavily instead of "Unlisted AI endpoint": Tencent Cloud Web Search API (Yuanbao), Crawl4AI Cloud, Desearch and SerpKite (cherry-studio's web-search catalog).
+- `api.minimax.cn` is MiniMax, and a `dashscope.aliyuncs.com` subdomain (`coding.dashscope.aliyuncs.com`) is DashScope.
+
 ## v0.3.1 (2026-12-19)
 
 Fixes from the v0.3.0 bench (23 repos at their run 6 commits): 5 vendors that v0.3.0 lost and 8 wrong rows.
