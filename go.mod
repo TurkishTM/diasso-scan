@@ -1,3 +1,3 @@
-module github.com/diasso-dev/ai-inventory
+module github.com/diasso-dev/diasso-scan
 
 go 1.24

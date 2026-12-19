@@ -1,4 +1,4 @@
-# ai-inventory is stdlib-only, so gomod updates are the Go toolchain line;
+# Diasso Scan is stdlib-only, so gomod updates are the Go toolchain line;
 # github-actions keeps the SHA-pinned actions current.
 version: 2
 updates:

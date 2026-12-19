@@ -1,16 +1,16 @@
 # Usage
 
 ```
-ai-inventory [PATH] [--out DIR] [--repo NAME] [--commit SHA] [--ignore GLOB]
+diasso-scan [PATH] [--out DIR] [--repo NAME] [--commit SHA] [--ignore GLOB]
              [--diff previous/ai-subprocessors.json [--fail-on-added]]
-ai-inventory --version
+diasso-scan --version
 ```
 
 PATH is a local checkout (default: the current directory), not a URL. Flags may come before or after it.
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--out DIR` | `ai-inventory` | Folder for the reports. If `./ai-inventory` is a file (the downloaded binary), the default becomes `ai-inventory-report` and the tool says so. A report folder inside the scanned repo is never scanned itself. |
+| `--out DIR` | `diasso-scan` | Folder for the reports. If `./diasso-scan` is a file (the downloaded binary), the default becomes `diasso-scan-report` and the tool says so. A report folder inside the scanned repo is never scanned itself. |
 | `--repo NAME` | folder name | Repository name shown in the reports. |
 | `--commit SHA` | none | Commit recorded in the reports. |
 | `--ignore GLOB` | none | Skip repo-relative paths matching a shell glob (`path.Match`; a matching folder skips its subtree). Repeatable and comma-separated. Paths use `/`; a `\` is read as `/`, so `app\api\*` works too. |

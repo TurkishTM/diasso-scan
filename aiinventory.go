@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/diasso-dev/ai-inventory/internal/aiinv"
+	"github.com/diasso-dev/diasso-scan/internal/aiinv"
 )
 
 // errNewSubprocessor is returned by --fail-on-added when the diff adds a provider.
@@ -24,20 +24,20 @@ var errNewSubprocessor = errors.New("new AI subprocessor added since the previou
 // ai-subprocessors.json, AI-SUBPROCESSORS.md and ai-questionnaire-draft.md.
 // Local only: it reads files and writes the reports, nothing else.
 func runAIInventory(args []string, stdout io.Writer) error {
-	fset := flag.NewFlagSet("ai-inventory", flag.ContinueOnError)
+	fset := flag.NewFlagSet("diasso-scan", flag.ContinueOnError)
 	version := fset.Bool("version", false, "print the version and exit")
-	out := fset.String("out", "ai-inventory", "directory to write the reports into")
+	out := fset.String("out", "diasso-scan", "directory to write the reports into")
 	repo := fset.String("repo", "", "repository name shown in the reports (default: the scanned directory name)")
 	commit := fset.String("commit", "", "commit sha recorded in the reports")
 	diff := fset.String("diff", "", "previous ai-subprocessors.json: also write ai-subprocessors-changes.md listing added/removed providers")
 	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
 	fset.Usage = func() {
-		fmt.Fprintf(fset.Output(), "Usage: ai-inventory [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
+		fmt.Fprintf(fset.Output(), "Usage: diasso-scan [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
 		fset.PrintDefaults()
 	}
 	var ignore globList
 	fset.Var(&ignore, "ignore", "skip paths whose repo-relative path matches this shell glob (path.Match; a matching directory skips its subtree); repeatable and comma-separated")
-	// Accept flags after the path too (`ai-inventory . --out x`).
+	// Accept flags after the path too (`diasso-scan . --out x`).
 	var pos []string
 	for rest := args; ; {
 		if err := fset.Parse(rest); err != nil {
@@ -54,7 +54,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		toolVersion = bi.Main.Version
 	}
 	if *version {
-		fmt.Fprintf(stdout, "ai-inventory %s\n", toolVersion)
+		fmt.Fprintf(stdout, "diasso-scan %s\n", toolVersion)
 		return nil
 	}
 	if *failOnAdded && *diff == "" {
@@ -93,12 +93,12 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		}
 	}
 	// The default --out collides with the release binary when both sit in one
-	// folder (curl + tar, then `./ai-inventory .`): write next to it instead.
+	// folder (curl + tar, then `./diasso-scan .`): write next to it instead.
 	outSet := false
 	fset.Visit(func(f *flag.Flag) { outSet = outSet || f.Name == "out" })
 	if fi, err := os.Stat(*out); !outSet && err == nil && !fi.IsDir() {
-		*out = "ai-inventory-report"
-		fmt.Fprintf(os.Stderr, "ai-inventory: ./ai-inventory is a file (the binary?), so the reports go to ./%s\n", *out)
+		*out = "diasso-scan-report"
+		fmt.Fprintf(os.Stderr, "diasso-scan: ./diasso-scan is a file (the binary?), so the reports go to ./%s\n", *out)
 	}
 	// Never inventory the report directory itself.
 	if outAbs, err := filepath.Abs(*out); err == nil {
@@ -107,7 +107,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		}
 	}
 	if home, _ := os.UserHomeDir(); abs == filepath.Dir(abs) || abs == home {
-		fmt.Fprintf(os.Stderr, "ai-inventory: warning: %s is not a repository; scanning every file below it can take hours\n", abs)
+		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %s is not a repository; scanning every file below it can take hours\n", abs)
 	}
 	var seen atomic.Int64
 	every := 30 * time.Second // off a terminal (CI, pipes) too, so a long scan never looks hung
@@ -156,7 +156,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned%s -> %s\n",
 		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), skipped, *out)
 	if n := inv.SkippedBinary + inv.Unreadable; n > 0 {
-		fmt.Fprintf(os.Stderr, "ai-inventory: warning: %d unreadable, %d skipped as binary content; AI use in them is not in the report (see truncated in ai-subprocessors.json)\n", inv.Unreadable, inv.SkippedBinary)
+		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %d unreadable, %d skipped as binary content; AI use in them is not in the report (see truncated in ai-subprocessors.json)\n", inv.Unreadable, inv.SkippedBinary)
 	}
 	changes := filepath.Join(*out, "ai-subprocessors-changes.md")
 	if prev == nil { // a stale changes file would contradict this report (QA-1219 L2)
@@ -168,7 +168,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		return nil
 	}
 	if n := aiinv.VersionNote(prev, inv); n != "" {
-		fmt.Fprintf(os.Stderr, "ai-inventory: note: %s\n", n)
+		fmt.Fprintf(os.Stderr, "diasso-scan: note: %s\n", n)
 	}
 	ch := aiinv.Diff(prev, inv)
 	if err := aiinv.WriteFile(*out, "ai-subprocessors-changes.md", func(w io.Writer) error { return aiinv.WriteChanges(w, prev, inv, ch) }); err != nil {
@@ -211,7 +211,7 @@ func progress(w io.Writer, every time.Duration, files *atomic.Int64) (stop func(
 			case <-done:
 				return
 			case <-t.C:
-				fmt.Fprintf(w, "ai-inventory: still scanning, %d files read in %s\n", files.Load(), time.Since(start).Round(time.Second))
+				fmt.Fprintf(w, "diasso-scan: still scanning, %d files read in %s\n", files.Load(), time.Since(start).Round(time.Second))
 			}
 		}
 	}()

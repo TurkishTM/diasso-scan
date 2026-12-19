@@ -1,4 +1,4 @@
-name: "AI vendor inventory"
+name: "Diasso Scan"
 description: "List the AI vendors your code sends data to, with file:line evidence. Drafts AI questionnaire answers. Runs in your CI."
 branding:
   icon: "list"
@@ -8,7 +8,7 @@ inputs:
     description: "Directory to scan, relative to the workspace."
     default: "."
   out:
-    description: "Directory the reports are written to. Default: $RUNNER_TEMP/ai-inventory (outside the checkout, so a committed symlink cannot redirect it)."
+    description: "Directory the reports are written to. Default: $RUNNER_TEMP/diasso-scan (outside the checkout, so a committed symlink cannot redirect it)."
     default: ""
   previous:
     description: "Optional repo path of a committed ai-subprocessors.json baseline. On pull requests it is read from the BASE branch, so a PR cannot update the baseline to hide the vendor it adds."
@@ -29,9 +29,9 @@ runs:
       with:
         go-version: "1.26.12"
         cache: false
-    - name: Build ai-inventory
+    - name: Build diasso-scan
       shell: bash
-      run: cd "$GITHUB_ACTION_PATH" && go build -trimpath -o "$RUNNER_TEMP/ai-inventory-cli" .
+      run: cd "$GITHUB_ACTION_PATH" && go build -trimpath -o "$RUNNER_TEMP/diasso-scan-cli" .
     - name: Inventory AI providers
       id: inv
       shell: bash
@@ -44,7 +44,7 @@ runs:
         IN_REQUIRE: ${{ inputs.require-baseline }}
         GH_TOKEN: ${{ github.token }}
       run: |
-        out="${IN_OUT:-$RUNNER_TEMP/ai-inventory}"
+        out="${IN_OUT:-$RUNNER_TEMP/diasso-scan}"
         case "$out" in /*) ;; *) out="$PWD/$out" ;; esac
         # Normalise trailing "/" and "/.": `[ -L dir/ ]` follows the link.
         while :; do
@@ -95,16 +95,16 @@ runs:
         if [ -n "$prev" ]; then args+=(--diff "$prev"); fi
         if [ "$IN_FAIL" = "true" ] && [ -n "$prev" ]; then args+=(--fail-on-added); fi
         set +e
-        "$RUNNER_TEMP/ai-inventory-cli" "${args[@]}" -- "$IN_PATH" > "$RUNNER_TEMP/ai-inventory.txt"
+        "$RUNNER_TEMP/diasso-scan-cli" "${args[@]}" -- "$IN_PATH" > "$RUNNER_TEMP/diasso-scan.txt"
         rc=$?
         set -e
-        cat "$RUNNER_TEMP/ai-inventory.txt"
+        cat "$RUNNER_TEMP/diasso-scan.txt"
         # A text fence keeps the aligned lines in the step summary.
-        { echo '```text'; cat "$RUNNER_TEMP/ai-inventory.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        { echo '```text'; cat "$RUNNER_TEMP/diasso-scan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         if [ "$rc" = 3 ]; then
-          sed -n -E 's/^added( \(customer-key\))?: (.*)$/::error::New AI subprocessor: \2/p' "$RUNNER_TEMP/ai-inventory.txt"
+          sed -n -E 's/^added( \(customer-key\))?: (.*)$/::error::New AI subprocessor: \2/p' "$RUNNER_TEMP/diasso-scan.txt"
         fi
-        # Upload only reports ai-inventory wrote (0 = ok, 3 = subprocessor added).
+        # Upload only reports diasso-scan wrote (0 = ok, 3 = subprocessor added).
         if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then echo "out=$out" >> "$GITHUB_OUTPUT"; fi
         exit "$rc"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

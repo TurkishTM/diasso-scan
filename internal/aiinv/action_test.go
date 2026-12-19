@@ -9,7 +9,7 @@ import (
 )
 
 // runActionStep runs the "Inventory AI providers" bash step of
-// action.yml with a fake ai-inventory and a fake gh on PATH.
+// action.yml with a fake diasso-scan and a fake gh on PATH.
 // gh404 lists the gh api path prefixes that answer HTTP 404.
 func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, ghOut string, err error) {
 	t.Helper()
@@ -41,13 +41,13 @@ func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, g
 	if env["diasso"] != "" { // a fake diasso script body
 		fake = env["diasso"]
 	}
-	write(t, tmp, "ai-inventory-cli", fake)
+	write(t, tmp, "diasso-scan-cli", fake)
 	var cases []string
 	for _, p := range gh404 {
 		cases = append(cases, "  *\""+p+"\"*) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;")
 	}
 	write(t, bin, "gh", "#!/bin/bash\ncase \"$*\" in\n"+strings.Join(cases, "\n")+"\nesac\necho '{}'\n")
-	for _, f := range []string{filepath.Join(tmp, "ai-inventory-cli"), filepath.Join(bin, "gh")} {
+	for _, f := range []string{filepath.Join(tmp, "diasso-scan-cli"), filepath.Join(bin, "gh")} {
 		os.Chmod(f, 0o755)
 	}
 	ghOut = filepath.Join(dir, "gh_output")

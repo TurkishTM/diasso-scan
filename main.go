@@ -1,4 +1,4 @@
-// Command ai-inventory lists the AI / LLM vendors a repository sends data to,
+// Command diasso-scan lists the AI / LLM vendors a repository sends data to,
 // with file:line evidence, and drafts the AI section of security
 // questionnaires. It reads files only: no network, no code execution.
 package main
@@ -31,10 +31,10 @@ func main() {
 	switch {
 	case err == nil, errors.Is(err, flag.ErrHelp):
 	case errors.Is(err, errNewSubprocessor):
-		fmt.Fprintf(os.Stderr, "ai-inventory: %v\n", err)
+		fmt.Fprintf(os.Stderr, "diasso-scan: %v\n", err)
 		os.Exit(3)
 	default:
-		fmt.Fprintf(os.Stderr, "ai-inventory: %v\n", err)
+		fmt.Fprintf(os.Stderr, "diasso-scan: %v\n", err)
 		os.Exit(1)
 	}
 }

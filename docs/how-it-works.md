@@ -1,6 +1,6 @@
-# How ai-inventory works, and where it stops
+# How Diasso Scan works, and where it stops
 
-ai-inventory reads source files and matches literal signals: imports and dependencies, env var names, vendor hosts, vendor-specific constructors and model ids. It runs no code, calls no vendor and sends nothing over the network. Each finding keeps the matched token and its `file:line`; no source line or key value is copied into a report.
+Diasso Scan reads source files and matches literal signals: imports and dependencies, env var names, vendor hosts, vendor-specific constructors and model ids. It runs no code, calls no vendor and sends nothing over the network. Each finding keeps the matched token and its `file:line`; no source line or key value is copied into a report.
 
 ## Tiers
 

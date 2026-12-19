@@ -1,15 +1,15 @@
 # GitHub Action
 
-The Action builds ai-inventory from this repository inside your runner and scans your checkout there. Nothing leaves the runner except the build artifact it uploads to your own workflow run.
+The Action builds Diasso Scan from this repository inside your runner and scans your checkout there. Nothing leaves the runner except the build artifact it uploads to your own workflow run.
 
 ```yaml
-name: ai-inventory
+name: diasso-scan
 on:
   pull_request:
   push:
     branches: [main]
 jobs:
-  ai-inventory:
+  diasso-scan:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/ai-inventory@v0.3.4
+      - uses: diasso-dev/diasso-scan@v0.4.0
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -28,7 +28,7 @@ jobs:
 | Input | Default | What it does |
 |---|---|---|
 | `path` | `.` | Folder to scan, relative to the workspace. |
-| `out` | `$RUNNER_TEMP/ai-inventory` | Report folder. Outside the checkout by default, so a committed symlink can't redirect it. |
+| `out` | `$RUNNER_TEMP/diasso-scan` | Report folder. Outside the checkout by default, so a committed symlink can't redirect it. |
 | `previous` | none | Repo path of a committed `ai-subprocessors.json` baseline. |
 | `fail-on-added` | `false` | With `previous`: fail the job when a vendor is added. |
 | `require-baseline` | `false` | With `previous`: fail when the baseline file doesn't exist yet. |
@@ -38,7 +38,7 @@ jobs:
 
 - The reports upload as the `ai-subprocessors` build artifact. The step summary shows vendor names and model ids only.
 - On pull requests the Action reads `previous` from the base branch, so a PR can't add a vendor and update the baseline in the same change. It uses `git show` when the base branch is fetched, otherwise the GitHub API with the job token (`contents: read` is enough).
-- With no baseline yet, it prints a notice and runs without `--diff`. To start the change log, run `ai-inventory . --out /tmp/aiinv && cp /tmp/aiinv/ai-subprocessors.json .github/` and commit the file.
+- With no baseline yet, it prints a notice and runs without `--diff`. To start the change log, run `diasso-scan . --out /tmp/aiinv && cp /tmp/aiinv/ai-subprocessors.json .github/` and commit the file.
 - It refuses to write reports through a symlink.
 
 ## What the gate can't catch

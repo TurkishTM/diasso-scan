@@ -29,6 +29,6 @@ body:
   - type: input
     id: version
     attributes:
-      label: ai-inventory --version
+      label: diasso-scan --version
     validations:
       required: true

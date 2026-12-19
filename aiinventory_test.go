@@ -93,7 +93,7 @@ func TestAIInventoryOutDirExcluded(t *testing.T) {
 // backslash --ignore, column width and plurals, progress lines).
 func TestAIInventoryV011(t *testing.T) {
 	var stdout bytes.Buffer
-	if err := runAIInventory([]string{"--version"}, &stdout); err != nil || !strings.HasPrefix(stdout.String(), "ai-inventory ") {
+	if err := runAIInventory([]string{"--version"}, &stdout); err != nil || !strings.HasPrefix(stdout.String(), "diasso-scan ") {
 		t.Fatalf("--version: %v %q", err, stdout.String())
 	}
 
@@ -197,7 +197,7 @@ func TestAIInventoryQA1219(t *testing.T) {
 }
 
 // TestAIInventoryHelpAndBinaryCollision: --help names the command, and the
-// default --out falls back to ai-inventory-report when ./ai-inventory is a
+// default --out falls back to diasso-scan-report when ./diasso-scan is a
 // file (the downloaded binary), instead of failing on mkdir.
 func TestAIInventoryHelpAndBinaryCollision(t *testing.T) {
 	f, err := os.Create(filepath.Join(t.TempDir(), "help"))
@@ -213,7 +213,7 @@ func TestAIInventoryHelpAndBinaryCollision(t *testing.T) {
 		t.Fatalf("--help: %v", err)
 	}
 	help, _ := os.ReadFile(f.Name())
-	if want := "Usage: ai-inventory [PATH]"; !strings.HasPrefix(string(help), want) {
+	if want := "Usage: diasso-scan [PATH]"; !strings.HasPrefix(string(help), want) {
 		t.Fatalf("--help starts %q, want %q", help[:min(len(help), 40)], want)
 	}
 
@@ -222,21 +222,21 @@ func TestAIInventoryHelpAndBinaryCollision(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(t.TempDir())
-	if err := os.WriteFile("ai-inventory", []byte("binary"), 0o755); err != nil {
+	if err := os.WriteFile("diasso-scan", []byte("binary"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	var stdout bytes.Buffer
 	if err := runAIInventory([]string{fx}, &stdout); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join("ai-inventory-report", "ai-subprocessors.json")); err != nil {
+	if _, err := os.Stat(filepath.Join("diasso-scan-report", "ai-subprocessors.json")); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(stdout.String(), "-> ai-inventory-report") {
+	if !strings.Contains(stdout.String(), "-> diasso-scan-report") {
 		t.Fatalf("summary does not name the fallback dir:\n%s", stdout.String())
 	}
 	// An explicit --out that is a file still fails.
-	if err := runAIInventory([]string{fx, "--out", "ai-inventory"}, &stdout); err == nil {
+	if err := runAIInventory([]string{fx, "--out", "diasso-scan"}, &stdout); err == nil {
 		t.Fatal("explicit --out onto a file: want an error")
 	}
 }

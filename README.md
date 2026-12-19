@@ -7,13 +7,13 @@
   </picture>
 </a>
 
-# ai-inventory
+# Diasso Scan
 
 **An open-source AI-BOM scanner for source code: it lists the AI vendors and models your code sends data to, with `file:line` evidence, and drafts the AI section of a security questionnaire from that list.**
 
-[![CI](https://github.com/diasso-dev/ai-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/diasso-dev/ai-inventory/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/diasso-dev/ai-inventory)](https://github.com/diasso-dev/ai-inventory/releases)
-[![Go Reference](https://pkg.go.dev/badge/github.com/diasso-dev/ai-inventory.svg)](https://pkg.go.dev/github.com/diasso-dev/ai-inventory)
+[![CI](https://github.com/diasso-dev/diasso-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/diasso-dev/diasso-scan/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/diasso-dev/diasso-scan)](https://github.com/diasso-dev/diasso-scan/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/diasso-dev/diasso-scan.svg)](https://pkg.go.dev/github.com/diasso-dev/diasso-scan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Quick start](#quick-start) · [Usage](docs/usage.md) · [GitHub Action](docs/github-action.md) · [How it works](docs/how-it-works.md) · [Changelog](CHANGELOG.md)
@@ -21,10 +21,10 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/demo.svg" alt="ai-inventory run on notes-ai-demo: three AI vendors found, then questionnaire row AI-08 answered with file:line evidence" width="820">
+  <img src="docs/assets/demo.svg" alt="Diasso Scan run on notes-ai-demo: three AI vendors found, then questionnaire row AI-08 answered with file:line evidence" width="820">
 </p>
 
-ai-inventory is a free, MIT-licensed command-line tool and GitHub Action that builds an AI bill of materials (AI-BOM) from your code. Point it at a repo and it lists the AI providers the code calls (OpenAI, Anthropic, Amazon Bedrock, vector stores, tracing tools and the rest of the [list below](#what-it-detects)), the models it names, and the file and line behind each finding. From that list it writes an AI subprocessor list and draft answers to 31 AI questionnaire rows.
+Diasso Scan (formerly ai-inventory) is a free, MIT-licensed command-line tool and GitHub Action that builds an AI bill of materials (AI-BOM) from your code. Point it at a repo and it lists the AI providers the code calls (OpenAI, Anthropic, Amazon Bedrock, vector stores, tracing tools and the rest of the [list below](#what-it-detects)), the models it names, and the file and line behind each finding. From that list it writes an AI subprocessor list and draft answers to 31 AI questionnaire rows.
 
 Use it when a buyer asks you to "list all AI subprocessors that process customer data", or when you want to know which AI vendors your app sends data to.
 
@@ -33,23 +33,23 @@ It runs locally and reads files only. It doesn't run your code, call any vendor 
 ## Quick start
 
 ```sh
-go install github.com/diasso-dev/ai-inventory@latest
+go install github.com/diasso-dev/diasso-scan@latest
 git clone --depth 1 https://github.com/diasso-dev/notes-ai-demo
-ai-inventory notes-ai-demo
+diasso-scan notes-ai-demo
 ```
 
-The reports land in `./ai-inventory/`. Open `ai-questionnaire-draft.md` first. Other ways to install are [below](#install).
+The reports land in `./diasso-scan/`. Open `ai-questionnaire-draft.md` first. Other ways to install are [below](#install).
 
 ## AI-BOM and AI subprocessor list: example output
 
-[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.3.2 on it prints:
+[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.4.0 on it prints:
 
 ```console
-$ ai-inventory notes-ai-demo
+$ diasso-scan notes-ai-demo
 Anthropic                           8 refs  claude-haiku-5-5
 Langfuse                           12 refs  -
 OpenAI                             14 refs  gpt-6-luna, text-embedding-3-small
-3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 25 files scanned (13 skipped by type) -> ai-inventory
+3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 25 files scanned (13 skipped by type) -> diasso-scan
 ```
 
 The AI subprocessor list it writes (`AI-SUBPROCESSORS.md`, Type and Region columns left out here):
@@ -123,7 +123,7 @@ Languages: Python, JavaScript and TypeScript, Go, Ruby and Rust source, Svelte, 
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/ai-inventory@v0.3.4
+- uses: diasso-dev/diasso-scan@v0.4.0
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -135,9 +135,9 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 
 | Method | Command |
 |---|---|
-| Go 1.24+ | `go install github.com/diasso-dev/ai-inventory@latest` |
-| Binary | Linux, macOS and Windows, amd64 and arm64, from [Releases](https://github.com/diasso-dev/ai-inventory/releases). Checksum steps: [docs/install.md](docs/install.md) |
-| GitHub Action | `uses: diasso-dev/ai-inventory@v0.3.4` |
+| Go 1.24+ | `go install github.com/diasso-dev/diasso-scan@latest` |
+| Binary | Linux, macOS and Windows, amd64 and arm64, from [Releases](https://github.com/diasso-dev/diasso-scan/releases). Checksum steps: [docs/install.md](docs/install.md) |
+| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.0` |
 
 ## How it works and where it stops
 

@@ -1,4 +1,4 @@
-# Contributing to ai-inventory
+# Contributing to Diasso Scan
 
 Thanks for helping. The most useful contributions are small and come with evidence: a vendor the scan missed, a finding that is wrong, or a new vendor rule with a test.
 
@@ -8,7 +8,7 @@ Open an issue with the "Missed vendor or wrong finding" template. Include:
 
 - a public repo and commit where it happens (or a minimal snippet that reproduces it),
 - what the scan reported and what it should have reported,
-- the `ai-inventory --version` output.
+- the `diasso-scan --version` output.
 
 Never paste API keys, `.env` values or private code into an issue. If a report leaked something it should not have, that is a security bug: follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
