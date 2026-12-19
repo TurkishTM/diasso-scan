@@ -25,9 +25,9 @@ type provider struct {
 // RulesVersion is the version of the detection rules, written into every
 // inventory. Bump it in any release that changes what a rule detects or how
 // a finding is credited: --diff uses it to tell a rule change from a code
-// change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0
+// change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 3
+const RulesVersion = 4
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -188,7 +188,7 @@ var providers = []provider{
 	{ID: "github-copilot", Name: "GitHub Copilot API", Kind: "llm", Hosts: []string{`api\.(?:individual\.|business\.|enterprise\.)?githubcopilot\.com`}}, // + api.github.com/copilot_internal (pathVendor)
 	{ID: "cloudflare-ai", Name: "Cloudflare Workers AI / AI Gateway", Kind: "llm", Hosts: []string{`gateway\.ai\.cloudflare\.com`}},                      // + api.cloudflare.com/.../ai/ (pathVendor)
 	{ID: "snowflake-cortex", Name: "Snowflake Cortex AI", Kind: "llm"},                                                                                   // <account>.snowflakecomputing.com/api/v2/cortex (pathVendor)
-	{ID: "dify", Name: "Dify Cloud API", Kind: "llm", Hosts: []string{`api\.dify\.ai`}},
+	{ID: "dify", Name: "Dify Cloud API", Kind: "llm", Py: []string{"dify_client"}, NPM: []string{"dify-client"}, Hosts: []string{`api\.dify\.ai`}},
 	{ID: "fastgpt", Name: "FastGPT Cloud", Kind: "llm", Hosts: []string{`api\.fastgpt\.in`}},
 	{ID: "linkai", Name: "LinkAI", Kind: "llm", Env: []string{"LINKAI_API_KEY"}, Hosts: []string{`api\.link-ai\.(?:tech|chat)`}},
 	{ID: "nous-portal", Name: "Nous Portal (Nous Research inference API)", Kind: "llm", Env: []string{"NOUS_API_KEY"}, Hosts: []string{`inference-api\.nousresearch\.com`}},

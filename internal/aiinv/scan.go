@@ -59,6 +59,7 @@ type Finding struct {
 	agentRun bool     // vendor-call: an OpenAI Agents SDK run (dropped when the repo gives its agents another model provider)
 	factory  string   // call: its receiver came from this function, imported from the repo's own code (clientFor)
 	sdkResp  bool     // vendor-call: AI SDK openai("model") with no store setting in the file (Responses API from @ai-sdk/openai 2.x)
+	own      string   // vendor-call: the class is imported from the repo's own code (kept only if a "wrap-class" of that name exists)
 }
 
 // Provider is the per-vendor summary.
@@ -150,7 +151,7 @@ var manifestRe = regexp.MustCompile(`plugin|manifest|provider`)
 
 var envListRe = regexp.MustCompile(`["'][A-Z][A-Z0-9]*_[A-Z0-9_]+["']`)
 
-var testDataRe = regexp.MustCompile(`(?:^|[_.-])test_?data\.\w+$`)
+var testDataRe = regexp.MustCompile(`(?:^|[_.-])test_?data\.\w+$|test[_-]?utils?\.\w+$`) // + providerTestUtils.ts, test_utils.py (bench v0.3.0 V6); ponytail: substring, so latestutils.ts is a test too
 
 // testNameRe: foo.test.ts, foo.spec.js, foo.servertest.ts, foo.gatewaye2e.ts,
 // foo.stories.tsx; model-prices.json, model_pricing.py, modelCosts.ts.
@@ -346,7 +347,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		}
 	}
 	secrets := map[string]bool{} // values from .env* files: never output
-	own := ownSet{names: map[string]bool{}, domains: map[string]bool{}}
+	own := ownSet{names: map[string]bool{}, domains: map[string]bool{}, sdkDirs: map[string]string{}}
 	if abs, err := filepath.Abs(root); err == nil {
 		own.name(filepath.Base(abs))
 	}
@@ -473,7 +474,10 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 // ownSet: the project's own names (repo folder, npm scope, root package
 // name) and domains (package homepage). A request to them is the product's
 // own backend, update or share service, never an AI vendor (bench bugs 1, 9).
-type ownSet struct{ names, domains map[string]bool }
+type ownSet struct {
+	names, domains map[string]bool
+	sdkDirs        map[string]string // folder of a vendor SDK package built in this repo -> vendor
+}
 
 var (
 	ownHomeRe = regexp.MustCompile(`(?im)^\s*["']?(?:homepage|website|home-page|url)["']?\s*[:=]\s*["'](https?://[^"'\s]+)`)
@@ -511,6 +515,16 @@ func ownMeta(base, rel string, data []byte, o ownSet) {
 		} else if !strings.Contains(rel, "/") {
 			o.name(string(m[1]))
 		}
+		if name := string(m[1]); strings.Contains(rel, "/") && !devPath(rel) { // a package below the root: maybe a vendor SDK built here
+			if len(m[2]) > 0 {
+				name = "@" + name + string(m[2])
+			}
+			for _, id := range []string{npmIndex[name], pyIndex[strings.ReplaceAll(name, "-", "_")]} {
+				if id != "" && kindOf(id) != "framework" {
+					o.sdkDirs[path.Dir(rel)+"/"] = id
+				}
+			}
+		}
 	}
 }
 
@@ -525,15 +539,33 @@ func regDomain(h string) string {
 	return strings.Join(l[max(0, len(l)-n):], ".")
 }
 
+func (o ownSet) inSDK(f Finding) bool {
+	for dir, id := range o.sdkDirs {
+		if f.Provider == id && strings.HasPrefix(f.File, dir) {
+			return true
+		}
+	}
+	return false
+}
+
 func (o ownSet) has(h string) bool {
 	d := regDomain(h)
 	return o.domains[d] || o.names[alnumRe.ReplaceAllString(strings.Split(d, ".")[0], "")]
 }
 
-// drop removes unlisted endpoints and outbound hosts on the project's own domains.
+// drop removes unlisted endpoints and outbound hosts on the project's own
+// domains, and a vendor's findings inside that vendor's own SDK package
+// (dify's sdks/nodejs-client is "dify-client": the SDK, not the app calling
+// Dify; bench v0.3.0 V4). Calls from code outside the package still count,
+// so a vendored or forked SDK (packages/openai) hides nothing else.
+// ponytail: a package below the root only; the root package of a monorepo
+// ("langfuse") names the product, not an SDK.
 func (o ownSet) drop(all []Finding) []Finding {
 	kept := all[:0]
 	for _, f := range all {
+		if o.inSDK(f) {
+			continue
+		}
 		h, ok := strings.CutPrefix(f.Provider, "endpoint:")
 		if f.Kind == "outbound-host" {
 			h, ok = f.Match, true
@@ -766,6 +798,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	var own map[string]bool // class names this file imports from the repo's own code
 	if code {
 		own = ownNames(rel, kind, lines)
+		for _, c := range wrapClasses(kind, lines) {
+			out = append(out, Finding{File: rel, Kind: "wrap-class", Match: c}) // read by resolve; never output
+		}
 		sdk = sdkNames(kind, lines)
 		if len(sdk) > 0 {
 			var alt []string
@@ -958,6 +993,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			m := []string{tline[mi[0]:mi[1]], tline[mi[2]:mi[3]], tline[mi[4]:mi[5]], tline[mi[6]:mi[7]]}
 			h := strings.ReplaceAll(strings.ToLower(m[2]), "x0tmpl", "*")
 			id, region := matchHost(strings.ReplaceAll(h, "*", "x0tmpl"))
+			if id == "github-copilot" && strings.HasPrefix(m[3], "/mcp") {
+				id = "" // api.githubcopilot.com/mcp/: GitHub's MCP tool server, not the Copilot model API (bench v0.3.0 V3)
+			}
 			if id == "" {
 				id = pathVendor(h + m[3])
 			}
@@ -1090,10 +1128,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				m := line[loc[0]:loc[1]]
 				vseen[vc.id] = true
 				vmatch = append(vmatch, m)
-				if own[leadIdentRe.FindString(strings.TrimPrefix(m, "new "))] {
-					continue // nanobot's own MemoryClient, a block's own ExaSearchResults model (report-50)
-				}
 				v := f("vendor-call", vc.id, shorten(strings.TrimSpace(strings.TrimSuffix(m, "("))))
+				if n := leadIdentRe.FindString(strings.TrimPrefix(m, "new ")); own[n] {
+					// nanobot's own MemoryClient, a block's own ExaSearchResults model
+					// (report-50): resolve keeps it only if the class wraps the SDK's.
+					v.own = n
+				}
 				v.carrier = redirectedSDK(m)
 				if code && strings.HasSuffix(m, "(") {
 					w := window(lines, i, loc[1]-1)
@@ -1309,7 +1349,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	}
 	if code { // functions that build a vendor client, for calls in other files (importedFactory)
 		for _, v := range out {
-			if v.Kind != "vendor-call" {
+			if v.Kind != "vendor-call" || v.own != "" {
 				continue
 			}
 			for k := v.Line - 1; k >= 0; k-- {
@@ -1601,9 +1641,11 @@ var (
 	aiIdentRe   = regexp.MustCompile(`\w*(?:LLM|Tracer|(?i:openai|anthropic|gemini|chatmodel|languagemodel))\w*`)
 	aiHostRe    = regexp.MustCompile(`(?i)\.ai$|(?:^|[.-])(?:llms?|gpt|ai|genai|inference)(?:[.-]|$)`)
 	aiPayloadRe = regexp.MustCompile(`["']?\b(?:messages|prompt|max_tokens|maxTokens|max_completion_tokens|max_new_tokens|system_prompt|systemPrompt|stop_sequences|model|model_name|modelName|modelId)\b["']?\s*\]?\s*[:=]|[{,]\s*(?:model|messages|prompt)\s*[,}]`)
-	// nonAIHostRe: search, scrape and code-host APIs, status pages. Not AI vendors, so never
-	// an "Unlisted AI endpoint" (see the supported web vendors in the README).
-	nonAIHostRe = regexp.MustCompile(`^status\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
+	// nonAIHostRe: search, scrape and code-host APIs, status pages, docs sites
+	// (docs.cohere.com, inference-docs.cerebras.ai as a modelsUrl; bench v0.3.0
+	// V5). Not AI vendors, so never an "Unlisted AI endpoint" (see the supported
+	// web vendors in the README).
+	nonAIHostRe = regexp.MustCompile(`^status\.|^(?:[a-z0-9-]+-)?docs\.|(?:^|\.)(?:google\.com|github\.com|githubusercontent\.com|bing\.com|bing\.microsoft\.com|duckduckgo\.com|tavily\.com|firecrawl\.dev|search\.brave\.com|serper\.dev|searchapi\.io|serply\.io|exa\.ai|you\.com|ydc-index\.io|parallel\.ai|[rs]\.jina\.ai|anysearch\.com|keenable\.ai|fastcrw\.com|linkup\.so|wikipedia\.org)$`)
 	urlCtorRe   = regexp.MustCompile(`(?:\bnew\s+)?\bURL\(\s*$`)
 )
 
@@ -2021,6 +2063,45 @@ func ownNames(rel, kind string, lines []string) map[string]bool {
 	return out
 }
 
+var jsClassRe = regexp.MustCompile(`\bclass\s+([A-Za-z_$][\w$]*)\s+extends\s+([A-Za-z_$][\w$]*)`)
+
+// wrapClasses: classes this file declares as subclasses of a class from an
+// outside package that either has the same name (ChatXAI extends
+// LCChatXAI, imported as `ChatXAI as LCChatXAI` from '@langchain/xai') or
+// comes from a known AI SDK or framework (MongoDBAtlasVectorSearch extends
+// LangChain's VectorStore). A pydantic model or the app's own base class is
+// not a wrapper. JS / TS only: a Python subclass line (class ChatXAI(Base):)
+// already matches the vendor's constructor pattern in its own file.
+// ponytail: one-line imports only, like sdkNames; a multi-line import list
+// hides the base class and the wrapper is missed.
+func wrapClasses(kind string, lines []string) []string {
+	if kind != "js" {
+		return nil
+	}
+	type imp struct {
+		orig  string
+		known bool
+	}
+	ext := map[string]imp{} // local name -> imported name, from an outside package
+	var out []string
+	for _, line := range lines {
+		if m := jsImportSpec.FindStringSubmatch(line); m != nil && !ownJSSpecRe.MatchString(m[2]) && !strings.HasPrefix(m[1], "type ") {
+			known := npmIndex[npmPkg(m[2])] != ""
+			for _, part := range strings.Split(strings.NewReplacer("{", ",", "}", ",", "* as ", "").Replace(m[1]), ",") {
+				if fs := strings.Fields(part); len(fs) > 0 && fs[0] != "type" {
+					ext[fs[len(fs)-1]] = imp{fs[0], known}
+				}
+			}
+		}
+		if m := jsClassRe.FindStringSubmatch(line); m != nil {
+			if b, ok := ext[m[2]]; ok && (b.orig == m[1] || b.known) {
+				out = append(out, m[1])
+			}
+		}
+	}
+	return out
+}
+
 // sdkNames maps the identifiers a file binds from vendor SDK imports to their
 // provider. Framework packages are skipped (a LangChain prompt class is not a
 // vendor), except framework classes that name a vendor (llama_index Replicate);
@@ -2308,6 +2389,9 @@ func sdkRedirect(v *Finding, w string) {
 	id, what := configEndpoint, "set by configuration"
 	switch host {
 	case "":
+		if v.Provider == "azure-openai" {
+			return // createAzure({ baseURL: config }): the customer's Azure resource, still Azure (bench v0.3.0 V2)
+		}
 	case "azure": // the Azure URL shape names Azure only for an OpenAI SDK; a gateway path elsewhere (/gateway/openai/v1)
 		if v.Provider == "openai" || v.Provider == "azure-openai" {
 			id, what = "azure-openai", ".../openai/... (Azure)"
@@ -2674,6 +2758,22 @@ func resolve(all []Finding) []Finding {
 			all[i].Flags = append(all[i].Flags, "responses-store-default")
 		}
 	}
+	// The app's own class with an SDK's name is that vendor's client only when
+	// the repo declares it as a subclass of the SDK's class (Flowise's
+	// ChatXAI extends @langchain/xai's ChatXAI, bench v0.3.0 V1).
+	// ponytail: matched by class name repo-wide, not by import path; two own
+	// classes of one name, one wrapping and one not, both count.
+	wraps := map[string]bool{}
+	for _, f := range all {
+		wraps[f.Match] = wraps[f.Match] || f.Kind == "wrap-class"
+	}
+	kept := all[:0]
+	for _, f := range all {
+		if f.own == "" || wraps[f.own] {
+			kept = append(kept, f)
+		}
+	}
+	all = kept
 	// ponytail: repo-wide. Any agent given another model provider drops every
 	// Agents SDK run's OpenAI call; a repo mixing both keeps OpenAI "mentioned".
 	agentsOther := false

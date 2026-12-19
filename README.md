@@ -90,7 +90,7 @@ Languages: Python, JavaScript and TypeScript, Go, Ruby and Rust source, Svelte, 
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/ai-inventory@v0.3.0
+- uses: diasso-dev/ai-inventory@v0.3.1
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -104,7 +104,7 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 |---|---|
 | Go 1.24+ | `go install github.com/diasso-dev/ai-inventory@latest` |
 | Binary | Linux, macOS and Windows, amd64 and arm64, from [Releases](https://github.com/diasso-dev/ai-inventory/releases). Checksum steps: [docs/install.md](docs/install.md) |
-| GitHub Action | `uses: diasso-dev/ai-inventory@v0.3.0` |
+| GitHub Action | `uses: diasso-dev/ai-inventory@v0.3.1` |
 
 ## How it works and where it stops
 

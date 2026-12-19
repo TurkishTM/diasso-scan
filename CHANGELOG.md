@@ -2,6 +2,17 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.3.1 (2026-12-19)
+
+Fixes from the v0.3.0 bench (23 repos at their run 6 commits): 5 vendors that v0.3.0 lost and 8 wrong rows.
+
+- Rules version 4. A `--diff` against a v0.3.0 baseline lists vendors found only by the new rules as "added (scanner update)".
+- The app's own class that extends a vendor SDK class of the same name, or a LangChain base class, counts as that vendor's client again. Flowise: `ChatXAI extends LCChatXAI` (from `@langchain/xai`), `ChatPerplexity` and `MongoDBAtlasVectorSearch extends VectorStore` bring back xAI, Perplexity and MongoDB Atlas, lost in v0.3.0. A same-name class that wraps no SDK class (nanobot's `MemoryClient`) still does not count. With xAI found again, `grok-beta` is credited to xAI, not OpenRouter.
+- `createAzure({ baseURL })` with a base URL from config counts as Azure OpenAI again: the URL is the customer's Azure resource (langfuse, twenty).
+- `https://api.githubcopilot.com/mcp/` is GitHub's MCP server, not the GitHub Copilot API. It now counts only as MCP use (Flowise, langfuse, twenty). Copilot's token exchange and chat hosts still count.
+- Code inside a vendor's own SDK package built in the scanned repo (a `package.json` or `pyproject.toml` below the root named like the vendor's package) is that SDK, not a call to the vendor. Calls from code outside that folder still count. dify no longer lists "Dify Cloud API" as called from its own `sdks/nodejs-client`; it is mentioned, from UI docs demos. The Dify SDKs (`dify-client`, `dify_client`) are now detected in other apps.
+- A docs host (`docs.*`, `*-docs.*`) is never an unlisted AI endpoint (lobe-chat's `modelsUrl` links to docs.cohere.com, inference-docs.cerebras.ai and docs.aihubmix.com). Test helper files (`providerTestUtils.ts`, `test_utils.py`) are tests.
+
 ## v0.3.0 (2026-12-19)
 
 Fixes from a hand check of our 50-app report (AI vendors in 50 open-source AI apps): 45 rows were wrong and 142 vendors were missed.
