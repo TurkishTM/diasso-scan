@@ -135,17 +135,26 @@ var skipDirs = map[string]bool{
 // sending anything to them.
 func isTestFile(name string) bool {
 	low := strings.ToLower(name)
-	for _, suf := range []string{"_test.go", "_test.py", "_spec.rb", "_test.rb"} {
+	for _, suf := range []string{"_test.go", "_test.py", "_spec.rb", "_test.rb", "_test.rs", "_tests.rs"} {
 		if strings.HasSuffix(low, suf) {
 			return true
 		}
 	}
-	return testNameRe.MatchString(low) || catalogRe.MatchString(low) || strings.HasPrefix(low, "test_") && strings.HasSuffix(low, ".py") || low == "conftest.py"
+	// Rust: tests.rs / foo_tests.rs hold #[cfg(test)] modules; test_data.py and
+	// _test_data.py build fake responses (report-50 hand check).
+	return testNameRe.MatchString(low) || catalogRe.MatchString(low) || strings.HasPrefix(low, "test_") && strings.HasSuffix(low, ".py") || low == "conftest.py" ||
+		low == "tests.rs" || low == "test.rs" || testDataRe.MatchString(low)
 }
+
+var manifestRe = regexp.MustCompile(`plugin|manifest|provider`)
+
+var envListRe = regexp.MustCompile(`["'][A-Z][A-Z0-9]*_[A-Z0-9_]+["']`)
+
+var testDataRe = regexp.MustCompile(`(?:^|[_.-])test_?data\.\w+$`)
 
 // testNameRe: foo.test.ts, foo.spec.js, foo.servertest.ts, foo.gatewaye2e.ts,
 // foo.stories.tsx; model-prices.json, model_pricing.py, modelCosts.ts.
-var testNameRe = regexp.MustCompile(`\.(?:\w*test|spec|\w*e2e|stories|story|fixtures?)\.[a-z]+$|(?:^|[^a-z])(?:model|token|llm)?[_.-]?(?:prices?|pricing|costs?)(?:[_.-]\w+)?\.(?:json|ya?ml|csv|ts|js|py|go)$`)
+var testNameRe = regexp.MustCompile(`\.(?:\w*test|spec|\w*e2e|stories|story|fixtures?|golden)\.[a-z]+$|(?:^|[^a-z])(?:model|token|llm)?[_.-]?(?:prices?|pricing|costs?)(?:[_.-]\w+)?\.(?:json|ya?ml|csv|ts|js|py|go)$`)
 
 // devConfigRe: test runner and CI config files.
 // catalogRe: model price lists and model catalogs (defaultPrices.ts,
@@ -189,7 +198,8 @@ func devPath(rel string) bool {
 		case strings.HasPrefix(d, ".") && d != ".", d == "examples", d == "example", d == "scripts", d == "notebooks", d == "docs", d == "doc", d == "documentation",
 			d == "cookbook", d == "cookbooks", d == "bench", strings.HasSuffix(d, "-bench"), strings.HasPrefix(d, "eval"), strings.HasPrefix(d, "benchmark"),
 			strings.HasSuffix(d, "-docs"), strings.HasSuffix(d, "_docs"), strings.Contains(d, "fixture"),
-			d == "samples", d == "sample", d == "handauthored", d == "seed", d == "seeds", d == "seeders", strings.HasPrefix(d, "storybook"):
+			d == "samples", d == "sample", d == "handauthored", d == "seed", d == "seeds", d == "seeders", strings.HasPrefix(d, "storybook"),
+			d == "_data", d == "_posts", d == "_includes": // static-site (Jekyll) content: a docs site's data tables, not the product
 			return true
 		}
 	}
@@ -716,8 +726,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// A host can be "sent" (a request or client config) only in code and
 	// config, never in JSON data (translations, fixtures) or a locale dir.
 	canSend := code || kind == "config" && !strings.HasSuffix(strings.ToLower(rel), ".json")
+	// JSON is data, except a base-URL key in a plugin / provider manifest
+	// (openclaw.plugin.json, provider_descriptors.json): it configures the
+	// client (report-50). A front-end preset (model.json) stays data.
+	jsonBase := kind == "config" && strings.HasSuffix(strings.ToLower(rel), ".json") && manifestRe.MatchString(strings.ToLower(path.Base(rel)))
 	if localePath(rel) || kind == "config" && apiContract(raw) {
-		canSend = false
+		canSend, jsonBase = false, false
 	}
 	section, inDeps := "", false // pyproject.toml: only dependency tables/arrays count
 	calls := 0
@@ -749,7 +763,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	if aiFile {
 		out = append(out, Finding{File: rel, Kind: "ai-file"}) // marks the file AI-related; never output
 	}
+	var own map[string]bool // class names this file imports from the repo's own code
 	if code {
+		own = ownNames(rel, kind, lines)
 		sdk = sdkNames(kind, lines)
 		if len(sdk) > 0 {
 			var alt []string
@@ -923,6 +939,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			// "NAME=..." in a string: code writing an env file (a dev stack's
 			// LANGSMITH_TRACING=false), not the app reading it (bench R3).
 			e.tmpl = code && strings.Contains(line, m+"=") && strings.ContainsAny(line[max(0, strings.Index(line, m+"=")-1):][:1], "\"'`")
+			// Names only, nothing read: an allowlist of env names, a "<NAME>"
+			// placeholder, a JSON catalog's env array (report-50: Helicone and Opik
+			// "called" from such lists).
+			e.tmpl = e.tmpl || code && !e.envRead && (len(envListRe.FindAllString(line, 3)) >= 2 || strings.Contains(line, "<"+m+">")) ||
+				kind == "config" && strings.HasSuffix(strings.ToLower(rel), ".json")
 			add(&out, e)
 		}
 
@@ -943,6 +964,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			// A consumer web host (claude.ai, chatgpt.com) counts only as a request
 			// URL, never through a url: key in a listing (leads QA T5).
 			sent, name := canSend && sentAt(lines, i, tline, mi[0], (id != "" || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
+			sent = sent || jsonBase && id != "" && baseKeyRe.MatchString(valuePrefix(tline, mi[0]))
 			if canSend && !sent && code && id != "" && !webHost(h) && returnRe.MatchString(tline[:mi[0]]) && urlGetter(lines, i) {
 				sent = true // AIProvider::Groq => Ok("https://api.groq.com/..."), in fn get_base_url
 			}
@@ -1068,9 +1090,21 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				m := line[loc[0]:loc[1]]
 				vseen[vc.id] = true
 				vmatch = append(vmatch, m)
+				if own[leadIdentRe.FindString(strings.TrimPrefix(m, "new "))] {
+					continue // nanobot's own MemoryClient, a block's own ExaSearchResults model (report-50)
+				}
 				v := f("vendor-call", vc.id, shorten(strings.TrimSpace(strings.TrimSuffix(m, "("))))
 				v.carrier = redirectedSDK(m)
-				v.byok = code && strings.HasSuffix(m, "(") && keyPassedIn(window(lines, i, loc[1]-1), lines)
+				if code && strings.HasSuffix(m, "(") {
+					w := window(lines, i, loc[1]-1)
+					if localStore(vc.id, w) {
+						continue
+					}
+					v.byok = keyPassedIn(w, lines)
+					if v.carrier == "" {
+						sdkRedirect(&v, w)
+					}
+				}
 				add(&out, v)
 			}
 		}
@@ -1080,6 +1114,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		if code {
 			for _, loc := range carrierCtorRe.FindAllStringSubmatchIndex(line, -1) {
 				name := line[loc[2]:loc[3]]
+				if own[name] {
+					continue // import OpenAI from './models/openai': the app's own class
+				}
 				w := window(lines, i, loc[1]-1)
 				if strings.Contains(line[loc[3]:loc[1]], "::") { // Ruby: OpenAI::Client.new(...) or without parentheses
 					name += "::Client.new"
@@ -1157,12 +1194,14 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				last := chain[strings.LastIndexByte(chain, '.')+1:]
 				id := sdk[line[m[2]:m[3]]]
 				w := window(lines, i, m[1]-1)
-				if redirectCtor[last] || vseen[id] || strings.Contains(strings.Join(vmatch, " "), line[m[2]:m[3]]) || (id == "google-gemini" && vertexRedirRe.MatchString(w)) || strings.Contains(chain, ".tools.") {
+				if redirectCtor[last] || vseen[id] || strings.Contains(strings.Join(vmatch, " "), line[m[2]:m[3]]) || (id == "google-gemini" && vertexRedirRe.MatchString(w)) || strings.Contains(chain, ".tools.") ||
+					errClassRe.MatchString(last) || localStore(id, w) {
 					continue
 				}
 				vseen[id] = true
 				v := f("vendor-call", id, shorten(chain)+"()")
 				v.byok = keyPassedIn(w, lines)
+				sdkRedirect(&v, w)
 				// AI SDK: openai("gpt-...") is a Responses API call from @ai-sdk/openai 2.x
 				// on (resolve checks the version), openai.responses(...) always. OpenAI
 				// stores those unless store: false is set (leads QA F7).
@@ -1179,6 +1218,14 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := sdkDeco.FindStringSubmatch(line); m != nil && !vseen[sdk[m[1]]] {
 				vseen[sdk[m[1]]] = true
 				add(&out, f("vendor-call", sdk[m[1]], "@"+m[1]))
+			}
+			// buildProvider(config, createAnthropic): an AI SDK factory passed by
+			// reference is invoked by the builder (leads QA T2).
+			for _, m := range factoryArgRe.FindAllStringSubmatch(line, -1) {
+				if id := sdk[m[1]]; id != "" && !vseen[id] {
+					vseen[id] = true
+					add(&out, f("vendor-call", id, m[1]+" (factory passed to a builder)"))
+				}
 			}
 			if m := sdkFactory.FindStringSubmatch(line); m != nil && !vseen[sdk[m[1]]] && m[1][0] >= 'A' && m[1][0] <= 'Z' {
 				vseen[sdk[m[1]]] = true
@@ -1282,6 +1329,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 var funcDefRe = regexp.MustCompile(`^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>|^\s*(?:async\s+)?def\s+(?:self\.)?(\w+)|^func\s+(?:\([^)]*\)\s*)?(\w+)`)
 
 var (
+	factoryArgRe     = regexp.MustCompile(`[(,]\s*(create[A-Z]\w*)\s*[,)]`)
 	storeSetRe       = regexp.MustCompile(`["']?\bstore["']?\s*[:=]`)
 	aiSDKOpenAIDepRe = regexp.MustCompile(`"@ai-sdk/openai"\s*:\s*"[\^~>=v\s]*(\d+)`)
 )
@@ -1505,6 +1553,10 @@ var (
 	// vendor API host, but for other hosts only when the URL looks like an API
 	// (provider_url, docsUrl, logo_uri name web pages).
 	urlKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*ur[il]["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
+	// docKeyRe: a url key named for a web page (docsUrl, docs_url, helpUrl,
+	// signupUrl, apiKeyUrl): a link shown to a person, never a request
+	// target, even on a vendor's API host (report-50 hand check).
+	docKeyRe = regexp.MustCompile(`(?i)(?:docs?|help|sign[_-]?up|register|registration|keys?|console|dashboard|home(?:page)?|website|learn[_-]?more|pricing|terms|privacy|logo|icon|avatar|support|status|faq|info|portal)[_-]?(?:page[_-]?)?ur[il]["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
 	// fmtFnRe: string builders that wrap a URL without sending it
 	// (BaseURL: fmt.Sprintf("https://...", model)): read through them.
 	// new URL(...) only parses: it is read through like a builder, never a request.
@@ -1607,7 +1659,31 @@ func isWordByte(c byte) bool {
 // "let url =\n  x ||\n  'https://...'").
 // loose: a url / uri key counts too (vendor hosts, API-looking URLs).
 func sentAt(lines []string, i int, line string, col int, loose bool) bool {
-	return sentPre(ctxPrefix(lines, i, valuePrefix(line, col)), loose)
+	pre := valuePrefix(line, col)
+	if inLiteral(pre) { // 'LLM_DEEPSEEK_BASE_URL=https://...' in a help-text string: the "key" is text (report-50)
+		return false
+	}
+	return sentPre(ctxPrefix(lines, i, pre), loose)
+}
+
+// inLiteral: pre (the code before a value) ends inside an open string
+// literal, so the value is part of a longer string, not a value of its own.
+// ponytail: per-line quote state, like stripComment.
+func inLiteral(pre string) bool {
+	var q byte
+	for i := 0; i < len(pre); i++ {
+		switch c := pre[i]; {
+		case q != 0 && c == '\\':
+			i++
+		case q != 0 && c == q:
+			q = 0
+		case q == 0 && c == '\'' && i > 0 && (pre[i-1] == '&' || pre[i-1] == '<'):
+			// a Rust lifetime (&'static str, <'a>), not a quote
+		case q == 0 && (c == '"' || c == '\'' || c == '`'):
+			q = c
+		}
+	}
+	return q != 0
 }
 
 func ctxPrefix(lines []string, i int, pre string) string {
@@ -1618,7 +1694,7 @@ func ctxPrefix(lines []string, i int, pre string) string {
 }
 
 func sentPre(pre string, loose bool) bool {
-	if baseKeyRe.MatchString(pre) || loose && urlKeyRe.MatchString(pre) {
+	if baseKeyRe.MatchString(pre) || loose && urlKeyRe.MatchString(pre) && !docKeyRe.MatchString(pre) {
 		return true
 	}
 	depth, nested := 0, false
@@ -1888,6 +1964,63 @@ var (
 	tmplHostRe = regexp.MustCompile(`\$?\{[^{}\s"'\x60]{1,60}\}`)
 )
 
+var (
+	leadIdentRe = regexp.MustCompile(`^[A-Za-z_$][\w$]*`)
+	// errClassRe: an SDK exception built to raise or test (anthropic.BadRequestError(...)): no request.
+	errClassRe = regexp.MustCompile(`(?:Error|Exception)$`)
+	// localStoreRe: an embedded vector store on local disk or in memory
+	// (QdrantClient(path=...), ":memory:", Milvus Lite's uri="....db"): no hosted service.
+	localStoreRe = regexp.MustCompile(`\bpath\s*=|:memory:|\.db["']`)
+	ownPyFromRe  = regexp.MustCompile(`^\s*from\s+(\.*[\w.]*)\s+import\s+(.*)$`)
+	ownJSSpecRe  = regexp.MustCompile(`^(?:\.{1,2}/|[@~#]/|src/)`)
+)
+
+func localStore(id, w string) bool {
+	return (id == "qdrant" || id == "milvus") && localStoreRe.MatchString(w)
+}
+
+// ownNames: names a file imports from the repo's own code (a relative import,
+// a JS path alias, or a Python package named like one of the file's folders
+// that is not a vendor SDK). A class there that shares a vendor SDK's name
+// (MemoryClient, OpenAI, ExaSearchResults) is the app's own, not the SDK's.
+func ownNames(rel, kind string, lines []string) map[string]bool {
+	out := map[string]bool{}
+	dirs := map[string]bool{}
+	for _, d := range strings.Split(path.Dir(rel), "/") {
+		dirs[d] = true
+	}
+	for i := 0; i < len(lines); i++ {
+		switch kind {
+		case "py":
+			m := ownPyFromRe.FindStringSubmatch(lines[i])
+			if m == nil || !(strings.HasPrefix(m[1], ".") || dirs[strings.Split(m[1], ".")[0]] && longestPrefix(pyIndex, m[1], '.') == "") {
+				continue
+			}
+			names := m[2]
+			for strings.HasPrefix(strings.TrimSpace(names), "(") && !strings.Contains(names, ")") && i+1 < len(lines) {
+				i++
+				names += " " + lines[i]
+			}
+			for _, part := range strings.Split(strings.Trim(strings.TrimSpace(names), "()"), ",") {
+				if fs := strings.Fields(strings.Trim(part, "() ")); len(fs) > 0 {
+					out[fs[len(fs)-1]] = true
+				}
+			}
+		case "js":
+			m := jsImportSpec.FindStringSubmatch(lines[i])
+			if m == nil || !ownJSSpecRe.MatchString(m[2]) {
+				continue
+			}
+			for _, part := range strings.Split(strings.NewReplacer("{", ",", "}", ",", "* as ", "", "type ", "").Replace(m[1]), ",") {
+				if fs := strings.Fields(part); len(fs) > 0 {
+					out[fs[len(fs)-1]] = true
+				}
+			}
+		}
+	}
+	return out
+}
+
 // sdkNames maps the identifiers a file binds from vendor SDK imports to their
 // provider. Framework packages are skipped (a LangChain prompt class is not a
 // vendor), except framework classes that name a vendor (llama_index Replicate);
@@ -1895,7 +2028,8 @@ var (
 func sdkNames(kind string, lines []string) map[string]string {
 	out := map[string]string{}
 	bind := func(name, id string) {
-		if identRe.MatchString(name) && id != "" && kindOf(id) != "framework" {
+		// _create_usage_metadata: an SDK's private helper, not a client (report-50)
+		if identRe.MatchString(name) && !strings.HasPrefix(name, "_") && id != "" && kindOf(id) != "framework" {
 			out[name] = id
 		}
 	}
@@ -2070,6 +2204,9 @@ func keyPassedIn(w string, lines []string) bool {
 func baseURL(w string) (host, port string, set, optional bool) {
 	loc := baseArgRe.FindStringIndex(w)
 	if loc == nil {
+		if shortBaseRe.MatchString(w) { // { apiKey, baseURL, fetch }: a variable
+			return "", "", true, false
+		}
 		return "", "", false, false
 	}
 	v := argValue(w[loc[1]:])
@@ -2098,8 +2235,9 @@ func baseURL(w string) (host, port string, set, optional bool) {
 var (
 	// optionalRe: a base-URL value that may be unset. os.environ["X"] and a
 	// plain variable are not: the vendor stays "not determined".
+	shortBaseRe = regexp.MustCompile(`[{,]\s*base(?:URL|Url)\s*[,}]`)
 	optionalRe  = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
-	spreadIfRe  = regexp.MustCompile(`&&\s*\{\s*$`)
+	spreadIfRe  = regexp.MustCompile(`(?:&&|\?)\s*\{\s*$`)
 	azureVarRe  = regexp.MustCompile(`(?i)\bazure_openai_\w`)
 	azureHintRe = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
 	ollamaVarRe = regexp.MustCompile(`(?i)\bollama_\w`)
@@ -2153,6 +2291,35 @@ func carrierCall(f func(kind, prov, match string) Finding, name, host, port stri
 		v.carrier = sdk
 	}
 	return v
+}
+
+// sdkRedirect: any other vendor SDK client built with a base URL
+// (createMistral({ baseURL }), NVIDIAEmbeddings(base_url=self.base_url),
+// new GoogleGenAI({ httpOptions: { baseUrl: host } })) sends to that address,
+// like an OpenAI / Anthropic carrier: a known host is that vendor, a local
+// host is local, a value from config is "not determined" (report-50: SDKs
+// pointed at Vertex, LM Studio, a local LiteRT server, a maker's gateway).
+// An optional setting (process.env.X, ?? undefined) keeps the SDK's vendor.
+func sdkRedirect(v *Finding, w string) {
+	host, port, set, optional := baseURL(w)
+	if !set || optional {
+		return
+	}
+	id, what := configEndpoint, "set by configuration"
+	switch host {
+	case "":
+	case "azure": // the Azure URL shape names Azure only for an OpenAI SDK; a gateway path elsewhere (/gateway/openai/v1)
+		if v.Provider == "openai" || v.Provider == "azure-openai" {
+			id, what = "azure-openai", ".../openai/... (Azure)"
+		}
+	case "ollama":
+		id, what = "ollama", "from an OLLAMA_* setting"
+	default:
+		id, what = hostTarget(host, port), host
+	}
+	if id != v.Provider {
+		v.carrier, v.Provider, v.Match = v.Provider, id, v.Match+" base URL "+what
+	}
 }
 
 // configEndpoint: a client whose base URL is a variable, env var or setting.
@@ -2237,13 +2404,24 @@ func matchHost(h string) (id, region string) {
 
 // pathVendor: vendors on a shared host, named by host and path (bench Q6).
 func pathVendor(hostPath string) string {
-	if pseURLRe.MatchString(hostPath) {
-		return "google-pse"
+	for _, p := range pathVendors {
+		if p.re.MatchString(hostPath) {
+			return p.id
+		}
 	}
 	return ""
 }
 
-var pseURLRe = regexp.MustCompile(`(?i)^(?:www\.)?googleapis\.com/customsearch/`)
+var pathVendors = []struct {
+	re *regexp.Regexp
+	id string
+}{
+	{regexp.MustCompile(`(?i)^(?:www\.)?googleapis\.com/customsearch/`), "google-pse"},
+	{regexp.MustCompile(`(?i)^api\.cloudflare\.com/client/v4/accounts/[^/]+/ai/`), "cloudflare-ai"},
+	{regexp.MustCompile(`(?i)^[a-z0-9*.-]+\.snowflakecomputing\.com/api/v2/cortex/`), "snowflake-cortex"},
+	{regexp.MustCompile(`(?i)^api\.github\.com/copilot_internal/`), "github-copilot"},
+	{regexp.MustCompile(`(?i)^opencode\.ai/zen(?:/|$)`), "opencode-zen"},
+}
 
 // regionLabelRe: a two-letter geo or a cloud region as the first host label.
 var regionLabelRe = regexp.MustCompile(`^([a-z]{2}(?:-[a-z]+-\d)?)\.`)

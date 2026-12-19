@@ -1,0 +1,15 @@
+# ai-inventory is stdlib-only, so gomod updates are the Go toolchain line;
+# github-actions keeps the SHA-pinned actions current.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

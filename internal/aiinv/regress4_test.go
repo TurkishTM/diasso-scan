@@ -275,7 +275,8 @@ func TestGate4M4UnlistedEndpoints(t *testing.T) {
 		"app/rag/provider.py": "from llama_index.llms.openai import OpenAI\nP = dict(\n    provider_url=\"https://platform.openai.com\",\n" +
 			"    docs_url=\"https://docs.vendor-x.com/llm\",\n    url=\"https://api.decide-x.com/v1/systemone\",\n)\n",
 	})
-	wantTiers(t, inv, map[string]string{"endpoint:api.bfl.ai": TierUnlisted, "endpoint:oai.arc53.com": TierUnlisted,
+	// api.bfl.ai is in the table since the report-50 hand check (Black Forest Labs).
+	wantTiers(t, inv, map[string]string{"bfl": TierCalled, "endpoint:oai.arc53.com": TierUnlisted,
 		"braintrust": TierCalled, "endpoint:api.payments-example.com": "", "endpoint:platform.openai.com": "",
 		"endpoint:docs.vendor-x.com": "", "endpoint:api.decide-x.com": TierUnlisted})
 }

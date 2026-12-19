@@ -2,6 +2,20 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.3.0 (2026-12-19)
+
+Fixes from a hand check of our 50-app report (AI vendors in 50 open-source AI apps): 45 rows were wrong and 142 vendors were missed.
+
+- Rules version 3. A `--diff` against a v0.2.1 baseline lists vendors found only by the new rules as "added (scanner update)".
+- Any vendor SDK client built with a base URL goes where that URL points, as OpenAI and Anthropic clients already did. `createMistral({ baseURL })`, `new GoogleGenAI({ httpOptions: { baseUrl: host } })` and `NVIDIAEmbeddings(base_url=self.base_url)` are no longer Mistral, Gemini or NVIDIA calls. A base URL from config reads "not determined". An optional override (`process.env.X`) keeps the SDK's vendor. Shorthand `{ baseURL }` counts as a base URL. A `/openai/v1` path names Azure only for an OpenAI SDK.
+- Rust `tests.rs` and `*_tests.rs`, `test_data.py` and `*_test_data.*` files are tests. Static-site folders (`_data`, `_posts`, `_includes`) are dev-only, so a docs site's leaderboard YAML no longer confirms DashScope or Hyperbolic.
+- A link key (`docsUrl`, `docs_url`, `helpUrl`, `signupUrl`, `apiKeyUrl` and similar) is a link for people to open, never a request, even on a vendor's API host. A URL inside a longer string (`'LLM_DEEPSEEK_BASE_URL=https://api.deepseek.com'` as help text) is not a base-URL setting.
+- In-process and embedded modes are not hosted calls. `QdrantClient(path=...)`, `:memory:` and Milvus Lite (`uri="....db"`) no longer count as Called. LangChain `HuggingFaceEmbeddings` and LlamaIndex `HuggingFaceEmbedding` are listed as "Hugging Face models run locally".
+- A class imported from the app's own code that shares a vendor SDK's name (`MemoryClient`, `OpenAI`, `ExaSearchResults`) is not that vendor's client. An SDK's private helper (`_create_usage_metadata`) and an SDK exception built in code (`anthropic.BadRequestError(...)`) are not calls.
+- Env var names in an allowlist, a `<NAME>` placeholder or a JSON catalog no longer switch on a tracing vendor (Helicone, Opik, Langfuse). Reading the variable still does.
+- A base URL in a plugin or provider manifest (`*.plugin.json`, `provider_descriptors.json`) configures the client and counts as an endpoint. Other JSON is still data.
+- New vendors: fal.ai, Black Forest Labs, Stability AI, Baidu Qianfan / ERNIE, Tencent Hunyuan, iFlytek Spark, ModelScope, Meta Llama API, Xiaomi MiMo, StepFun, 01.AI, IBM watsonx.ai, Gemini Code Assist API, GitHub Copilot API, Cloudflare Workers AI, Snowflake Cortex, Dify Cloud, FastGPT, LinkAI, Nous Portal, Vercel v0, BytePlus ModelArk, OpenCode Zen, Venice AI, HeyGen, Fish Audio, Higgsfield, Kling AI, TwelveLabs, Microsoft Edge read-aloud TTS (`edge-tts`), MinerU, Alibaba Document Mind, ModelBest, Doc2X. Gateways and resellers: 302.AI, API2D, CometAPI, PPIO, Gitee AI, APIpie, Tetrate Agent Router Service, PayPerQ, Eden AI, Requesty, AiHubMix, x6.ai, Anspire. Search APIs: Microsoft Web IQ, Keenable, Traversaal Ares, Querit, Metaso, GroundRoute. More hosts for known vendors: `api.bocha.cn`, `mcp.exa.ai`, `mcp.parallel.ai`, `api.you.com`, `*.hf.space`, Volcengine `openspeech.bytedance.com`.
+
 ## v0.2.1 (2026-12-19)
 
 - `--help` printed the name of the private build it came from; it now reads `Usage: ai-inventory [PATH] [flags]`.
@@ -17,6 +31,7 @@ Fixes from a second QA run on five lead repos (Chatwoot, Activepieces, Twenty, S
 - New vendors: Tavily, Exa, Brave Search, Bing Search, SearchApi, Jina AI, Kagi, Linkup, Parallel, You.com, Serply, Bocha, Spider, Apify, Olostep; AssemblyAI, Deepgram, Unstructured, Zep Cloud, Mem0 Platform; Volcengine Ark (with its region), Inception Labs, TypeSafe AI; Astra DB, Upstash Vector, Azure AI Search, turbopuffer, and Elasticsearch, OpenSearch, Couchbase and MongoDB Atlas through their vector-store classes; Arize / Phoenix, Weave, Opik, Traceloop, Laminar, AgentOps, Lunary, Datadog LLM Observability.
 - Dev-only: community integration catalogs (`pieces/community/`, `community-nodes/` and similar), `*_evals/`, `*-evals/`, `evaluation/`, `integration_tests/` and `*_tests/` folders. Windmill: the 3 vendors Called before all came from `ai_evals/`; now 13 are Called from the Rust backend.
 - An OpenAI-compatible client named for Azure or sending an `api-key` header (`createOpenAICompatible({ name: "azure-foundry", ... })`) is Azure OpenAI / Azure AI Foundry. Code that writes `NAME=...` into an env file (a dev stack setting `LANGSMITH_TRACING=false`) no longer confirms a tracing vendor. A URL after `cfg.get("x") or "https://..."` is followed to its request.
+- An AI SDK factory passed by reference to a builder (`buildProvider(config, createAnthropic)`) is a client, like one called in place. Twenty: OpenAI, Anthropic, Gemini, Groq and Mistral are Called from its provider switch (before, OpenAI and Anthropic were Called only from `claude.ai` / `chatgpt.com` links).
 - Evidence lists start with product client calls and requests, then other product rows, model ids, and dev-only rows last.
 - A UTF-8 source file with a single literal NUL (`lines.join('\x00')`) is read instead of skipped as binary. A consumer app link (`url: "https://claude.ai/..."` in a listing) is no longer an API endpoint.
 

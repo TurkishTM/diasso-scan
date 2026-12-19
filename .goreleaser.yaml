@@ -29,6 +29,9 @@ archives:
       - LICENSE
       - README.md
 
+sboms:
+  - artifacts: archive # CycloneDX/SPDX via syft, one per archive
+
 checksum:
   name_template: "checksums.txt"
 

@@ -286,3 +286,13 @@ func TestBaseURLGetterReturn(t *testing.T) {
 	inv, _ := scanTree(t, map[string]string{"app/llm.py": "def get_base_url(provider):\n    if provider == \"groq\":\n        return \"https://api.groq.com/openai/v1\"\n\ndef pricing_page():\n    return \"https://api.mistral.ai/v1\"\n"})
 	wantTiers(t, inv, map[string]string{"groq": TierCalled, "mistral": TierMentioned})
 }
+
+// T2: an AI SDK factory passed by reference to a builder is a client, like
+// one called in place. A type-only use or an import alone is not.
+func TestQA1219T2FactoryByReference(t *testing.T) {
+	inv, _ := scanTree(t, map[string]string{"src/factory.ts": "import { createAnthropic } from \"@ai-sdk/anthropic\";\nimport { createGroq } from \"@ai-sdk/groq\";\n" +
+		"import { createMistral } from \"@ai-sdk/mistral\";\nexport type M = typeof createMistral;\n" +
+		"export function build(c: Cfg) {\n  switch (c.npm) {\n    case \"a\":\n      return this.buildStandardProvider(c, createAnthropic);\n" +
+		"    case \"g\":\n      return this.buildStandardProvider(c, createGroq, { middleware: m });\n  }\n}\n"})
+	wantTiers(t, inv, map[string]string{"anthropic": TierCalled, "groq": TierCalled, "mistral": TierMentioned})
+}

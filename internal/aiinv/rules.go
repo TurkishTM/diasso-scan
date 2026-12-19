@@ -25,8 +25,9 @@ type provider struct {
 // RulesVersion is the version of the detection rules, written into every
 // inventory. Bump it in any release that changes what a rule detects or how
 // a finding is credited: --diff uses it to tell a rule change from a code
-// change. 1 = v0.2.0, 2 = v0.2.1 (inventories before v0.2.0 carry no version).
-const RulesVersion = 2
+// change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0
+// (inventories before v0.2.0 carry no version).
+const RulesVersion = 3
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -101,7 +102,7 @@ var providers = []provider{
 		Env: []string{"REPLICATE_API_TOKEN"}, Hosts: []string{`api\.replicate\.com`}, Calls: []string{`\bReplicate::Client\.new\b`}},
 	{ID: "huggingface", Name: "Hugging Face Inference", Kind: "llm",
 		NPM: []string{"@huggingface/inference"}, Env: []string{"HUGGINGFACEHUB_API_TOKEN"},
-		Hosts: []string{`api-inference\.huggingface\.co`, `router\.huggingface\.co`, `[a-z0-9.-]+\.endpoints\.huggingface\.cloud`},
+		Hosts: []string{`api-inference\.huggingface\.co`, `router\.huggingface\.co`, `[a-z0-9.-]+\.endpoints\.huggingface\.cloud`, `[a-z0-9-]+\.hf\.space`},
 		Calls: []string{`\b(?:Async)?InferenceClient\(`, `\bHuggingFaceEndpoint\(`, `\bHuggingFaceInferenceAPIEmbeddings\(`, `\bChatHuggingFace\(`}},
 	{ID: "deepseek", Name: "DeepSeek", Kind: "llm",
 		Py: []string{"langchain_deepseek"}, NPM: []string{"@ai-sdk/deepseek"}, Env: []string{"DEEPSEEK_API_KEY"}, Hosts: []string{`api\.deepseek\.com`}, Web: []string{`chat\.deepseek\.com`},
@@ -147,7 +148,7 @@ var providers = []provider{
 	{ID: "ai21", Name: "AI21 Labs", Kind: "llm", Py: []string{"ai21", "langchain_ai21"}, Env: []string{"AI21_API_KEY"},
 		Hosts: []string{`api\.ai21\.com`}, Calls: []string{`\bChatAI21\(`}},
 	{ID: "volcengine", Name: "Volcengine Ark (ByteDance)", Kind: "llm", Env: []string{"ARK_API_KEY", "VOLCENGINE_API_KEY"},
-		Hosts: []string{`ark\.([a-z]+-[a-z]+\d*)\.volces\.com`}},
+		Hosts: []string{`ark\.([a-z]+-[a-z]+\d*)\.volces\.com`, `openspeech\.bytedance\.com`}},
 	{ID: "inception", Name: "Inception Labs", Kind: "llm", Env: []string{"INCEPTION_API_KEY"}, Hosts: []string{`api\.inceptionlabs\.ai`}},
 	{ID: "typesafe-ai", Name: "TypeSafe AI", Kind: "llm", NPM: []string{"@ai-sdk/typesafe-ai"}, Env: []string{"TYPESAFE_AI_API_KEY"}, Hosts: []string{`api\.typesafe\.ai`},
 		Calls: []string{`\bcreateTypeSafeAi\(`}},
@@ -167,6 +168,60 @@ var providers = []provider{
 		Hosts: []string{`api\.mem0\.ai`}, Calls: []string{`\b(?:Async)?MemoryClient\(`}, Note: "Agent memory: stores conversations and facts extracted from them."},
 	{ID: "github-models", Name: "GitHub Models", Kind: "llm", Hosts: []string{`models\.github\.ai`, `models\.inference\.ai\.azure\.com`}},
 	{ID: "runpod", Name: "RunPod", Kind: "llm", Env: []string{"RUNPOD_API_KEY"}, Hosts: []string{`api\.runpod\.ai`}},
+	// Report-50 hand check: vendors the scanner listed only as "Unlisted AI
+	// endpoint <host>" or not at all.
+	{ID: "fal", Name: "fal.ai", Kind: "llm", Py: []string{"fal_client"}, NPM: []string{"@fal-ai/client", "@fal-ai/serverless-client"},
+		Env: []string{"FAL_KEY", "FAL_API_KEY"}, Hosts: []string{`(?:queue\.|rest\.|ws\.)?fal\.run`, `api\.fal\.ai`}},
+	{ID: "bfl", Name: "Black Forest Labs (FLUX API)", Kind: "llm", Env: []string{"BFL_API_KEY"}, Hosts: []string{`api\.(?:(eu|us)\d?\.)?bfl\.ai`}},
+	{ID: "stability", Name: "Stability AI", Kind: "llm", Py: []string{"stability_sdk"}, Env: []string{"STABILITY_API_KEY"}, Hosts: []string{`api\.stability\.ai`}},
+	{ID: "baidu-qianfan", Name: "Baidu Qianfan / ERNIE", Kind: "llm", Env: []string{"QIANFAN_API_KEY"}, Hosts: []string{`qianfan\.baidubce\.com`, `aip\.baidubce\.com`}},
+	{ID: "hunyuan", Name: "Tencent Hunyuan", Kind: "llm", Env: []string{"HUNYUAN_API_KEY"}, Hosts: []string{`hunyuan\.tencentcloudapi\.com`, `api\.hunyuan\.cloud\.tencent\.com`}},
+	{ID: "iflytek", Name: "iFlytek Spark", Kind: "llm", Hosts: []string{`spark-api(?:-open)?\.xf-yun\.com`}},
+	{ID: "modelscope", Name: "ModelScope API-Inference (Alibaba)", Kind: "llm", Env: []string{"MODELSCOPE_API_KEY"}, Hosts: []string{`api-inference\.modelscope\.(?:cn|ai)`}},
+	{ID: "meta-llama", Name: "Meta Llama API / Meta AI API", Kind: "llm", Env: []string{"LLAMA_API_KEY"}, Hosts: []string{`api\.llama\.com`, `api\.meta\.ai`}},
+	{ID: "xiaomi-mimo", Name: "Xiaomi MiMo", Kind: "llm", Env: []string{"XIAOMI_API_KEY", "MIMO_API_KEY"}, Hosts: []string{`(?:api|token-plan-[a-z]+)\.xiaomimimo\.com`}},
+	{ID: "stepfun", Name: "StepFun", Kind: "llm", Env: []string{"STEPFUN_API_KEY"}, Hosts: []string{`api\.stepfun\.(?:ai|com)`}},
+	{ID: "yi", Name: "01.AI (Yi)", Kind: "llm", Hosts: []string{`api\.lingyiwanwu\.com`, `api\.01\.ai`}},
+	{ID: "ibm-watsonx", Name: "IBM watsonx.ai", Kind: "llm", Py: []string{"ibm_watsonx_ai", "langchain_ibm"}, NPM: []string{"@ibm-cloud/watsonx-ai", "@langchain/ibm"},
+		Env: []string{"WATSONX_APIKEY", "WATSONX_API_KEY"}, Hosts: []string{`([a-z]+-[a-z]+)\.ml\.cloud\.ibm\.com`}, Calls: []string{`\bChatWatsonx\(`, `\bWatsonx(?:LLM|Embeddings)\(`}},
+	{ID: "google-code-assist", Name: "Google Gemini Code Assist API", Kind: "llm", Hosts: []string{`cloudcode-pa\.googleapis\.com`}},
+	{ID: "github-copilot", Name: "GitHub Copilot API", Kind: "llm", Hosts: []string{`api\.(?:individual\.|business\.|enterprise\.)?githubcopilot\.com`}}, // + api.github.com/copilot_internal (pathVendor)
+	{ID: "cloudflare-ai", Name: "Cloudflare Workers AI / AI Gateway", Kind: "llm", Hosts: []string{`gateway\.ai\.cloudflare\.com`}},                      // + api.cloudflare.com/.../ai/ (pathVendor)
+	{ID: "snowflake-cortex", Name: "Snowflake Cortex AI", Kind: "llm"},                                                                                   // <account>.snowflakecomputing.com/api/v2/cortex (pathVendor)
+	{ID: "dify", Name: "Dify Cloud API", Kind: "llm", Hosts: []string{`api\.dify\.ai`}},
+	{ID: "fastgpt", Name: "FastGPT Cloud", Kind: "llm", Hosts: []string{`api\.fastgpt\.in`}},
+	{ID: "linkai", Name: "LinkAI", Kind: "llm", Env: []string{"LINKAI_API_KEY"}, Hosts: []string{`api\.link-ai\.(?:tech|chat)`}},
+	{ID: "nous-portal", Name: "Nous Portal (Nous Research inference API)", Kind: "llm", Env: []string{"NOUS_API_KEY"}, Hosts: []string{`inference-api\.nousresearch\.com`}},
+	{ID: "v0", Name: "Vercel v0 API", Kind: "llm", Env: []string{"V0_API_KEY"}, Hosts: []string{`api\.v0\.dev`}},
+	{ID: "byteplus", Name: "BytePlus ModelArk", Kind: "llm", Env: []string{"BYTEPLUS_API_KEY"}, Hosts: []string{`ark\.([a-z]+-[a-z]+\d*)\.bytepluses\.com`}},
+	{ID: "opencode-zen", Name: "OpenCode Zen (model gateway)", Kind: "llm"}, // opencode.ai/zen/ (pathVendor)
+	// Resellers and gateways: they forward prompts to the vendor behind the model.
+	{ID: "ai302", Name: "302.AI (gateway)", Kind: "llm", Hosts: []string{`api\.302\.ai`}},
+	{ID: "api2d", Name: "API2D (OpenAI reseller)", Kind: "llm", Hosts: []string{`(?:[a-z0-9-]+\.)?api2d\.(?:net|com)`}},
+	{ID: "cometapi", Name: "CometAPI (gateway)", Kind: "llm", Env: []string{"COMETAPI_KEY", "COMETAPI_API_KEY"}, Hosts: []string{`api\.cometapi\.com`}},
+	{ID: "ppio", Name: "PPIO (gateway)", Kind: "llm", Env: []string{"PPIO_API_KEY"}, Hosts: []string{`api\.ppinfra\.com`}},
+	{ID: "gitee-ai", Name: "Gitee AI", Kind: "llm", Hosts: []string{`ai\.gitee\.com`}},
+	{ID: "apipie", Name: "APIpie (gateway)", Kind: "llm", Hosts: []string{`apipie\.ai`}},
+	{ID: "tetrate", Name: "Tetrate Agent Router Service (gateway)", Kind: "llm", Env: []string{"TETRATE_API_KEY"}, Hosts: []string{`api\.router\.tetrate\.ai`}},
+	{ID: "ppq", Name: "PayPerQ (gateway)", Kind: "llm", Env: []string{"PPQ_API_KEY"}, Hosts: []string{`api\.ppq\.ai`}},
+	{ID: "venice", Name: "Venice AI", Kind: "llm", Env: []string{"VENICE_API_KEY"}, Hosts: []string{`api\.venice\.ai`}},
+	{ID: "edenai", Name: "Eden AI (gateway)", Kind: "llm", Env: []string{"EDENAI_API_KEY"}, Hosts: []string{`api\.(?:(eu)\.)?edenai\.run`}},
+	{ID: "requesty", Name: "Requesty (gateway)", Kind: "llm", Env: []string{"REQUESTY_API_KEY"}, Hosts: []string{`router\.(?:(eu)\.)?requesty\.ai`}},
+	{ID: "aihubmix", Name: "AiHubMix (gateway)", Kind: "llm", Env: []string{"AIHUBMIX_API_KEY"}, Hosts: []string{`(?:api\.)?aihubmix\.com`}},
+	{ID: "x6ai", Name: "x6.ai (gateway)", Kind: "llm", Hosts: []string{`api\.x6\.ai`}},
+	{ID: "anspire", Name: "Anspire (search API / LLM gateway)", Kind: "llm", Env: []string{"ANSPIRE_API_KEY"}, Hosts: []string{`(?:plugin|open-gateway)\.anspire\.cn`}},
+	// Media, speech and document services.
+	{ID: "heygen", Name: "HeyGen", Kind: "llm", Env: []string{"HEYGEN_API_KEY"}, Hosts: []string{`(?:api|api2|upload)\.heygen\.com`}},
+	{ID: "fishaudio", Name: "Fish Audio", Kind: "llm", Env: []string{"FISH_AUDIO_API_KEY"}, Hosts: []string{`api\.fish\.audio`}},
+	{ID: "higgsfield", Name: "Higgsfield", Kind: "llm", Env: []string{"HIGGSFIELD_API_KEY"}, Hosts: []string{`platform\.higgsfield\.ai`}},
+	{ID: "kling", Name: "Kling AI", Kind: "llm", Env: []string{"KLING_API_KEY"}, Hosts: []string{`api(?:-(singapore|beijing))?\.klingai\.com`}},
+	{ID: "twelvelabs", Name: "TwelveLabs", Kind: "llm", Py: []string{"twelvelabs"}, NPM: []string{"twelvelabs-js"}, Env: []string{"TWELVELABS_API_KEY"}, Hosts: []string{`api\.twelvelabs\.io`}},
+	{ID: "edge-tts", Name: "Microsoft Edge read-aloud TTS (edge-tts)", Kind: "llm", Py: []string{"edge_tts"}, Pip: []string{"edge-tts"}, Hosts: []string{`speech\.platform\.bing\.com`},
+		Note: "Text-to-speech: the text is sent to Microsoft's Edge read-aloud service."},
+	{ID: "mineru", Name: "MinerU cloud (PDF parsing)", Kind: "llm", Env: []string{"MINERU_API_KEY"}, Hosts: []string{`mineru\.net`}},
+	{ID: "alibaba-docmind", Name: "Alibaba Cloud Document Mind", Kind: "llm", Hosts: []string{`docmind-api\.([a-z]+-[a-z]+)\.aliyuncs\.com`}},
+	{ID: "modelbest", Name: "ModelBest (MiniCPM API)", Kind: "llm", Hosts: []string{`api\.modelbest\.cn`}},
+	{ID: "doc2x", Name: "Doc2X (PDF parsing)", Kind: "llm", Env: []string{"DOC2X_API_KEY"}, Hosts: []string{`(?:[a-z0-9-]+\.)?doc2x\.noedgeai\.com`}},
 	// AI services that are not chat LLMs but receive customer content.
 	{ID: "llamacloud", Name: "LlamaCloud (LlamaParse / LlamaExtract / LlamaCloud Index)", Kind: "llm",
 		Py:  []string{"llama_cloud", "llama_cloud_services", "llama_parse", "llama_index.indices.managed.llama_cloud"},
@@ -199,7 +254,7 @@ var providers = []provider{
 		NPM: []string{"@tavily/core", "@langchain/tavily"}, Env: []string{"TAVILY_API_KEY"}, Hosts: []string{`api\.tavily\.com`},
 		Calls: []string{`\b(?:Async)?TavilyClient\(`, `\bTavilySearch(?:Results|APIWrapper)?\(`, `\bTavilyExtract\(`}},
 	{ID: "exa", Name: "Exa (search API)", Kind: "web", Py: []string{"exa_py", "langchain_exa"}, NPM: []string{"exa-js", "@langchain/exa"},
-		Env: []string{"EXA_API_KEY"}, Hosts: []string{`api\.exa\.ai`}, Calls: []string{`\bExaSearch(?:Results|Retriever)\(`, `\bExaFindSimilarResults\(`}},
+		Env: []string{"EXA_API_KEY"}, Hosts: []string{`(?:api|mcp)\.exa\.ai`}, Calls: []string{`\bExaSearch(?:Results|Retriever)\(`, `\bExaFindSimilarResults\(`}},
 	{ID: "brave", Name: "Brave Search API", Kind: "web", Env: []string{"BRAVE_SEARCH_API_KEY", "BRAVE_API_KEY"},
 		Hosts: []string{`api\.search\.brave\.com`}, Calls: []string{`\bBraveSearch(?:Wrapper)?\(`}},
 	{ID: "bing", Name: "Bing Search API (Microsoft)", Kind: "web", Env: []string{"BING_SUBSCRIPTION_KEY", "BING_SEARCH_V7_SUBSCRIPTION_KEY", "BING_SEARCH_API_KEY"},
@@ -211,11 +266,17 @@ var providers = []provider{
 	{ID: "kagi", Name: "Kagi Search API", Kind: "web", Env: []string{"KAGI_API_KEY"}, Hosts: []string{`kagi\.com`}},
 	{ID: "linkup", Name: "Linkup (search API)", Kind: "web", Py: []string{"linkup"}, Pip: []string{"linkup-sdk"}, NPM: []string{"linkup-sdk"},
 		Env: []string{"LINKUP_API_KEY"}, Hosts: []string{`api\.linkup\.so`}},
-	{ID: "parallel", Name: "Parallel (web search API)", Kind: "web", Env: []string{"PARALLEL_API_KEY"}, Hosts: []string{`api\.parallel\.ai`}},
-	{ID: "you", Name: "You.com Search API", Kind: "web", Env: []string{"YDC_API_KEY"}, Hosts: []string{`api\.ydc-index\.io`, `chat-api\.you\.com`},
+	{ID: "parallel", Name: "Parallel (web search API)", Kind: "web", Env: []string{"PARALLEL_API_KEY"}, Hosts: []string{`(?:api|mcp)\.parallel\.ai`}},
+	{ID: "you", Name: "You.com Search API", Kind: "web", Env: []string{"YDC_API_KEY"}, Hosts: []string{`api\.ydc-index\.io`, `(?:chat-)?api\.you\.com`},
 		Calls: []string{`\bYouSearch(?:APIWrapper|Tool)\(`}},
 	{ID: "serply", Name: "Serply (search API)", Kind: "web", Env: []string{"SERPLY_API_KEY"}, Hosts: []string{`api\.serply\.io`}},
-	{ID: "bocha", Name: "Bocha (search API)", Kind: "web", Env: []string{"BOCHA_API_KEY"}, Hosts: []string{`api\.bochaai\.com`}},
+	{ID: "bocha", Name: "Bocha (search API)", Kind: "web", Env: []string{"BOCHA_API_KEY"}, Hosts: []string{`api\.bocha(?:ai\.com|\.cn)`}},
+	{ID: "microsoft-web-iq", Name: "Microsoft Web IQ (search API)", Kind: "web", Hosts: []string{`api\.microsoft\.ai`}},
+	{ID: "keenable", Name: "Keenable (search API)", Kind: "web", Env: []string{"KEENABLE_API_KEY"}, Hosts: []string{`api\.keenable\.ai`}},
+	{ID: "traversaal", Name: "Traversaal Ares (search API)", Kind: "web", Env: []string{"TRAVERSAAL_ARES_API_KEY"}, Hosts: []string{`api-ares\.traversaal\.ai`}},
+	{ID: "querit", Name: "Querit (search API)", Kind: "web", Hosts: []string{`api\.querit\.ai`}},
+	{ID: "metaso", Name: "Metaso (search API)", Kind: "web", Hosts: []string{`metaso\.cn`}},
+	{ID: "groundroute", Name: "GroundRoute (search API)", Kind: "web", Hosts: []string{`api\.groundroute\.ai`}},
 	{ID: "spider", Name: "Spider (crawl API)", Kind: "web", Py: []string{"spider"}, Pip: []string{"spider-client"}, NPM: []string{"@spider-cloud/spider-client"},
 		Env: []string{"SPIDER_API_KEY"}, Hosts: []string{`api\.spider\.cloud`}},
 	{ID: "apify", Name: "Apify", Kind: "web", Py: []string{"apify_client"}, NPM: []string{"apify-client"}, Env: []string{"APIFY_API_TOKEN"},
@@ -755,6 +816,10 @@ var gateways = []string{"vercel-ai-gateway", "openrouter"}
 // classProvider maps a class imported from a framework (LlamaIndex,
 // LangChain) to its vendor: "Replicate", "ChatOpenAI", "OpenAIEmbedding".
 func classProvider(cls string) string {
+	switch cls { // sentence-transformers run in-process: only the weights come from the Hub (report-50)
+	case "HuggingFaceEmbeddings", "HuggingFaceEmbedding", "HuggingFaceBgeEmbeddings", "HuggingFaceInstructEmbeddings":
+		return "hf-local"
+	}
 	n := strings.TrimPrefix(cls, "Chat")
 	for _, suf := range []string{"Embeddings", "Embedding", "MultiModal", "LLM", "Chat"} {
 		n = strings.TrimSuffix(n, suf)
