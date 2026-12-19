@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -191,5 +193,50 @@ func TestAIInventoryQA1219(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "added (scanner update): Pinecone") {
 		t.Errorf("M6: stdout = %q", stdout.String())
+	}
+}
+
+// TestAIInventoryHelpAndBinaryCollision: --help names the command, and the
+// default --out falls back to ai-inventory-report when ./ai-inventory is a
+// file (the downloaded binary), instead of failing on mkdir.
+func TestAIInventoryHelpAndBinaryCollision(t *testing.T) {
+	f, err := os.Create(filepath.Join(t.TempDir(), "help"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr := os.Stderr
+	os.Stderr = f // flag prints usage to os.Stderr
+	err = runAIInventory([]string{"--help"}, io.Discard)
+	os.Stderr = stderr
+	f.Close()
+	if !errors.Is(err, flag.ErrHelp) {
+		t.Fatalf("--help: %v", err)
+	}
+	help, _ := os.ReadFile(f.Name())
+	if want := "Usage: ai-inventory [PATH]"; !strings.HasPrefix(string(help), want) {
+		t.Fatalf("--help starts %q, want %q", help[:min(len(help), 40)], want)
+	}
+
+	fx, err := filepath.Abs(filepath.Join("internal", "aiinv", "testdata", "python-app"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("ai-inventory", []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var stdout bytes.Buffer
+	if err := runAIInventory([]string{fx}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join("ai-inventory-report", "ai-subprocessors.json")); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "-> ai-inventory-report") {
+		t.Fatalf("summary does not name the fallback dir:\n%s", stdout.String())
+	}
+	// An explicit --out that is a file still fails.
+	if err := runAIInventory([]string{fx, "--out", "ai-inventory"}, &stdout); err == nil {
+		t.Fatal("explicit --out onto a file: want an error")
 	}
 }

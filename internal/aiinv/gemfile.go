@@ -9,6 +9,10 @@ var gemProviders = map[string]string{
 	"ruby-openai": "openai", "openai": "openai", "anthropic": "anthropic",
 	"langchainrb": "langchain", "cohere-ruby": "cohere", "aws-sdk-bedrockruntime": "bedrock",
 	"pinecone": "pinecone", "qdrant-ruby": "qdrant",
+	"ruby_llm": "ruby-llm", "ruby-anthropic": "anthropic", "aws-sdk-bedrockagentruntime": "bedrock", "gemini-ai": "google-gemini",
+	"mistral-ai": "mistral", "groq": "groq", "replicate-ruby": "replicate", "weaviate-ruby": "weaviate", "milvus": "milvus",
+	"ollama-ai": "ollama", "voyageai": "voyage", "firecrawl": "firecrawl", "firecrawl-sdk": "firecrawl", "langfuse": "langfuse",
+	"langfuse-ruby": "langfuse", "neighbor": "pgvector", "pgvector": "pgvector", "omniai-openai": "openai", "omniai-anthropic": "anthropic",
 }
 
 var gemDeclaration = regexp.MustCompile(`^\s*gem\s+(?:"([\w.-]+)"|'([\w.-]+)')\s*(?:,|#|$)`)

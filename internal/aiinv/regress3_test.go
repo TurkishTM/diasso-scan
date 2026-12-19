@@ -156,11 +156,12 @@ func TestGate3AzureViaOpenAISDK(t *testing.T) {
 	wantTiers(t, inv, map[string]string{"azure-openai": TierCalled})
 }
 
-// M2: Ruby / Java source is counted and the reports say it was not analysed.
+// M2: PHP / Java source is counted and the reports say it was not analysed
+// (Ruby is read since leads QA C1).
 func TestGate3UnanalysedLanguages(t *testing.T) {
-	inv, out := scanTree(t, map[string]string{"app/models/api_service.rb": "URL_OPEN_AI = \"https://api.openai.com/\"\n",
-		"app/models/a.rb": "x\n", "lib/b.rb": "y\n", "config/x.yml": "a: b\n"})
-	if inv.Unanalysed["Ruby"] != 3 || strings.Contains(out, "No AI provider was found") || !strings.Contains(out, "3 Ruby file(s) were not analysed") {
+	inv, out := scanTree(t, map[string]string{"app/models/ApiService.php": "<?php $URL_OPEN_AI = \"https://api.openai.com/\";\n",
+		"app/models/A.php": "x\n", "lib/B.php": "y\n", "config/x.yml": "a: b\n"})
+	if inv.Unanalysed["PHP"] != 3 || strings.Contains(out, "No AI provider was found") || !strings.Contains(out, "3 PHP file(s) were not analysed") {
 		t.Errorf("unanalysed = %v", inv.Unanalysed)
 	}
 	if !strings.Contains(out, notDetermined) {
@@ -185,12 +186,12 @@ func TestGate3MCPDevConfig(t *testing.T) {
 func TestGate3UnlistedAIHosts(t *testing.T) {
 	inv, out := scanTree(t, map[string]string{
 		"utils/decision.ts": "import { createOpenAI } from \"@ai-sdk/openai\";\nconst o = createOpenAI({});\n" +
-			"const r = await fetch(\"https://api.typesafe.ai/v1/systemone\", { method: \"POST\" });\n",
+			"const r = await fetch(\"https://api.acme-llm.ai/v1/systemone\", { method: \"POST\" });\n",
 		"audio.py":   "import os\nfrom elevenlabs import AsyncElevenLabs\nEL = AsyncElevenLabs(api_key=os.getenv(\"ELEVENLABS_API_KEY\"))\n",
 		"billing.ts": "const r = await fetch(\"https://api.stripe-like.ai/v1/charges\");\n", // not AI-related code
 	})
-	wantTiers(t, inv, map[string]string{"endpoint:api.typesafe.ai": TierUnlisted, "elevenlabs": TierCalled, "endpoint:api.stripe-like.ai": ""})
-	if !strings.Contains(out, "Unlisted AI endpoint api.typesafe.ai") {
+	wantTiers(t, inv, map[string]string{"endpoint:api.acme-llm.ai": TierUnlisted, "elevenlabs": TierCalled, "endpoint:api.stripe-like.ai": ""})
+	if !strings.Contains(out, "Unlisted AI endpoint api.acme-llm.ai") {
 		t.Error("catch-all host not shown under not confirmed")
 	}
 }

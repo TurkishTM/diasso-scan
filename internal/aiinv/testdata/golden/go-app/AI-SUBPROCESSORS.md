@@ -32,8 +32,8 @@ These are not in the subprocessor list. An unlisted endpoint receives data, but 
 ### Azure OpenAI / Azure AI Foundry (Called in code)
 
 - `azure.go:5` endpoint `contoso-eu.openai.azure.com`
-- `azure.go:5` model `gpt-4o`
 - `azure.go:6` reads env var `AZURE_OPENAI_API_KEY`
+- `azure.go:5` model `gpt-4o`
 
 ### Google Vertex AI (Called in code)
 
@@ -42,17 +42,17 @@ These are not in the subprocessor list. An unlisted endpoint receives data, but 
 
 ### OpenAI (Called in code)
 
-- `go.mod:6` declares dependency `github.com/openai/openai-go`
-- `main.go:7` imports `github.com/openai/openai-go`
 - `main.go:12` `Chat.Completions.New` (chat / text generation), model `gpt-4.1`; store=false requested
-- `main.go:13` model `gpt-4.1`
 - `main.go:14` `openai.Bool()`
 - `main.go:15` `openai.UserMessage()`
+- `go.mod:6` declares dependency `github.com/openai/openai-go`
+- `main.go:7` imports `github.com/openai/openai-go`
+- `main.go:13` model `gpt-4.1`
 
 ### Anthropic (Mentioned only)
 
-- `config.yaml:2` model `claude-3-5-haiku-latest`
 - `go.mod:7` declares dependency `github.com/anthropics/anthropic-sdk-go`
+- `config.yaml:2` model `claude-3-5-haiku-latest`
 
 ### Ollama (self-hosted) (Called in code)
 

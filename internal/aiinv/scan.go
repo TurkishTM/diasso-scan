@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Schema is the version of the JSON inventory format.
@@ -134,7 +135,7 @@ var skipDirs = map[string]bool{
 // sending anything to them.
 func isTestFile(name string) bool {
 	low := strings.ToLower(name)
-	for _, suf := range []string{"_test.go", "_test.py"} {
+	for _, suf := range []string{"_test.go", "_test.py", "_spec.rb", "_test.rb"} {
 		if strings.HasSuffix(low, suf) {
 			return true
 		}
@@ -156,6 +157,13 @@ var catalogRe = regexp.MustCompile(`prices?\.(?:json|ya?ml|csv|[cm]?[jt]s|py|go)
 // made-up data, not the product's own calls (leads QA F1, F3).
 var sampleSeedRe = regexp.MustCompile(`^(?:samples?|seed(?:s|er|ers|ing)?)(?:[._-]|$)`)
 
+// devDirRe: ai_evals, llm-evals, evaluation, integration_tests, community-nodes.
+// catalogDirRe: a parent that makes a "community" folder an integration catalog.
+var (
+	devDirRe     = regexp.MustCompile(`(?:^|[_-])evals?(?:$|[_-])|^evaluations?$|[_-]tests$|^integration[_-]?tests?$|^community[_-]?(?:pieces|nodes|integrations|plugins|connectors|extensions|tools)$`)
+	catalogDirRe = regexp.MustCompile(`^(?:pieces|nodes|integrations|plugins|connectors|extensions|tools|providers)$`)
+)
+
 var devConfigRe = regexp.MustCompile(`^(?:pytest\.ini|tox\.ini|noxfile\.py|\.coveragerc|\.gitlab-ci\.ya?ml|\.travis\.ya?ml|azure-pipelines\.ya?ml|bitbucket-pipelines\.ya?ml|cloudbuild\.ya?ml|\.pre-commit-config\.ya?ml|(?:docker-)?compose[._-](?:test|ci|e2e)\w*\.ya?ml|jest\.config\.\w+|vitest\.config\.\w+|playwright\.config\.\w+)$`)
 
 // devPath: code under these directories is not the product (evals, examples,
@@ -169,7 +177,12 @@ func devPath(rel string) bool {
 		return true
 	}
 	dirs := strings.Split(strings.ToLower(path.Dir(rel)), "/")
-	for _, d := range dirs {
+	for i, d := range dirs {
+		// Leads QA A1, W2: a catalog of community integrations (each piece uses a
+		// key the customer connects), eval and integration-test folders.
+		if devDirRe.MatchString(d) || d == "community" && i > 0 && catalogDirRe.MatchString(dirs[i-1]) {
+			return true
+		}
 		switch {
 		// Any dot-folder (.github, .claude, .agents, .circleci, .devcontainer):
 		// CI, coding-agent and editor state, never the product.
@@ -260,10 +273,14 @@ func fileKind(name string) string {
 		return "gem"
 	case low == "package.json":
 		return "npm"
+	case strings.HasSuffix(low, ".yml.erb") || strings.HasSuffix(low, ".yaml.erb"): // Rails config with ERB env reads
+		return "config"
 	case strings.HasSuffix(low, ".d.ts") || strings.HasSuffix(low, ".d.mts") || strings.HasSuffix(low, ".d.cts"):
 		return "" // generated type declarations: no calls
 	case low == "go.mod":
 		return "gomod"
+	case low == "cargo.toml":
+		return "cargo"
 	case low == "pom.xml", low == "build.gradle", low == "build.gradle.kts", strings.HasSuffix(low, ".versions.toml"):
 		return "jvm"
 	case strings.HasPrefix(low, "requirements") && strings.HasSuffix(low, ".txt"), low == "pipfile", low == "setup.cfg", low == "pyproject.toml":
@@ -287,6 +304,10 @@ func fileKind(name string) string {
 		return "py"
 	case ".go":
 		return "go"
+	case ".rb":
+		return "rb"
+	case ".rs":
+		return "rs"
 	case ".sql": // schema DDL: key columns and the pgvector extension only
 		return "sql"
 	case ".yaml", ".yml", ".toml", ".json", ".ini", ".cfg", ".conf", ".properties", ".tf", ".tfvars", ".hcl", ".prisma":
@@ -390,7 +411,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 			unread(rel, err)
 			return nil
 		}
-		if data = decodeText(data); bytes.IndexByte(data[:min(len(data), 8192)], 0) >= 0 {
+		if data = decodeText(data); binaryText(data) {
 			if kind != "" { // a source file with binary-looking content: say so, or it hides from the gate (M2)
 				binary++
 				note(rel + ": skipped, binary content")
@@ -405,7 +426,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 			return nil // a developer's own .env: values collected for the scrub only
 		}
 		n++
-		if kind == "py" || kind == "js" || kind == "go" {
+		if kind == "py" || kind == "js" || kind == "go" || kind == "rb" || kind == "rs" {
 			code++
 		}
 		lines := scriptLines(d.Name(), strings.Split(string(data), "\n"))
@@ -421,7 +442,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		}
 		dev := devPath(rel)
 		for i := range fs {
-			fs[i].Dev, fs[i].tmpl = dev, tmpl
+			fs[i].Dev, fs[i].tmpl = dev, fs[i].tmpl || tmpl
 		}
 		all = append(all, fs...)
 		return nil
@@ -615,10 +636,19 @@ func decodeText(b []byte) []byte {
 	return bytes.TrimPrefix(b, []byte("\xEF\xBB\xBF"))
 }
 
+// binaryText: NUL bytes in the first 8 KB, unless the file is valid UTF-8
+// with at most one NUL per 4 KB read (a literal '\x00' joined into a string,
+// leads QA A8).
+func binaryText(data []byte) bool {
+	head := data[:min(len(data), 8192)]
+	nul := bytes.Count(head, []byte{0})
+	return nul > 0 && (nul > len(head)/4096 || !utf8.Valid(data))
+}
+
 // otherLang: source languages the scanner does not analyse. They are counted
 // so the reports can say the result is incomplete.
-var otherLang = map[string]string{".rb": "Ruby", ".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".scala": "Scala", ".cs": "C#",
-	".php": "PHP", ".rs": "Rust", ".swift": "Swift", ".ex": "Elixir", ".exs": "Elixir", ".dart": "Dart", ".cpp": "C++", ".cc": "C++"}
+var otherLang = map[string]string{".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".scala": "Scala", ".cs": "C#",
+	".php": "PHP", ".swift": "Swift", ".ex": "Elixir", ".exs": "Elixir", ".dart": "Dart", ".cpp": "C++", ".cc": "C++"}
 
 // repoFileKind flags files whose presence answers a question by itself:
 // lockfiles and dependency updaters (AI-39), CODEOWNERS (AI-72).
@@ -650,7 +680,7 @@ func add(out *[]Finding, f Finding) { *out = append(*out, f) }
 
 // scanFile returns the file's findings; cut reports that maxPerFile was hit.
 func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
-	code := kind == "py" || kind == "js" || kind == "go"
+	code := kind == "py" || kind == "js" || kind == "go" || kind == "rb" || kind == "rs"
 	// Comments and docstrings are not evidence: "# TODO zero_data_retention=True",
 	// "x = 1; /* new Anthropic() */", a docstring's usage example.
 	lines := make([]string, len(raw))
@@ -663,14 +693,20 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		lines = blankSampleCode(stripBlockComments(raw))
 	case "go":
 		lines = stripBlockComments(raw)
+	case "rs":
+		lines = rustLines(raw)
+	case "cargo":
+		lines = cargoNames(raw)
 	case "py":
 		lines = blankDocstrings(raw)
+	case "rb":
+		lines = rubyLines(raw)
 	default:
 		copy(lines, raw)
 	}
 	for i, l := range lines {
 		switch kind {
-		case "js", "go", "gomod":
+		case "js", "go", "gomod", "rs":
 			lines[i] = stripComment(l, false)
 		case "npm":
 		default:
@@ -689,6 +725,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	var sdkCall, sdkDeco, sdkFactory *regexp.Regexp
 	liteFile, aiSDKFile, aiFile := false, false, false // imports litellm / crewai / dspy; the "ai" package; an AI-named module
 	agentsFile := kind == "py" && agentsPyFile(lines)  // uses the OpenAI Agents SDK
+	rbLLMFile := kind == "rb" && rbLLMFileRe.MatchString(strings.Join(lines, "\n"))
+	var rsUses map[string]bool
+	if kind == "rs" {
+		rsUses = rustUses(lines)
+	}
 	for _, l := range lines {
 		liteFile = liteFile || kind == "py" && liteImportRe.MatchString(l)
 		if kind == "js" {
@@ -819,6 +860,15 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					add(&out, f("ai-sdk-responses", "", m[0])) // internal marker for resolve; never output
 				}
 			}
+		case "rb":
+			out = append(out, rubyFindings(line, rbLLMFile, f)...)
+		case "rs":
+			out = append(out, rustFindings(line, lines, i, rsUses, f)...)
+		case "cargo":
+			if id := crateID(line); id != "" {
+				add(&out, f("dependency", id, line))
+			}
+			continue
 		case "gem":
 			if id := gemProviders[line]; id != "" {
 				add(&out, f("dependency", id, line))
@@ -870,6 +920,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		for _, m := range envRe.FindAllString(line, -1) {
 			e := f("env", envIndex[m], m)
 			e.envRead = code && envRefRe.MatchString(line)
+			// "NAME=..." in a string: code writing an env file (a dev stack's
+			// LANGSMITH_TRACING=false), not the app reading it (bench R3).
+			e.tmpl = code && strings.Contains(line, m+"=") && strings.ContainsAny(line[max(0, strings.Index(line, m+"=")-1):][:1], "\"'`")
 			add(&out, e)
 		}
 
@@ -887,7 +940,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if id == "" {
 				id = pathVendor(h + m[3])
 			}
-			sent, name := canSend && sentAt(lines, i, tline, mi[0], id != "" || apiURLRe.MatchString(h+m[3])), ""
+			// A consumer web host (claude.ai, chatgpt.com) counts only as a request
+			// URL, never through a url: key in a listing (leads QA T5).
+			sent, name := canSend && sentAt(lines, i, tline, mi[0], (id != "" || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
+			if canSend && !sent && code && id != "" && !webHost(h) && returnRe.MatchString(tline[:mi[0]]) && urlGetter(lines, i) {
+				sent = true // AIProvider::Groq => Ok("https://api.groq.com/..."), in fn get_base_url
+			}
 			if canSend && !sent {
 				name = assignedName(lines, i, tline, mi[0])
 			}
@@ -946,9 +1004,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				add(&out, a)
 			}
 		}
-		if code && promptAssignRe.MatchString(line) {
+		if code && (promptAssignRe.MatchString(line) || kind == "rb" && rbPromptRe.MatchString(line)) {
 			re := pyInterpRe
-			if kind != "py" {
+			switch kind {
+			case "rb":
+				re = rbInterpRe
+			case "js", "go":
 				re = jsInterpRe
 			}
 			for _, m := range re.FindAllStringSubmatch(line, -1) {
@@ -1020,10 +1081,19 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			for _, loc := range carrierCtorRe.FindAllStringSubmatchIndex(line, -1) {
 				name := line[loc[2]:loc[3]]
 				w := window(lines, i, loc[1]-1)
+				if strings.Contains(line[loc[3]:loc[1]], "::") { // Ruby: OpenAI::Client.new(...) or without parentheses
+					name += "::Client.new"
+					if line[loc[1]-1] != '(' {
+						w = line[loc[1]:]
+					}
+				}
 				if rest := line[loc[1]-1:]; strings.HasPrefix(rest, w) && toolsOnlyRe.MatchString(rest[len(w):]) {
 					continue // createAnthropic().tools.x(): a tool definition, no request
 				}
 				host, port, set, optional := baseURL(w)
+				if set && host == "" && azureHintRe.MatchString(w) { // createOpenAICompatible({ name: "azure-foundry", headers: { "api-key": k } }) (bench R2)
+					host = "azure"
+				}
 				if !set && (name == "OpenAILike" || name == "createOpenAICompatible") {
 					set = true // always custom: no default host
 				}
@@ -1163,6 +1233,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := modelProviderRe.FindStringSubmatch(w); m != nil && c.cands == nil && lcPrefix[m[1]] != "" {
 				c.cands, c.named = []string{lcPrefix[m[1]]}, true
 			}
+			if m := rbProviderRe.FindStringSubmatch(w); kind == "rb" && m != nil && c.cands == nil && rubyLLMProv[m[1]] != "" {
+				c.cands, c.named, c.routed = []string{rubyLLMProv[m[1]]}, true, false // RubyLLM.chat(provider: :openrouter)
+			}
 			if g.lite { // the call's own model id names the vendor: "anthropic/claude-...", "gpt-4o"
 				for _, lit := range literals(w) {
 					if id := liteVendor(lit); id != "" {
@@ -1174,6 +1247,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			add(&out, c)
 			calls++
 			break
+		}
+		if m := traceAttrRe.FindString(line); code && m != "" {
+			tr := f("prompt-logging", "", m)
+			tr.Flags = []string{"trace"}
+			add(&out, tr)
+			add(&out, Finding{File: rel, Kind: "ai-file"}) // the attribute names are AI-specific by themselves
 		}
 		if m := promptLogRe.FindStringSubmatch(line); m != nil {
 			if v := promptVarRe.FindStringSubmatch(literalRe.ReplaceAllString(m[1], `""`)); v != nil && !strings.Contains(m[1], "len("+v[1]) && !strings.Contains(m[1], v[1]+".length") {
@@ -1200,7 +1279,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 // funcDefRe: a function definition (JS/TS function or arrow const, Python def,
 // Go func). ponytail: the nearest one above a client constructor is taken as
 // the function that builds it; no scope tracking.
-var funcDefRe = regexp.MustCompile(`^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>|^\s*(?:async\s+)?def\s+(\w+)|^func\s+(?:\([^)]*\)\s*)?(\w+)`)
+var funcDefRe = regexp.MustCompile(`^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>|^\s*(?:async\s+)?def\s+(?:self\.)?(\w+)|^func\s+(?:\([^)]*\)\s*)?(\w+)`)
 
 var (
 	storeSetRe       = regexp.MustCompile(`["']?\bstore["']?\s*[:=]`)
@@ -1392,9 +1471,28 @@ func aiCallSite(lines []string, i int) bool {
 	return false
 }
 
+// returnRe / fnNameRe / urlGetterRe: a vendor URL returned (return, a match
+// arm, Ok(...)) by a function named for a base URL or endpoint is an address
+// setting (leads QA W1). ponytail: the nearest function definition above, 60
+// lines at most.
+var (
+	returnRe    = regexp.MustCompile(`(?:\breturn|=>|\bOk\()\s*["'\x60]?$`)
+	fnNameRe    = regexp.MustCompile(`\b(?:fn|def|func|function)\s+(?:\([^)]*\)\s*)?(\w+)\s*[(<]`)
+	urlGetterRe = regexp.MustCompile(`(?i)base_?url|api_?base|endpoint|api_?url`)
+)
+
+func urlGetter(lines []string, i int) bool {
+	for k := i; k >= max(0, i-60); k-- {
+		if m := fnNameRe.FindStringSubmatch(lines[k]); m != nil {
+			return urlGetterRe.MatchString(m[1])
+		}
+	}
+	return false
+}
+
 // valueDefault: what may stand between a key and its value: an env / config
 // read with this value as its default, or the other side of || ?? or ?:.
-const valueDefault = `(?:[^=!<>,;{}()]*?(?:\|\||\?\?|\bor\b|\belse\b|\?|:)\s*|[\w.$]*(?:getenv|Getenv|LookupEnv|get)\(\s*["'][^"']*["']\s*,\s*)?`
+const valueDefault = `(?:<%=\s*)?(?:(?:[^=!<>,;{}()]|\([^()=]*\))*?(?:\|\||\?\?|\bor\b|\belse\b|\?|:)\s*|[\w.$]*(?:getenv|Getenv|LookupEnv|get|fetch)\(\s*["'][^"']*["']\s*,\s*)?`
 
 var (
 	// baseKeyRe: the text before a value is an address setting: a key or
@@ -1402,11 +1500,11 @@ var (
 	// base-url:, OPEN_ROUTER_BASE_URL =, azureEndpoint =, url:), possibly
 	// behind an env / config default (os.getenv("X", ...), process.env.X ||
 	// ..., x or ..., c ? a : ...). Never a comparison (==, !=, startswith).
-	baseKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*(?:base[_-]?ur[il]|api[_-]?base(?:[_-]?ur[il])?|[_-]base|endpoint|server[_-]?ur[il])["']?\s*(?::\s*[\w\[\]., |]+?\s*=|:=|=|:)\s*` + valueDefault + `$`)
+	baseKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*(?:base[_-]?ur[il]|api[_-]?base(?:[_-]?ur[il])?|[_-]base|endpoint|server[_-]?ur[il])["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
 	// urlKeyRe: a key or variable named url / uri. It is an address for a
 	// vendor API host, but for other hosts only when the URL looks like an API
 	// (provider_url, docsUrl, logo_uri name web pages).
-	urlKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*ur[il]["']?\s*(?::\s*[\w\[\]., |]+?\s*=|:=|=|:)\s*` + valueDefault + `$`)
+	urlKeyRe = regexp.MustCompile(`(?i)(?:^|[^\w$-])["']?[\w$-]*ur[il]["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
 	// fmtFnRe: string builders that wrap a URL without sending it
 	// (BaseURL: fmt.Sprintf("https://...", model)): read through them.
 	// new URL(...) only parses: it is read through like a builder, never a request.
@@ -1419,7 +1517,7 @@ var (
 	// http.Post, self.session.get), so dict.get(k, url) is not a request.
 	reqFnRe   = regexp.MustCompile(`^(?:\w*(?:[fF]etch|[rR]equest)\w*|sign|axios|got|ky|urlopen|urlretrieve|WebSocket|EventSource|Dial|create_connection|With(?:BaseURL|Endpoint)|set(?:BaseURL|BaseUrl|Endpoint)|\w*Client\w*)$`)
 	reqVerbRe = regexp.MustCompile(`^(?:get|post|put|patch|delete|head|request|stream|send|ws_connect|Get|Post|PostForm|Head)$`)
-	reqRecvRe = regexp.MustCompile(`(?i)^(?:requests|httpx|axios|aiohttp|urllib3|session|\w+_?session|\w*client|http|https|got|ky|superagent|needle|request|\$http|resty|req)$`)
+	reqRecvRe = regexp.MustCompile(`(?i)^(?:requests|httpx|axios|aiohttp|urllib3|session|\w+_?session|\w*client|http|https|got|ky|superagent|needle|request|\$http|resty|req|httparty|faraday|conn|connection)$`)
 	// aiModRe: an imported module named for AI (a LangChain tool, a local
 	// llm / openai wrapper): the file is AI-related.
 	aiModRe = regexp.MustCompile(`(?i)langchain|llama_?index|@ai-sdk|(?:^|[/._ -])(?:llms?|openai|anthropic|genai|mcp|ai)(?:$|[/._ -])`)
@@ -1929,8 +2027,8 @@ var (
 	toolsOnlyRe = regexp.MustCompile(`^\s*\.tools\.`)
 	// keyArgRe: an API key / credentials argument, or JS shorthand { apiKey }
 	// (group 1).
-	keyArgRe = regexp.MustCompile(`(?i)["']?\b(?:api_?key|secret_?access_?key|access_?key_?id|auth_?token|credentials)["']?\s*[:=]\s*|[{,]\s*(apiKey|credentials)\s*[,}]`)
-	envRefRe = regexp.MustCompile(`process\.env|import\.meta\.env|\benv\.|\benv\[|\bENV\[|os\.environ|getenv|Getenv|\bsettings\.`)
+	keyArgRe = regexp.MustCompile(`(?i)["']?\b(?:api_?key|secret_?access_?key|access_?key_?id|auth_?token|access_?token|credentials)["']?\s*[:=]\s*|[{,]\s*(apiKey|credentials)\s*[,}]`)
+	envRefRe = regexp.MustCompile(`process\.env|import\.meta\.env|\benv\.|\benv\[|\bENV\[|\bENV\.fetch\b|os\.environ|getenv|Getenv|\bsettings\.`)
 	lastIdRe = regexp.MustCompile(`([A-Za-z_$][\w$]*)\W*$`)
 )
 
@@ -2003,6 +2101,7 @@ var (
 	optionalRe  = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
 	spreadIfRe  = regexp.MustCompile(`&&\s*\{\s*$`)
 	azureVarRe  = regexp.MustCompile(`(?i)\bazure_openai_\w`)
+	azureHintRe = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
 	ollamaVarRe = regexp.MustCompile(`(?i)\bollama_\w`)
 )
 

@@ -2,9 +2,27 @@
 
 All notable changes to ai-inventory. Versions follow [semantic versioning](https://semver.org).
 
+## v0.2.1 (2026-12-19)
+
+- `--help` printed the name of the private build it came from; it now reads `Usage: ai-inventory [PATH] [flags]`.
+- Run from the folder that holds the downloaded binary, the default `--out ai-inventory` hit the binary file and failed with "not a directory". The reports now go to `./ai-inventory-report` in that case, and the tool says so on stderr. An explicit `--out` is unchanged.
+- Rules version 2 (`rules_version` in the JSON). A `--diff` against a v0.2.0 baseline lists vendors found only by the new rules as "added (scanner update)", which does not trip `--fail-on-added`.
+- The README is shorter. Flags, the JSON schema, Action inputs, install steps and the full list of limits moved to [`docs/`](docs/). The README's vendor table is generated from the rules, and a test fails when they drift.
+
+Fixes from a second QA run on five lead repos (Chatwoot, Activepieces, Twenty, Skyvern, Windmill) and from bench run 5 (open-webui, dify, Flowise, onyx, langflow, quivr).
+
+- Ruby is read: `.rb` files, more gems (`ruby_llm`, `ruby-anthropic`, `gemini-ai`, `langfuse`, `firecrawl-sdk` and others), `OpenAI::Client.new` / `Anthropic::Client.new` (with `uri_base:` / `base_url:`), `Aws::BedrockRuntime::Client.new`, langchainrb `Langchain::LLM::*` classes, RubyLLM `config.<provider>_api_key` and `provider: :openrouter`, ruby-openai `chat(parameters:)` / `audio.transcribe`, HTTParty and Faraday requests, `ENV.fetch("X", "https://...")` defaults, and Rails `*.yml.erb`. `_spec.rb` / `_test.rb` files are tests. Chatwoot: 1 vendor Called (Langfuse) before, 4 now (OpenAI, OpenRouter, Firecrawl, Langfuse).
+- Rust is read: `.rs` files and `Cargo.toml` (async-openai, rig, AWS Bedrock SDK, qdrant-client and others), `use` imports, base-URL constants (`pub const X_BASE_URL: &str = "..."`), rig `<provider>::Client::from_env()`, async-openai `Client::with_config(...with_api_base(...))`, `.chat().create(...)`. `#[cfg(test)]` modules are skipped. A vendor URL returned by a function named for a base URL or endpoint (`AIProvider::Groq => Ok("https://api.groq.com/...")` in `get_base_url`, or a Python `return`) is an address.
+- Prompt-trace exports are AI-data subprocessors: PostHog LLM analytics (`@posthog/ai`, `posthog.ai`, `posthog_client=`, `$ai_generation` events, the `/i/v0/ai/otel` exporter path), Sentry AI integrations (`vercelAIIntegration`, `openAIIntegration`, `OpenAIIntegration(...)`, `gen_ai.*` span ops), Langfuse's OTLP path `/api/public/otel` and `@langfuse/*` packages. AI-27 lists trace attributes that carry prompts or outputs (`langfuse.observation.input`, `gen_ai.prompt`, `recordInputs: true`, `include_prompts=True`, AI SDK `experimental_telemetry`). Plain PostHog analytics and Sentry error monitoring do not count.
+- New vendors: Tavily, Exa, Brave Search, Bing Search, SearchApi, Jina AI, Kagi, Linkup, Parallel, You.com, Serply, Bocha, Spider, Apify, Olostep; AssemblyAI, Deepgram, Unstructured, Zep Cloud, Mem0 Platform; Volcengine Ark (with its region), Inception Labs, TypeSafe AI; Astra DB, Upstash Vector, Azure AI Search, turbopuffer, and Elasticsearch, OpenSearch, Couchbase and MongoDB Atlas through their vector-store classes; Arize / Phoenix, Weave, Opik, Traceloop, Laminar, AgentOps, Lunary, Datadog LLM Observability.
+- Dev-only: community integration catalogs (`pieces/community/`, `community-nodes/` and similar), `*_evals/`, `*-evals/`, `evaluation/`, `integration_tests/` and `*_tests/` folders. Windmill: the 3 vendors Called before all came from `ai_evals/`; now 13 are Called from the Rust backend.
+- An OpenAI-compatible client named for Azure or sending an `api-key` header (`createOpenAICompatible({ name: "azure-foundry", ... })`) is Azure OpenAI / Azure AI Foundry. Code that writes `NAME=...` into an env file (a dev stack setting `LANGSMITH_TRACING=false`) no longer confirms a tracing vendor. A URL after `cfg.get("x") or "https://..."` is followed to its request.
+- Evidence lists start with product client calls and requests, then other product rows, model ids, and dev-only rows last.
+- A UTF-8 source file with a single literal NUL (`lines.join('\x00')`) is read instead of skipped as binary. A consumer app link (`url: "https://claude.ai/..."` in a listing) is no longer an API endpoint.
+
 ## v0.2.0 (2026-12-19)
 
-- Moved to github.com/diasso-dev/ai-inventory; update `go install` paths and `uses:` lines. The v0.1.x releases and tags were removed; `go install` of the old jtizdev path still resolves through the Go module proxy, and Action users need `uses: diasso-dev/ai-inventory@v0.2.0`.
+- Moved from github.com/jtizdev/ai-inventory to github.com/diasso-dev/ai-inventory; update `go install` paths and `uses:` lines.
 
 Fixes from a QA run as a new user on 6 repos outside the bench list (rag-postgres-openai-python, e2b fragments, mods, maybe, spring-petclinic-ai, RAG_Techniques) and from bench run 4.
 

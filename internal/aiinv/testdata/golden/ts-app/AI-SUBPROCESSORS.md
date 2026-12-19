@@ -28,40 +28,40 @@
 
 ### Google Gemini API (Called in code)
 
+- `src/gemini.ts:3` `GoogleGenAI()`
+- `src/gemini.ts:6` `generateContent` (chat / text generation), model `gemini-2.5-flash`; file / image input
 - `package.json:7` declares dependency `@google/genai`
 - `src/gemini.ts:1` imports `@google/genai`
 - `src/gemini.ts:3` reads env var `GEMINI_API_KEY`
-- `src/gemini.ts:3` `GoogleGenAI()`
-- `src/gemini.ts:6` `generateContent` (chat / text generation), model `gemini-2.5-flash`; file / image input
 - `src/gemini.ts:7` model `gemini-2.5-flash`
 
 ### OpenAI (Called in code)
 
+- `src/chat.ts:7` `streamText` (chat / text generation), model `gpt-4o`; tool / function calling; streaming
+- `src/chat.ts:8` `openai()`
 - `package.json:5` declares dependency `@ai-sdk/openai`
 - `package.json:6` declares dependency `openai`
 - `src/chat.ts:2` imports `@ai-sdk/openai`
 - `src/chat.ts:5` prompt interpolates `userEmail`
-- `src/chat.ts:7` `streamText` (chat / text generation), model `gpt-4o`; tool / function calling; streaming
 - `src/chat.ts:8` model `gpt-4o`
-- `src/chat.ts:8` `openai()`
 
 ### OpenRouter (Called in code)
 
-- `src/router.ts:1` imports `openai`
 - `src/router.ts:3` `OpenAI() base URL openrouter.ai`
 - `src/router.ts:4` endpoint `openrouter.ai`
-- `src/router.ts:5` reads env var `OPENROUTER_API_KEY`
 - `src/router.ts:9` `chat.completions.create` (chat / text generation), model `meta-llama/llama-3.1-70b-instruct`; zero data retention requested
-- `src/router.ts:10` model `meta-llama/llama-3.1-70b-instruct`
+- `src/router.ts:1` imports `openai`
+- `src/router.ts:5` reads env var `OPENROUTER_API_KEY`
 - `src/router.ts:12` zero data retention requested
+- `src/router.ts:10` model `meta-llama/llama-3.1-70b-instruct`
 
 ### Qdrant (Called in code)
 
-- `package.json:8` declares dependency `@qdrant/js-client-rest`
-- `src/vectors.ts:1` imports `@qdrant/js-client-rest`
 - `src/vectors.ts:3` endpoint `abc-123.eu-central.aws.cloud.qdrant.io`
 - `src/vectors.ts:3` `QdrantClient()`
 - `src/vectors.ts:6` `search("docs", { vector` (retrieval)
+- `package.json:8` declares dependency `@qdrant/js-client-rest`
+- `src/vectors.ts:1` imports `@qdrant/js-client-rest`
 
 ### Vercel AI SDK (Mentioned only)
 

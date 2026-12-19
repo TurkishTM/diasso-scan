@@ -20,14 +20,14 @@
 
 ### Vercel AI Gateway (Called in code)
 
-- `.env.example:1` reads env var `AI_GATEWAY_API_KEY`
 - `app/api/route.ts:5` `generateText` (chat / text generation), model `openai/gpt-oss-20b`
-- `app/api/route.ts:5` model `openai/gpt-oss-20b`
 - `app/api/route.ts:6` `streamText` (chat / text generation); tool / function calling; streaming
+- `lib/providers.ts:4` `gateway.languageModel()`
+- `.env.example:1` reads env var `AI_GATEWAY_API_KEY`
+- `app/api/route.ts:5` model `openai/gpt-oss-20b`
 - `lib/models.ts:2` model `openai/gpt-oss-120b`
 - `lib/models.ts:3` model `deepseek/deepseek-v3.1`
 - `lib/models.ts:4` model `anthropic/claude-sonnet-4.5`
-- `lib/providers.ts:4` `gateway.languageModel()`
 
 ### Vercel AI SDK (Mentioned only)
 

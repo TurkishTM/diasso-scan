@@ -32,48 +32,48 @@ These are not in the subprocessor list. An unlisted endpoint receives data, but 
 
 ### Amazon Bedrock (Called in code)
 
-- `app/bedrock.py:5` region `eu-west-1`
 - `app/bedrock.py:5` `client("bedrock-runtime"`
 - `app/bedrock.py:10` `invoke_model` (chat / text generation), model `eu.anthropic.claude-3-haiku-20240307-v1:0`
+- `app/bedrock.py:5` region `eu-west-1`
 - `app/bedrock.py:11` model `eu.anthropic.claude-3-haiku-20240307-v1:0`
 
 ### Anthropic (Called in code)
 
-- `.env.example:3` reads env var `ANTHROPIC_API_KEY`
-- `app/claude.py:1` imports `anthropic`
 - `app/claude.py:3` `Anthropic()`
 - `app/claude.py:7` `messages.stream` (chat / text generation), model `claude-sonnet-4-5`; end-user id sent; streaming
-- `app/claude.py:8` model `claude-sonnet-4-5`
+- `.env.example:3` reads env var `ANTHROPIC_API_KEY`
+- `app/claude.py:1` imports `anthropic`
 - `requirements.txt:2` declares dependency `anthropic`
+- `app/claude.py:8` model `claude-sonnet-4-5`
 
 ### OpenAI (Called in code)
 
-- `.env.example:2` reads env var `OPENAI_API_KEY`
-- `app/finetune.py:1` imports `openai`
 - `app/finetune.py:3` `OpenAI()`
 - `app/finetune.py:7` `files.create` (file upload); file upload to vendor; file uploaded for fine-tuning
 - `app/finetune.py:8` `fine_tuning.jobs.create` (fine-tuning), model `gpt-4o-mini-2024-07-18`; fine-tuning job (data sent for training a custom model)
-- `app/finetune.py:8` model `gpt-4o-mini-2024-07-18`
-- `app/llm.py:4` imports `openai`
-- `app/llm.py:7` reads env var `OPENAI_API_KEY`
 - `app/llm.py:7` `OpenAI()`
-- `app/llm.py:13` prompt interpolates `ticket.body`
-- `app/llm.py:13` prompt interpolates `ticket.customer_email`
 - `app/llm.py:15` `chat.completions.create` (chat / text generation), model `gpt-4o-mini`; store=false requested; end-user id sent; tool / function calling
-- `app/llm.py:16` model `gpt-4o-mini`
-- `app/rag.py:1` imports `openai`
 - `app/rag.py:4` `OpenAI()`
 - `app/rag.py:10` `embeddings.create` (embeddings), model `text-embedding-3-small`
-- `app/rag.py:10` model `text-embedding-3-small`
+- `.env.example:2` reads env var `OPENAI_API_KEY`
+- `app/finetune.py:1` imports `openai`
+- `app/llm.py:4` imports `openai`
+- `app/llm.py:7` reads env var `OPENAI_API_KEY`
+- `app/llm.py:13` prompt interpolates `ticket.body`
+- `app/llm.py:13` prompt interpolates `ticket.customer_email`
+- `app/rag.py:1` imports `openai`
 - `requirements.txt:1` declares dependency `openai`
+- `app/finetune.py:8` model `gpt-4o-mini-2024-07-18`
+- `app/llm.py:16` model `gpt-4o-mini`
+- `app/rag.py:10` model `text-embedding-3-small`
 
 ### Pinecone (Called in code)
 
-- `.env.example:4` reads env var `PINECONE_API_KEY`
-- `app/rag.py:2` imports `pinecone`
 - `app/rag.py:5` `Pinecone()`
 - `app/rag.py:11` `upsert` (vector storage); tenant / namespace filter in call
 - `app/rag.py:15` `query(vector` (retrieval)
+- `.env.example:4` reads env var `PINECONE_API_KEY`
+- `app/rag.py:2` imports `pinecone`
 - `requirements.txt:4` declares dependency `pinecone`
 
 ### LangChain (Mentioned only)

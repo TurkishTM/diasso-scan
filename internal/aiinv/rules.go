@@ -25,8 +25,8 @@ type provider struct {
 // RulesVersion is the version of the detection rules, written into every
 // inventory. Bump it in any release that changes what a rule detects or how
 // a finding is credited: --diff uses it to tell a rule change from a code
-// change. 1 = v0.2.0 (inventories before v0.2.0 carry no version).
-const RulesVersion = 1
+// change. 1 = v0.2.0, 2 = v0.2.1 (inventories before v0.2.0 carry no version).
+const RulesVersion = 2
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -56,7 +56,7 @@ var providers = []provider{
 		Go:    []string{"google.golang.org/genai", "github.com/google/generative-ai-go"},
 		Env:   []string{"GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"},
 		Hosts: []string{`generativelanguage\.googleapis\.com`},
-		Calls: []string{`\bChatGoogleGenerativeAI\(`}},
+		Calls: []string{`\bChatGoogleGenerativeAI\(`, `\bGemini\.new\(`}},
 	{ID: "google-vertex", Name: "Google Vertex AI", Kind: "llm",
 		Py:    []string{"vertexai", "google.cloud.aiplatform", "langchain_google_vertexai", "llama_index.llms.vertex"},
 		NPM:   []string{"@google-cloud/vertexai", "@google-cloud/aiplatform", "@langchain/google-vertexai", "@ai-sdk/google-vertex"},
@@ -71,17 +71,17 @@ var providers = []provider{
 		Env: []string{"AWS_BEARER_TOKEN_BEDROCK"},
 		// x0tmpl: a templated region (`bedrock-runtime.${region}.amazonaws.com`).
 		Hosts: []string{`bedrock(?:-agent)?-runtime(?:-fips)?\.(?:([a-z]{2}(?:-[a-z]+)+-\d)|x0tmpl)\.amazonaws\.com`, `bedrock-mantle\.(?:([a-z]{2}(?:-[a-z]+)+-\d)|x0tmpl)\.api\.aws`},
-		Calls: []string{`\bclient\(\s*(?:service_name\s*=\s*)?["']bedrock(?:-runtime|-agent-runtime)?["']`, `\bChatBedrock(?:Converse)?\(`, `\bBedrockEmbeddings\(`, `\b(?:Async)?AnthropicBedrock\(`, `\bcreateAmazonBedrock\(`, `\bBedrockRuntimeClient\(`}},
+		Calls: []string{`\bclient\(\s*(?:service_name\s*=\s*)?["']bedrock(?:-runtime|-agent-runtime)?["']`, `\bChatBedrock(?:Converse)?\(`, `\bBedrockEmbeddings\(`, `\b(?:Async)?AnthropicBedrock\(`, `\bcreateAmazonBedrock\(`, `\bBedrockRuntimeClient\(`, `\bAws::Bedrock(?:Agent)?Runtime::Client\.new\b`, `\baws_sdk_bedrock(?:agent)?runtime::Client::(?:new|from_conf)\(`}},
 	{ID: "cohere", Name: "Cohere", Kind: "llm",
 		Py: []string{"cohere", "langchain_cohere"}, NPM: []string{"cohere-ai", "@langchain/cohere", "@ai-sdk/cohere"},
 		Go: []string{"github.com/cohere-ai/cohere-go"}, Env: []string{"COHERE_API_KEY", "CO_API_KEY"},
-		Hosts: []string{`api\.cohere\.(?:ai|com)`}, Calls: []string{`\bChatCohere\(`, `\bCohereEmbeddings\(`}},
+		Hosts: []string{`api\.cohere\.(?:ai|com)`}, Calls: []string{`\bChatCohere\(`, `\bCohereEmbeddings\(`, `\bCohere::Client\.new\b`}},
 	{ID: "mistral", Name: "Mistral AI", Kind: "llm",
 		Py: []string{"mistralai", "langchain_mistralai"}, NPM: []string{"@mistralai/mistralai", "@langchain/mistralai", "@ai-sdk/mistral"},
-		Env: []string{"MISTRAL_API_KEY"}, Hosts: []string{`api\.mistral\.ai`}, Calls: []string{`\bChatMistralAI\(`}},
+		Env: []string{"MISTRAL_API_KEY"}, Hosts: []string{`api\.mistral\.ai`}, Calls: []string{`\bChatMistralAI\(`, `\bMistral\.new\(`}},
 	{ID: "groq", Name: "Groq", Kind: "llm",
 		Py: []string{"groq", "langchain_groq"}, NPM: []string{"groq-sdk", "@langchain/groq", "@ai-sdk/groq"},
-		Env: []string{"GROQ_API_KEY"}, Hosts: []string{`api\.groq\.com`}, Calls: []string{`\bChatGroq\(`}},
+		Env: []string{"GROQ_API_KEY"}, Hosts: []string{`api\.groq\.com`}, Calls: []string{`\bChatGroq\(`, `\bGroq::Client\.new\b`}},
 	{ID: "together", Name: "Together AI", Kind: "llm",
 		Py: []string{"together", "langchain_together"}, NPM: []string{"together-ai", "@ai-sdk/togetherai"},
 		Env: []string{"TOGETHER_API_KEY", "TOGETHER_AI_API_KEY"}, Hosts: []string{`api\.together\.(?:xyz|ai)`}, Calls: []string{`\bChatTogether\(`}},
@@ -98,7 +98,7 @@ var providers = []provider{
 		Note: "Gateway: forwards prompts to the upstream model vendor it routes to."},
 	{ID: "replicate", Name: "Replicate", Kind: "llm",
 		Py: []string{"replicate"}, NPM: []string{"replicate"}, Go: []string{"github.com/replicate/replicate-go"},
-		Env: []string{"REPLICATE_API_TOKEN"}, Hosts: []string{`api\.replicate\.com`}},
+		Env: []string{"REPLICATE_API_TOKEN"}, Hosts: []string{`api\.replicate\.com`}, Calls: []string{`\bReplicate::Client\.new\b`}},
 	{ID: "huggingface", Name: "Hugging Face Inference", Kind: "llm",
 		NPM: []string{"@huggingface/inference"}, Env: []string{"HUGGINGFACEHUB_API_TOKEN"},
 		Hosts: []string{`api-inference\.huggingface\.co`, `router\.huggingface\.co`, `[a-z0-9.-]+\.endpoints\.huggingface\.cloud`},
@@ -146,6 +146,25 @@ var providers = []provider{
 		Hosts: []string{`(?:integrate|ai)\.api\.nvidia\.com`}, Calls: []string{`\bChatNVIDIA\(`, `\bNVIDIAEmbeddings\(`}},
 	{ID: "ai21", Name: "AI21 Labs", Kind: "llm", Py: []string{"ai21", "langchain_ai21"}, Env: []string{"AI21_API_KEY"},
 		Hosts: []string{`api\.ai21\.com`}, Calls: []string{`\bChatAI21\(`}},
+	{ID: "volcengine", Name: "Volcengine Ark (ByteDance)", Kind: "llm", Env: []string{"ARK_API_KEY", "VOLCENGINE_API_KEY"},
+		Hosts: []string{`ark\.([a-z]+-[a-z]+\d*)\.volces\.com`}},
+	{ID: "inception", Name: "Inception Labs", Kind: "llm", Env: []string{"INCEPTION_API_KEY"}, Hosts: []string{`api\.inceptionlabs\.ai`}},
+	{ID: "typesafe-ai", Name: "TypeSafe AI", Kind: "llm", NPM: []string{"@ai-sdk/typesafe-ai"}, Env: []string{"TYPESAFE_AI_API_KEY"}, Hosts: []string{`api\.typesafe\.ai`},
+		Calls: []string{`\bcreateTypeSafeAi\(`}},
+	// Speech, document parsing and agent memory services: they receive audio,
+	// documents or conversations.
+	{ID: "assemblyai", Name: "AssemblyAI", Kind: "llm", Py: []string{"assemblyai"}, NPM: []string{"assemblyai"}, Env: []string{"ASSEMBLYAI_API_KEY"},
+		Hosts: []string{`api\.(?:(eu)\.)?assemblyai\.com`}},
+	{ID: "deepgram", Name: "Deepgram", Kind: "llm", Py: []string{"deepgram"}, Pip: []string{"deepgram-sdk"}, NPM: []string{"@deepgram/sdk"},
+		Env: []string{"DEEPGRAM_API_KEY"}, Hosts: []string{`api\.(?:(eu)\.)?deepgram\.com`}},
+	{ID: "unstructured", Name: "Unstructured (hosted API)", Kind: "llm", Py: []string{"unstructured_client"}, NPM: []string{"unstructured-client"},
+		Env: []string{"UNSTRUCTURED_API_KEY"}, Hosts: []string{`api\.unstructured(?:app)?\.io`, `[a-z0-9-]+\.api\.unstructuredapp\.io`},
+		Note: "Hosted document parsing: receives the files you send. The open-source library runs locally."},
+	{ID: "zep", Name: "Zep Cloud (agent memory)", Kind: "llm", Py: []string{"zep_cloud"}, NPM: []string{"@getzep/zep-cloud"}, Env: []string{"ZEP_API_KEY"},
+		Hosts: []string{`api\.getzep\.com`}, Note: "Agent memory: stores conversations and facts extracted from them."},
+	// mem0's local Memory() runs on your own LLM and store; only the hosted MemoryClient sends data to Mem0.
+	{ID: "mem0", Name: "Mem0 Platform (agent memory)", Kind: "llm", NPM: []string{"mem0ai"}, Env: []string{"MEM0_API_KEY"},
+		Hosts: []string{`api\.mem0\.ai`}, Calls: []string{`\b(?:Async)?MemoryClient\(`}, Note: "Agent memory: stores conversations and facts extracted from them."},
 	{ID: "github-models", Name: "GitHub Models", Kind: "llm", Hosts: []string{`models\.github\.ai`, `models\.inference\.ai\.azure\.com`}},
 	{ID: "runpod", Name: "RunPod", Kind: "llm", Env: []string{"RUNPOD_API_KEY"}, Hosts: []string{`api\.runpod\.ai`}},
 	// AI services that are not chat LLMs but receive customer content.
@@ -173,7 +192,35 @@ var providers = []provider{
 	{ID: "firecrawl", Name: "Firecrawl", Kind: "web",
 		Py: []string{"firecrawl"}, Pip: []string{"firecrawl-py"}, NPM: []string{"@mendable/firecrawl-js", "firecrawl"}, Go: []string{"github.com/mendableai/firecrawl-go"},
 		Env: []string{"FIRECRAWL_API_KEY"}, Hosts: []string{`api\.firecrawl\.dev`},
-		Calls: []string{`\b(?:Async)?Firecrawl(?:App)?\(`, `\bFireCrawlLoader\(`}},
+		Calls: []string{`\b(?:Async)?Firecrawl(?:App)?\(`, `\bFireCrawlLoader\(`, `\bFirecrawl::(?:Client|App)\.new\b`}},
+	// Bench run 5 (BUGS.md 3): search, scrape and reader APIs builder apps ship
+	// one module each. They receive the end user's query or the pages to read.
+	{ID: "tavily", Name: "Tavily (search API)", Kind: "web", Py: []string{"tavily", "langchain_tavily"}, Pip: []string{"tavily-python"},
+		NPM: []string{"@tavily/core", "@langchain/tavily"}, Env: []string{"TAVILY_API_KEY"}, Hosts: []string{`api\.tavily\.com`},
+		Calls: []string{`\b(?:Async)?TavilyClient\(`, `\bTavilySearch(?:Results|APIWrapper)?\(`, `\bTavilyExtract\(`}},
+	{ID: "exa", Name: "Exa (search API)", Kind: "web", Py: []string{"exa_py", "langchain_exa"}, NPM: []string{"exa-js", "@langchain/exa"},
+		Env: []string{"EXA_API_KEY"}, Hosts: []string{`api\.exa\.ai`}, Calls: []string{`\bExaSearch(?:Results|Retriever)\(`, `\bExaFindSimilarResults\(`}},
+	{ID: "brave", Name: "Brave Search API", Kind: "web", Env: []string{"BRAVE_SEARCH_API_KEY", "BRAVE_API_KEY"},
+		Hosts: []string{`api\.search\.brave\.com`}, Calls: []string{`\bBraveSearch(?:Wrapper)?\(`}},
+	{ID: "bing", Name: "Bing Search API (Microsoft)", Kind: "web", Env: []string{"BING_SUBSCRIPTION_KEY", "BING_SEARCH_V7_SUBSCRIPTION_KEY", "BING_SEARCH_API_KEY"},
+		Hosts: []string{`api\.bing\.microsoft\.com`}, Calls: []string{`\bBingSearch(?:APIWrapper|Results|Run)\(`}},
+	{ID: "searchapi", Name: "SearchApi", Kind: "web", Env: []string{"SEARCHAPI_API_KEY"}, Hosts: []string{`(?:www\.)?searchapi\.io`},
+		Calls: []string{`\bSearchApiAPIWrapper\(`}},
+	{ID: "jina", Name: "Jina AI (Reader / Search / Embeddings)", Kind: "web", Env: []string{"JINA_API_KEY"},
+		Hosts: []string{`(?:r|s|api|deepsearch|eu-s|eu-r)\.jina\.ai`}, Calls: []string{`\bJinaEmbeddings\(`}},
+	{ID: "kagi", Name: "Kagi Search API", Kind: "web", Env: []string{"KAGI_API_KEY"}, Hosts: []string{`kagi\.com`}},
+	{ID: "linkup", Name: "Linkup (search API)", Kind: "web", Py: []string{"linkup"}, Pip: []string{"linkup-sdk"}, NPM: []string{"linkup-sdk"},
+		Env: []string{"LINKUP_API_KEY"}, Hosts: []string{`api\.linkup\.so`}},
+	{ID: "parallel", Name: "Parallel (web search API)", Kind: "web", Env: []string{"PARALLEL_API_KEY"}, Hosts: []string{`api\.parallel\.ai`}},
+	{ID: "you", Name: "You.com Search API", Kind: "web", Env: []string{"YDC_API_KEY"}, Hosts: []string{`api\.ydc-index\.io`, `chat-api\.you\.com`},
+		Calls: []string{`\bYouSearch(?:APIWrapper|Tool)\(`}},
+	{ID: "serply", Name: "Serply (search API)", Kind: "web", Env: []string{"SERPLY_API_KEY"}, Hosts: []string{`api\.serply\.io`}},
+	{ID: "bocha", Name: "Bocha (search API)", Kind: "web", Env: []string{"BOCHA_API_KEY"}, Hosts: []string{`api\.bochaai\.com`}},
+	{ID: "spider", Name: "Spider (crawl API)", Kind: "web", Py: []string{"spider"}, Pip: []string{"spider-client"}, NPM: []string{"@spider-cloud/spider-client"},
+		Env: []string{"SPIDER_API_KEY"}, Hosts: []string{`api\.spider\.cloud`}},
+	{ID: "apify", Name: "Apify", Kind: "web", Py: []string{"apify_client"}, NPM: []string{"apify-client"}, Env: []string{"APIFY_API_TOKEN"},
+		Hosts: []string{`api\.apify\.com`}, Calls: []string{`\bApifyWrapper\(`}},
+	{ID: "olostep", Name: "Olostep (scrape API)", Kind: "web", Env: []string{"OLOSTEP_API_KEY"}, Hosts: []string{`api\.olostep\.com`}},
 	{ID: "azure-docintel", Name: "Azure AI Document Intelligence", Kind: "llm",
 		Py: []string{"azure.ai.documentintelligence", "azure.ai.formrecognizer"}, NPM: []string{"@azure-rest/ai-document-intelligence", "@azure/ai-form-recognizer"},
 		Calls: []string{`\bDocument(?:Intelligence|Analysis)Client\(`}},
@@ -203,6 +250,30 @@ var providers = []provider{
 		Calls: []string{`\bMilvusClient\(`, `\b(?:Milvus|Zilliz)(?:VectorStore)?\(`},
 		Note:  "Can be self-hosted: a subprocessor only if you use Zilliz Cloud."},
 
+	// Bench run 5 (BUGS.md 4). General-purpose databases count only through
+	// their vector-store classes and AI modules: a plain Elasticsearch or
+	// MongoDB client is not AI data.
+	{ID: "elasticsearch", Name: "Elasticsearch (vector store)", Kind: "vector-db",
+		Py: []string{"langchain_elasticsearch", "llama_index.vector_stores.elasticsearch"}, NPM: []string{"@langchain/elasticsearch"},
+		Calls: []string{`\bElasticsearch(?:Store|VectorStore|EmbeddingStore|Retriever)\(`, `\bElasticVectorSearch\(`},
+		Note:  "Can be self-hosted: a subprocessor only if you use Elastic Cloud."},
+	{ID: "opensearch", Name: "OpenSearch (vector store)", Kind: "vector-db",
+		Py:    []string{"llama_index.vector_stores.opensearch"},
+		Calls: []string{`\bOpenSearchVector(?:Search|Store|Client)\(`}, Note: "Can be self-hosted: a subprocessor only if you use a hosted OpenSearch (Amazon OpenSearch Service)."},
+	{ID: "upstash", Name: "Upstash Vector", Kind: "vector-db", Py: []string{"upstash_vector"}, NPM: []string{"@upstash/vector"},
+		Env: []string{"UPSTASH_VECTOR_REST_URL", "UPSTASH_VECTOR_REST_TOKEN"}, Calls: []string{`\bUpstashVector(?:Store)?\(`}},
+	{ID: "couchbase", Name: "Couchbase (vector store)", Kind: "vector-db", Py: []string{"langchain_couchbase", "llama_index.vector_stores.couchbase"},
+		Calls: []string{`\bCouchbase(?:Search)?Vector(?:Store|Search)\(`}, Note: "Can be self-hosted: a subprocessor only if you use Couchbase Capella."},
+	{ID: "astra", Name: "DataStax Astra DB", Kind: "vector-db", Py: []string{"astrapy", "langchain_astradb", "llama_index.vector_stores.astra_db"},
+		NPM: []string{"@datastax/astra-db-ts"}, Env: []string{"ASTRA_DB_APPLICATION_TOKEN", "ASTRA_DB_API_ENDPOINT"},
+		Hosts: []string{`[a-z0-9-]+\.apps\.astra\.datastax\.com`}, Calls: []string{`\bAstraDB(?:VectorStore|Store)?\(`}},
+	{ID: "mongodb-atlas", Name: "MongoDB Atlas Vector Search", Kind: "vector-db", Py: []string{"langchain_mongodb", "llama_index.vector_stores.mongodb"},
+		NPM: []string{"@langchain/mongodb"}, Calls: []string{`\bMongoDBAtlasVector(?:Search|Store)\(`}},
+	{ID: "azure-search", Name: "Azure AI Search", Kind: "vector-db", Py: []string{"azure.search.documents"}, NPM: []string{"@azure/search-documents"},
+		Hosts: []string{`[a-z0-9-]+\.search\.windows\.net`}, Calls: []string{`\bAzure(?:AI)?Search(?:VectorStore)?\(`}},
+	{ID: "turbopuffer", Name: "turbopuffer", Kind: "vector-db", Py: []string{"turbopuffer"}, NPM: []string{"@turbopuffer/turbopuffer"},
+		Env: []string{"TURBOPUFFER_API_KEY"}, Hosts: []string{`(?:[a-z0-9-]+\.)?turbopuffer\.com`}},
+
 	// pgvector is a Postgres extension: embeddings stay in your own database
 	// (bench Q2). Listed under AI-18, never as a subprocessor.
 	{ID: "pgvector", Name: "pgvector (Postgres extension)", Kind: "vector-db", Local: true,
@@ -219,10 +290,40 @@ var providers = []provider{
 		Env: []string{"BRAINTRUST_API_KEY"}, Hosts: []string{`api\.braintrust\.dev`},
 		Note: "Tracing / evals: receives the prompts and outputs logged to it."},
 	{ID: "langfuse", Name: "Langfuse", Kind: "observability",
-		Py: []string{"langfuse"}, NPM: []string{"langfuse", "langfuse-node"},
+		Py: []string{"langfuse"}, NPM: []string{"langfuse", "langfuse-node", "langfuse-langchain", "langfuse-vercel", "@langfuse/otel", "@langfuse/tracing", "@langfuse/openai", "@langfuse/langchain", "@langfuse/client"},
 		Env:   []string{"LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"},
 		Hosts: []string{`(?:(us|eu)\.)?cloud\.langfuse\.com`},
+		// OTLP ingestion path (any host: self-hosted or cloud), span processors.
+		Calls: []string{`/api/public/otel\b`, `\bLangfuseSpanProcessor\(`, `\bLangfuseExporter\(`},
 		Note:  "Tracing: receives prompts and outputs. Can be self-hosted: a subprocessor only on Langfuse Cloud."},
+	// Product analytics / error monitoring that also take prompts and outputs:
+	// only their AI features count (leads QA A2, T3), never the plain SDK.
+	{ID: "posthog-ai", Name: "PostHog (LLM analytics)", Kind: "observability",
+		Py: []string{"posthog.ai"}, NPM: []string{"@posthog/ai"},
+		Calls: []string{`\bposthog_client\s*=\s*\w`, `["']\$ai_(?:generation|trace|span|embedding)["']`, `/i/v0/ai/otel\b`},
+		Note:  "LLM analytics: receives the prompts and outputs of traced calls unless privacy mode is on."},
+	{ID: "sentry-ai", Name: "Sentry (AI agent monitoring)", Kind: "observability",
+		Calls: []string{`\b(?:Sentry\.)?(?:vercelAI|openAI|anthropicAI|googleGenAI|langChain|langGraph)Integration\(`,
+			`\b(?:OpenAI|Anthropic|Langchain|LangGraph|LiteLLM|OpenAIAgents|GoogleGenAI|HuggingFaceHub|PydanticAI)Integration\(`, `\bop\s*[:=]\s*["']gen_ai\.`},
+		Note: "AI spans: prompts and outputs are recorded when sendDefaultPii / send_default_pii is on, or with recordInputs / include_prompts."},
+	{ID: "arize-phoenix", Name: "Arize / Phoenix", Kind: "observability", Py: []string{"phoenix", "arize"}, Pip: []string{"arize-phoenix", "arize-phoenix-otel"},
+		NPM: []string{"@arizeai/phoenix-otel", "@arizeai/openinference-vercel"}, Env: []string{"PHOENIX_API_KEY", "ARIZE_API_KEY", "ARIZE_SPACE_ID"},
+		Hosts: []string{`app\.phoenix\.arize\.com`, `otlp\.arize\.com`}, Note: "Tracing: receives prompts and outputs. Phoenix can be self-hosted: a subprocessor only on Arize's cloud."},
+	{ID: "wandb-weave", Name: "Weights & Biases Weave", Kind: "observability", Py: []string{"weave"}, NPM: []string{"weave"},
+		Hosts: []string{`trace\.wandb\.ai`}, Note: "Tracing: receives prompts and outputs."},
+	{ID: "opik", Name: "Opik (Comet)", Kind: "observability", Py: []string{"opik"}, NPM: []string{"opik"}, Env: []string{"OPIK_API_KEY"},
+		Note: "Tracing: receives prompts and outputs. Can be self-hosted: a subprocessor only on Comet's cloud."},
+	{ID: "traceloop", Name: "Traceloop", Kind: "observability", Py: []string{"traceloop"}, Pip: []string{"traceloop-sdk"}, NPM: []string{"@traceloop/node-server-sdk"},
+		Env: []string{"TRACELOOP_API_KEY"}, Hosts: []string{`api\.traceloop\.com`}, Note: "Tracing: receives prompts and outputs."},
+	{ID: "laminar", Name: "Laminar", Kind: "observability", Py: []string{"lmnr"}, NPM: []string{"@lmnr-ai/lmnr"}, Env: []string{"LMNR_PROJECT_API_KEY"},
+		Hosts: []string{`api\.lmnr\.ai`}, Note: "Tracing: receives prompts and outputs."},
+	{ID: "agentops", Name: "AgentOps", Kind: "observability", Py: []string{"agentops"}, NPM: []string{"agentops"}, Env: []string{"AGENTOPS_API_KEY"},
+		Hosts: []string{`api\.agentops\.ai`}, Note: "Tracing: receives prompts and outputs."},
+	{ID: "lunary", Name: "Lunary", Kind: "observability", Py: []string{"lunary"}, NPM: []string{"lunary"}, Env: []string{"LUNARY_PUBLIC_KEY", "LUNARY_PRIVATE_KEY"},
+		Hosts: []string{`api\.lunary\.ai`}, Note: "Tracing: receives prompts and outputs."},
+	{ID: "datadog-llmobs", Name: "Datadog LLM Observability", Kind: "observability", Py: []string{"ddtrace.llmobs"},
+		Env: []string{"DD_LLMOBS_ENABLED", "DD_LLMOBS_ML_APP"}, Calls: []string{`\bLLMObs\.enable\(`, `\bllmobs\.enable\(`},
+		Note: "Tracing: receives prompts and outputs of LLM spans."},
 	{ID: "helicone", Name: "Helicone", Kind: "observability",
 		Env: []string{"HELICONE_API_KEY"}, Hosts: []string{`[a-z0-9.-]*helicone\.ai`},
 		Note: "Proxy/tracing: receives prompts and outputs."},
@@ -234,6 +335,9 @@ var providers = []provider{
 	{ID: "llamaindex", Name: "LlamaIndex", Kind: "framework",
 		Py: []string{"llama_index"}, NPM: []string{"llamaindex"}},
 	{ID: "litellm", Name: "LiteLLM", Kind: "framework", Py: []string{"litellm"}},
+	{ID: "ruby-llm", Name: "RubyLLM", Kind: "framework"},
+	{ID: "rig", Name: "Rig (Rust)", Kind: "framework"},          // crate rig-core (crateProviders); clients: rustFindings
+	{ID: "rust-genai", Name: "genai (Rust)", Kind: "framework"}, // crate genai // gem ruby_llm (gemProviders); its vendor comes from config keys (rubyFindings)
 	{ID: "vercel-ai-sdk", Name: "Vercel AI SDK", Kind: "framework", NPM: []string{"ai"}},
 	{ID: "haystack", Name: "Haystack", Kind: "framework", Py: []string{"haystack"}, Pip: []string{"haystack-ai"}},
 	{ID: "dspy", Name: "DSPy", Kind: "framework", Py: []string{"dspy"}},
@@ -355,7 +459,7 @@ var vectorDBs = []string{"pinecone", "qdrant", "weaviate", "chroma-cloud", "milv
 
 var openaiCompat = []string{"openai", "azure-openai", "openrouter", "groq", "together", "fireworks", "deepseek", "xai", "perplexity", "huggingface", "mistral", "google-gemini",
 	"moonshot", "dashscope", "minimax", "nebius", "siliconflow", "zhipu", "baichuan", "cerebras", "sambanova", "deepinfra", "novita", "hyperbolic",
-	"aimlapi", "atlascloud", "avian", "forge", "nvidia", "github-models", "local", "ollama", "vllm"}
+	"aimlapi", "atlascloud", "avian", "forge", "nvidia", "github-models", "local", "ollama", "vllm", "volcengine", "inception"}
 
 // A shape that claims data is stored at the vendor (flag set) with several
 // candidate vendors is attributed only within its own file: a Google Drive
@@ -384,8 +488,16 @@ var genericCalls = []genericCall{
 	gc(`\.messages\.(?:create|stream|parse)\(|\.Messages\.New(?:Streaming)?\(`, "chat / text generation", []string{"anthropic", "bedrock", "google-vertex"}, ""),
 	gc(`\.embeddings\.create\(|\.Embeddings\.New\(|\.CreateEmbeddings\(`, "embeddings", openaiCompat, ""),
 	gc(`\.images\.(?:generate|edit|create_variation)\(|\.Images\.(?:New|Generate)\(`, "image generation", []string{"openai", "azure-openai", "xai"}, ""),
-	gc(`\.audio\.(?:transcriptions|translations)\.create\(`, "speech-to-text", []string{"openai", "azure-openai", "groq"}, ""),
-	gc(`\.audio\.speech\.create\(`, "text-to-speech", []string{"openai", "azure-openai"}, ""),
+	gc(`\.audio\.(?:transcriptions|translations)\.create\(|\.audio\.(?:transcribe|translate)\(`, "speech-to-text", []string{"openai", "azure-openai", "groq"}, ""),
+	gc(`\.audio\.speech(?:\.create)?\(`, "text-to-speech", []string{"openai", "azure-openai"}, ""),
+	// ruby-openai: client.chat(parameters: {...}), client.embeddings(parameters: {...})
+	gc(`\.chat\(\s*parameters:|\.chat\(\)\.create(?:_stream)?\(`, "chat / text generation", openaiCompat, ""),
+	gc(`\.embeddings\(\s*parameters:|\.embeddings\(\)\.create\(`, "embeddings", openaiCompat, ""),
+	// RubyLLM: the vendor comes from the model id, a provider: symbol or the configured keys.
+	gc(`\bRubyLLM\.(?:chat|ask)\b\(?`, "chat / text generation", nil, ""),
+	gc(`\bRubyLLM\.embed\b\(?`, "embeddings", nil, ""),
+	gc(`\bRubyLLM\.paint\b\(?`, "image generation", nil, ""),
+	gc(`\bRubyLLM\.transcribe\b\(?`, "speech-to-text", nil, ""),
 	gc(`\.moderations\.create\(`, "content moderation", []string{"openai", "mistral"}, ""),
 	gc(`\.(?:generate_content|generateContent)(?:_stream|Stream)?\(|\.GenerateContent(?:Stream)?\(`, "chat / text generation", []string{"google-vertex", "google-gemini"}, ""),
 	{re: regexp.MustCompile(`\.(?:sendMessage|send_message)(?:Stream|_stream)?\(`), purpose: "chat / text generation", cands: []string{"google-vertex", "google-gemini"}, fileOnly: true},
@@ -527,6 +639,9 @@ var (
 	regionRe    = regexp.MustCompile(`(?i)\b((?:\w+_)?(?:region(?:_?name)?|aws_?region|location))["']?\s*[:=]\s*(?:[^"'\n,;]{0,60}?(?:\.default\(|\?\?|\|\||\bor\b)\s*|[\w.$]*(?:getenv|Getenv|get)\(\s*["'][^"']*["']\s*,\s*)?["']([a-z]{2,}(?:-[a-z]+)+-?\d+)["']`)
 	zdrRe       = regexp.MustCompile(`(?i)data_collection["']?\s*[:=]\s*["']deny|\bzdr["']?\s*[:=]\s*true|(?:zero_?data_?retention|zeroDataRetention)["']?\s*[:=]\s*(?:true|True|1)\b`)
 	filePurpose = regexp.MustCompile(`\bpurpose["']?\s*[:=]\s*["'](fine-tune|batch|assistants|vision|user_data|evals)["']`)
+	// traceAttrRe: prompts or outputs put on a trace span (Langfuse / OpenTelemetry
+	// GenAI attributes), or AI SDK / Sentry telemetry that records them (leads QA C4, T3).
+	traceAttrRe = regexp.MustCompile(`\blangfuse\.observation\.(?:input|output)\b|\bgen_ai\.(?:prompt|completion|input\.messages|output\.messages|request\.messages|response\.text|system_instructions)\b|\brecord(?:Inputs|Outputs)["']?\s*:\s*true\b|\binclude_prompts\s*=\s*True\b|\bexperimental_telemetry\s*:\s*\{\s*isEnabled\s*:\s*true\b`)
 	promptLogRe = regexp.MustCompile(`(?i)\b(?:logger|logging|log|console|slog|logrus|zap|fmt\.(?:print|fprint|sprint)\w*|log\.print\w*)(?:\.\w+)?\s*\((.*)`)
 	promptVarRe = regexp.MustCompile(`(?i)(?:^|[^\w.])(prompt|prompts|messages|user_input|user_prompt|system_prompt|input_text|completion|response\.choices|response\.content|resp\.choices)\b`)
 	storeRe     = regexp.MustCompile(`(?i)["']?\bstore["']?\s*[:=]\s*(?:[\w.]*\()?(false|true)\b`)
@@ -607,11 +722,11 @@ var (
 	importNamesRe = regexp.MustCompile(`\bimport\s+\(?\s*([\w\s,]+)`)
 	// carrierCtorRe: SDK clients that default to their own vendor but take a
 	// base URL. Group 1 is the constructor name.
-	carrierCtorRe = regexp.MustCompile(`\b(?:new\s+)?(?:Async)?(OpenAI|Anthropic|ChatOpenAI|OpenAIEmbeddings|ChatAnthropic|createOpenAI|createAnthropic|OpenAILike|createOpenAICompatible)\(`)
+	carrierCtorRe = regexp.MustCompile(`\b(?:new\s+)?(?:Async)?(OpenAI|Anthropic|ChatOpenAI|OpenAIEmbeddings|ChatAnthropic|createOpenAI|createAnthropic|OpenAILike|createOpenAICompatible)(?:\(|::Client\.new\b\(?)`)
 	// openaiModBaseRe: module-level redirect of the legacy openai client.
 	openaiModBaseRe = regexp.MustCompile(`\bopenai\.(?:api_base|base_url)\s*=\s*`)
 	modelProviderRe = regexp.MustCompile(`\bmodel_provider\s*=\s*["'](\w+)["']`)
-	baseArgRe       = regexp.MustCompile(`(?i)\b(?:base_?url|openai_api_base|api_base|openai_base_url|anthropic_api_url)\b["']?\s*[:=]\s*`)
+	baseArgRe       = regexp.MustCompile(`(?i)\b(?:base_?url|openai_api_base|api_base|openai_base_url|anthropic_api_url|uri_base)\b["']?\s*(?:=>|[:=])\s*`)
 	hostPortRe      = regexp.MustCompile(`(?i)\b(?:https?|wss?)://([a-z0-9][a-z0-9.-]*)(?::(\d+))?`)
 	nullishRe       = regexp.MustCompile(`^(?:None|null|undefined|NOT_GIVEN|nil|\[\]|\{\})`)
 	// modelWordRe: what follows a router prefix must name a model family.
@@ -631,7 +746,7 @@ var lcPrefix = map[string]string{
 var vendorPrefixes = map[string]bool{
 	"openai": true, "anthropic": true, "google": true, "deepseek": true, "xai": true, "x-ai": true, "mistral": true,
 	"mistralai": true, "cohere": true, "perplexity": true, "meta": true, "meta-llama": true, "alibaba": true, "qwen": true,
-	"amazon": true, "moonshotai": true, "zai": true, "z-ai": true, "inception": true, "morph": true, "vercel": true,
+	"amazon": true, "moonshotai": true, "zai": true, "z-ai": true, "inception": true, "morph": true, "vercel": true, "typesafe": true,
 }
 
 // gateways receive the data for every model they route.
@@ -653,6 +768,9 @@ func classProvider(cls string) string {
 		"Ollama": "ollama", "DeepSeek": "deepseek", "Voyage": "voyage", "VoyageAI": "voyage", "XAI": "xai", "HuggingFace": "huggingface",
 		"NVIDIA": "nvidia", "Cerebras": "cerebras", "GigaChat": "gigachat", "Netmind": "netmind", "Nomic": "nomic", "Tongyi": "dashscope",
 		"SambaNovaCloud": "sambanova", "SambaNova": "sambanova", "DeepInfra": "deepinfra", "AI21": "ai21",
+		// langchainrb (Langchain::LLM::X, Langchain::Vectorsearch::X)
+		"AwsBedrock": "bedrock", "Azure": "azure-openai", "GoogleGemini": "google-gemini", "GoogleVertexAI": "google-vertex", "GooglePalm": "google-gemini",
+		"Pinecone": "pinecone", "Qdrant": "qdrant", "Weaviate": "weaviate", "Milvus": "milvus", "Pgvector": "pgvector",
 	}[n]
 }
 

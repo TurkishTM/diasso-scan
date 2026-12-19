@@ -32,7 +32,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	diff := fset.String("diff", "", "previous ai-subprocessors.json: also write ai-subprocessors-changes.md listing added/removed providers")
 	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
 	fset.Usage = func() {
-		fmt.Fprintf(fset.Output(), "Usage: diasso ai-inventory [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
+		fmt.Fprintf(fset.Output(), "Usage: ai-inventory [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
 		fset.PrintDefaults()
 	}
 	var ignore globList
@@ -91,6 +91,14 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		if prev, err = aiinv.ReadJSON(*diff); err != nil {
 			return err
 		}
+	}
+	// The default --out collides with the release binary when both sit in one
+	// folder (curl + tar, then `./ai-inventory .`): write next to it instead.
+	outSet := false
+	fset.Visit(func(f *flag.Flag) { outSet = outSet || f.Name == "out" })
+	if fi, err := os.Stat(*out); !outSet && err == nil && !fi.IsDir() {
+		*out = "ai-inventory-report"
+		fmt.Fprintf(os.Stderr, "ai-inventory: ./ai-inventory is a file (the binary?), so the reports go to ./%s\n", *out)
 	}
 	// Never inventory the report directory itself.
 	if outAbs, err := filepath.Abs(*out); err == nil {

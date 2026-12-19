@@ -252,6 +252,9 @@ func describe(f Finding) string {
 	case "flag":
 		return ft(f.Match)
 	case "prompt-logging":
+		if contains(f.Flags, "trace") {
+			return "trace export includes `" + f.Match + "`"
+		}
 		return "logger call includes `" + f.Match + "`"
 	case "prompt-field":
 		return "prompt interpolates `" + f.Match + "`"
@@ -590,13 +593,27 @@ func WritePage(out io.Writer, inv *Inventory) error {
 	for _, p := range inv.Providers {
 		fmt.Fprintf(&w, "### %s (%s)\n\n", p.Name, tierLabel(p.Tier))
 		ev := evidenceFor(inv, func(f Finding) bool { return f.Provider == p.ID })
-		sort.SliceStable(ev, func(a, b int) bool { return !ev[a].Dev && ev[b].Dev }) // product rows first
+		sort.SliceStable(ev, func(a, b int) bool { return evRank(ev[a]) < evRank(ev[b]) }) // product calls first (bench R5)
 		writeEvidence(&w, ev, 25)
 		w.WriteString("\n")
 	}
 	w.WriteString("## Change log\n\nRun `ai-inventory --diff <previous ai-subprocessors.json>` on each release to list added and removed providers (for 30-day subprocessor change notices).\n")
 	_, err := io.WriteString(out, w.String())
 	return err
+}
+
+// evRank orders a vendor's evidence for a reviewer: product client calls and
+// requests first, then other product rows, model ids, then dev-only rows.
+func evRank(f Finding) int {
+	switch {
+	case f.Dev:
+		return 3
+	case f.Kind == "vendor-call" || f.Kind == "endpoint" || f.Kind == "call":
+		return 0
+	case f.Kind == "model":
+		return 2
+	}
+	return 1
 }
 
 func writeEvidence(w *strings.Builder, fs []Finding, max int) {
@@ -837,7 +854,8 @@ func WriteQuestionnaire(out io.Writer, inv *Inventory) error {
 	plEv := ev(func(f Finding) bool { return f.Kind == "prompt-logging" || provKind("observability")(f) })
 	obs := names(isKind("observability"))
 	q("AI-27", "Do you log full prompts and responses? Where, for how long, and who can access them?",
-		pick(len(ev(kind("prompt-logging"))) > 0, "Some logger calls include prompt, message or completion variables (see evidence). ", "Logger calls that include prompt or output variables: not detected by the scan. ")+
+		pick(len(ev(func(f Finding) bool { return f.Kind == "prompt-logging" && !contains(f.Flags, "trace") })) > 0, "Some logger calls include prompt, message or completion variables (see evidence). ", "Logger calls that include prompt or output variables: not detected by the scan. ")+
+			pick(len(ev(func(f Finding) bool { return f.Kind == "prompt-logging" && contains(f.Flags, "trace") })) > 0, "Prompts or outputs are put on trace spans or AI telemetry (see evidence). ", "")+
 			pick(len(obs) > 0, "LLM tracing vendors that receive prompts and outputs: "+strings.Join(obs, ", ")+". ", "")+"State log retention and access.", stPart, plEv)
 
 	// Residency, security

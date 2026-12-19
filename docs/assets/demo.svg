@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="464" viewBox="0 0 820 464" role="img" aria-label="ai-inventory run on notes-ai-demo: 3 AI subprocessors found, then questionnaire row AI-08 answered with file:line evidence">
+<style>text{white-space:pre}</style>
+<rect width="820" height="464" rx="10" fill="#0d1117"/>
+<rect x="0.5" y="0.5" width="819" height="463" rx="10" fill="none" stroke="#30363d"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" xml:space="preserve">
+<text x="20" y="70"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc" font-weight="600">ai-inventory notes-ai-demo</tspan></text>
+<text x="20" y="90" fill="#c9d1d9">Anthropic                           8 refs  claude-haiku-5-5</text>
+<text x="20" y="110" fill="#c9d1d9">Langfuse                           12 refs  -</text>
+<text x="20" y="130" fill="#c9d1d9">OpenAI                             14 refs  gpt-6-luna, text-embedding-3-small</text>
+<text x="20" y="150" fill="#c9d1d9">3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 21 files</text>
+<text x="20" y="170" fill="#c9d1d9">scanned (8 skipped by type) -&gt; ai-inventory</text>
+<text x="20" y="190" fill="#c9d1d9"></text>
+<text x="20" y="210"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc" font-weight="600">grep -A9 &#x27;^## AI-08&#x27; ai-inventory/ai-questionnaire-draft.md</tspan></text>
+<text x="20" y="230" fill="#a5d6ff">## AI-08. List all AI subprocessors (model/inference providers, AI vendors) that process customer</text>
+<text x="20" y="250" fill="#c9d1d9">data.</text>
+<text x="20" y="270" fill="#c9d1d9"></text>
+<text x="20" y="290" fill="#a5d6ff">**Draft answer:** Anthropic; Langfuse; OpenAI. Add the legal entity and country for each; confirm</text>
+<text x="20" y="310" fill="#c9d1d9">nothing outside this repository sends data to AI vendors.</text>
+<text x="20" y="330" fill="#c9d1d9"></text>
+<text x="20" y="350" fill="#a5d6ff">**Status:** Evidence in code</text>
+<text x="20" y="370" fill="#c9d1d9"></text>
+<text x="20" y="390" fill="#a5d6ff">**Evidence:**</text>
+<text x="20" y="410" fill="#c9d1d9"></text>
+<text x="20" y="430" fill="#c9d1d9">- `lib/ai/openai.ts:1` imports `openai`</text>
+<text x="20" y="450" fill="#c9d1d9">- `lib/ai/openai.ts:13` `OpenAI()`</text>
+</g>
+</svg>
