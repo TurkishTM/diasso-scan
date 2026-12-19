@@ -9,7 +9,7 @@
 
 # ai-inventory
 
-**Find every AI vendor your code sends data to, with `file:line` evidence, and draft the AI section of a security questionnaire from it.**
+**An open-source AI-BOM scanner for source code: it lists the AI vendors and models your code sends data to, with `file:line` evidence, and drafts the AI section of a security questionnaire from that list.**
 
 [![CI](https://github.com/diasso-dev/ai-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/diasso-dev/ai-inventory/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/diasso-dev/ai-inventory)](https://github.com/diasso-dev/ai-inventory/releases)
@@ -24,7 +24,9 @@
   <img src="docs/assets/demo.svg" alt="ai-inventory run on notes-ai-demo: three AI vendors found, then questionnaire row AI-08 answered with file:line evidence" width="820">
 </p>
 
-An enterprise buyer asks you to "list all AI subprocessors that process customer data". ai-inventory answers from the code. It reads your repo and lists each model, search, vector-store and tracing vendor it calls, with the file and line as proof. Then it writes a subprocessor page and draft answers to 31 AI questionnaire rows.
+ai-inventory is a free, MIT-licensed command-line tool and GitHub Action that builds an AI bill of materials (AI-BOM) from your code. Point it at a repo and it lists the AI providers the code calls (OpenAI, Anthropic, Amazon Bedrock, vector stores, tracing tools and the rest of the [list below](#what-it-detects)), the models it names, and the file and line behind each finding. From that list it writes an AI subprocessor list and draft answers to 31 AI questionnaire rows.
+
+Use it when a buyer asks you to "list all AI subprocessors that process customer data", or when you want to know which AI vendors your app sends data to.
 
 It runs locally and reads files only. It doesn't run your code, call any vendor or send anything over the network, and reports never copy source lines or key values.
 
@@ -38,9 +40,19 @@ ai-inventory notes-ai-demo
 
 The reports land in `./ai-inventory/`. Open `ai-questionnaire-draft.md` first. Other ways to install are [below](#install).
 
-## Sample output
+## AI-BOM and AI subprocessor list: example output
 
-`AI-SUBPROCESSORS.md` for [notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo), with the Type and Region columns left out here:
+[notes-ai-demo](https://github.com/diasso-dev/notes-ai-demo) is a small notes app we keep public for this. Running v0.3.2 on it prints:
+
+```console
+$ ai-inventory notes-ai-demo
+Anthropic                           8 refs  claude-haiku-5-5
+Langfuse                           12 refs  -
+OpenAI                             14 refs  gpt-6-luna, text-embedding-3-small
+3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 25 files scanned (13 skipped by type) -> ai-inventory
+```
+
+The AI subprocessor list it writes (`AI-SUBPROCESSORS.md`, Type and Region columns left out here):
 
 | Provider | Purpose (from code) | Data sent (from variable names) | Models | Retention / training flags in code | Evidence |
 |---|---|---|---|---|---|
@@ -57,6 +69,27 @@ Each vendor then gets its evidence list:
 - `worker/summarize.py:15` `messages.create` (chat / text generation)
 - `.env.example:6` reads env var `ANTHROPIC_API_KEY`
 ```
+
+pgvector shows up too, under libraries and self-hosted models: it runs in your own Postgres, so it isn't a subprocessor.
+
+The same AI-BOM as JSON, in `ai-subprocessors.json` (one entry, with `files`, `regions` and `endpoints` cut here):
+
+```json
+{
+  "id": "openai",
+  "name": "OpenAI",
+  "kind": "llm",
+  "subprocessor": true,
+  "tier": "called-in-code",
+  "purposes": ["chat / text generation", "embeddings"],
+  "models": ["gpt-6-luna", "text-embedding-3-small"],
+  "data_categories": ["user prompts / messages"],
+  "flags": ["end-user-id", "store:false"],
+  "evidence_count": 14
+}
+```
+
+The JSON uses its own schema ([`diasso.ai-inventory/v1`](docs/usage.md#json-schema-diassoai-inventoryv1)). It does not write CycloneDX or SPDX.
 
 Full, unedited reports for three public repos are in [`examples/`](examples/). A finished delivery, with the policy rows answered too, looks like [this sample](https://diasso.dev/sample.html).
 
@@ -112,7 +145,7 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 - **Code shows requests, not contracts.** It can show endpoints, models, `store=false` and region settings. It can't show what a vendor keeps, your DPA or your account settings. You confirm the final list.
 - **Some files are skipped:** tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files and files over 512 KB. The report header counts what was skipped or unreadable.
 - **Provider pickers list every provider** the code can reach, with no way to tell the default from the optional ones.
-- **Measured, with the numbers published.** Three blind review rounds covered 35 repos. The last one, before v0.1.0, scored 100% precision and 85.5% recall for "Called in code" and 98.7% recall in any section. Later releases have regression checks only.
+- **Measured, with the numbers published.** We checked v0.3.2 by hand on 21 open-source AI apps, each pinned to a commit. Of the 458 vendor rows it reported, 455 were right. It found at most 455 of the 658 vendors those apps can call (69.1%), so expect misses, mostly in apps with a large provider catalog and in hosted vector stores and tracing vendors. Per-repo rows: [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html).
 
 The full list of limits, the accuracy rounds and a short FAQ are in [docs/how-it-works.md](docs/how-it-works.md).
 
