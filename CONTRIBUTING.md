@@ -4,7 +4,7 @@ Thanks for helping. The most useful contributions are small and come with eviden
 
 ## Report a miss or a false finding
 
-Open an issue with the "Missed vendor or wrong finding" template. Include:
+Just open an issue with the ["A row is wrong or missing"](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml) form, so we can fix it. Include:
 
 - a public repo and commit where it happens (or a minimal snippet that reproduces it),
 - what the scan reported and what it should have reported,

@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: How the scan decides
+    url: https://github.com/diasso-dev/diasso-scan/blob/main/docs/how-it-works.md
+    about: What makes a vendor "called" or just "mentioned". Read this before you report a row.
+  - name: Usage and flags
+    url: https://github.com/diasso-dev/diasso-scan/blob/main/docs/usage.md
+    about: Flags, output files, --ignore and --diff.
   - name: Security report
     url: https://github.com/diasso-dev/diasso-scan/security/advisories/new
     about: Report a vulnerability privately (see SECURITY.md).

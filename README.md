@@ -126,7 +126,7 @@ Languages: Python, JavaScript and TypeScript, Go, Ruby and Rust source, Svelte, 
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.4.2
+- uses: diasso-dev/diasso-scan@v0.4.3
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -140,7 +140,7 @@ The reports upload as a build artifact and the job summary lists the vendors. On
 |---|---|
 | Go 1.24+ | `go install github.com/diasso-dev/diasso-scan@latest` |
 | Binary | Linux, macOS and Windows, amd64 and arm64, from [Releases](https://github.com/diasso-dev/diasso-scan/releases). Checksum steps: [docs/install.md](docs/install.md) |
-| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.2` |
+| GitHub Action | `uses: diasso-dev/diasso-scan@v0.4.3` |
 
 ## How it works and where it stops
 
@@ -154,7 +154,7 @@ The full list of limits, the accuracy rounds and a short FAQ are in [docs/how-it
 
 ## Contributing
 
-Missed vendors and wrong findings are the most useful reports: open an issue with the repo and commit. A new vendor is one entry in [`internal/aiinv/rules.go`](internal/aiinv/rules.go) plus a test. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Tell us when the scan gets it wrong. A missed vendor or a wrong row is the report we use most, so just [tell us which row is wrong or missing](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml), with the repo and commit. A new vendor is one entry in [`internal/aiinv/rules.go`](internal/aiinv/rules.go) plus a test. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 

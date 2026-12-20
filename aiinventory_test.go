@@ -240,3 +240,44 @@ func TestAIInventoryHelpAndBinaryCollision(t *testing.T) {
 		t.Fatal("explicit --out onto a file: want an error")
 	}
 }
+
+// TestAIInventoryFeedbackHint: the "wrong or missing row" link is the last line
+// of a run on a terminal, and never reaches piped stdout, --version or the reports.
+func TestAIInventoryFeedbackHint(t *testing.T) {
+	fx := filepath.Join("internal", "aiinv", "testdata", "python-app")
+	out := t.TempDir()
+	var piped bytes.Buffer
+	if err := runAIInventory([]string{fx, "--out", out}, &piped); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(piped.String(), "issues/new") {
+		t.Fatalf("hint leaked into piped stdout:\n%s", piped.String())
+	}
+	files, _ := os.ReadDir(out)
+	for _, f := range files {
+		if b, _ := os.ReadFile(filepath.Join(out, f.Name())); bytes.Contains(b, []byte("issues/new")) {
+			t.Fatalf("hint leaked into %s", f.Name())
+		}
+	}
+
+	orig := onTerminal
+	onTerminal = func(io.Writer) bool { return true }
+	defer func() { onTerminal = orig }()
+	for _, args := range [][]string{
+		{fx, "--out", t.TempDir()},
+		{fx, "--out", t.TempDir(), "--diff", filepath.Join(out, "ai-subprocessors.json")},
+	} {
+		var tty bytes.Buffer
+		if err := runAIInventory(args, &tty); err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSpace(tty.String()), "\n")
+		if len(lines) < 2 || lines[len(lines)-1] != feedbackHint || strings.Count(tty.String(), feedbackHint) != 1 {
+			t.Fatalf("%v: want the hint once, as the last line:\n%s", args, tty.String())
+		}
+	}
+	var ver bytes.Buffer
+	if err := runAIInventory([]string{"--version"}, &ver); err != nil || strings.Contains(ver.String(), "issues/new") {
+		t.Fatalf("--version: %v %q", err, ver.String())
+	}
+}

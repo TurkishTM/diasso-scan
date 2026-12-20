@@ -127,6 +127,9 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	if err := aiinv.WriteAll(abs, *out, inv); err != nil {
 		return err
 	}
+	if onTerminal(stdout) { // people only: pipes, CI logs and the Action's parsed output stay as they were
+		defer fmt.Fprintln(stdout, feedbackHint)
+	}
 	subs, check, byok, width := 0, 0, 0, 32
 	for _, p := range inv.Providers {
 		if p.Subprocessor {
@@ -189,6 +192,21 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		return errNewSubprocessor
 	}
 	return nil
+}
+
+// feedbackHint is the last stdout line of a scan run on a terminal.
+const feedbackHint = "Wrong or missing row? https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml"
+
+// onTerminal reports whether w is a terminal; a var so tests can fake one.
+// Same char-device check as the progress interval (main.go's isTTY is not in
+// the public export). ponytail: /dev/null counts too, where the line is harmless.
+var onTerminal = func(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
 // plural returns "1 file", "2 files".

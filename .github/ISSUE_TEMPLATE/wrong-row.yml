@@ -1,0 +1,36 @@
+name: A row is wrong or missing
+description: The scan missed an AI vendor or model, or listed one the code does not use, or got a row wrong.
+labels: ["detection"]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste API keys, .env values or private code here. If a report leaked a secret, follow SECURITY.md instead.
+  - type: textarea
+    id: repo
+    attributes:
+      label: Repo or snippet
+      description: A public repo at a commit, or a small snippet with fake keys.
+      placeholder: owner/repo@abc1234
+    validations:
+      required: true
+  - type: textarea
+    id: row
+    attributes:
+      label: The row
+      description: Paste the row as you see it, with its file:line. If the scan missed it, just write "missing".
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: What is true
+      description: What should the row say? Give the file:line that shows it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Scanner version (diasso-scan --version)
+      placeholder: diasso-scan v0.4.2
+    validations:
+      required: true

@@ -2,6 +2,11 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.4.3 (2026-12-20)
+
+- We want to know when the scan gets a row wrong. So a run in a terminal now ends with a link to a new issue form, "A row is wrong or missing". It is just one line. When you pipe the output, or run it in CI or the GitHub Action, it is not there, and the report files never have it.
+- That form takes the place of "Missed vendor or wrong finding". It asks for four things. Which repo or snippet, which row, what is true, and your version. The issue page also links to the docs on how the scan works, so you can check what a tier means first.
+
 ## v0.4.2 (2026-12-20)
 
 We ran the 50-app report again on v0.4.1, with the same 50 apps at the same pinned commits, and fixed what it found. A few first-user QA items are in too. On those apps, vendors called in code went from 989 to 1011. Every row v0.4.1 had stays. Rows the hand check marked right stayed right, and the three confirmed rows v0.4.1 had lost (open-notebook OpenAI, Aider Cohere, langflow TypeSafe) are back. We read 33 of the rows added since v0.2.1 at their cited lines. All 33 were right.
