@@ -366,6 +366,8 @@ func fileKind(name string) string {
 		return "gem"
 	case low == "package.json":
 		return "npm"
+	case low == "composer.json":
+		return "composer"
 	case strings.HasSuffix(low, ".yml.erb") || strings.HasSuffix(low, ".yaml.erb"): // Rails config with ERB env reads
 		return "config"
 	case strings.HasSuffix(low, ".d.ts") || strings.HasSuffix(low, ".d.mts") || strings.HasSuffix(low, ".d.cts"):
@@ -951,6 +953,15 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		lines = rubyLines(raw)
 	default:
 		copy(lines, raw)
+	}
+	// composer.json: the top-level require object names the packages the app
+	// ships; require-dev and composer.lock list tooling and transitive ones.
+	if kind == "composer" {
+		for _, d := range composerDeps(raw) {
+			if id := composerProviders[d.name]; id != "" {
+				add(&out, Finding{File: rel, Line: d.line, Kind: "dependency", Provider: id, Match: d.name})
+			}
+		}
 	}
 	for i, l := range lines {
 		switch kind {

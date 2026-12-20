@@ -2,6 +2,12 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Composer: `composer.json` is read for the first time, so a PHP app that declares `openai-php/client` or `openai-php/laravel` in `require` now shows OpenAI as mentioned, at the line the package is declared on. The row is a mention, not a call: nothing in `composer.json` shows the library being called.
+
+Still open. Only those two packages are mapped, and only the top-level `require` object is read: `require-dev` is skipped, and a package that arrives inside another one is not seen. PHP source is not read at all, so a vendor reached through a hand-written PHP HTTP client is missed.
+
 ## v0.5.0 (2026-12-21)
 
 Your coding agent can run the scan now. Ask Claude Code, Cursor or VS Code which AI vendors a repo sends data to. It calls the scanner and answers with the vendors and the lines behind them, so it doesn't have to grep for SDK names and guess.
