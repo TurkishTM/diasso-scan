@@ -71,20 +71,27 @@ func TestComposerSeveralOnOneLineCRLF(t *testing.T) {
 	}
 }
 
-// A package name in prose or in a script is not a declaration.
+// A package name in prose or in a script is not a declaration. The last two
+// cases are the ones that matter once the reader stops anchoring on a line: a
+// JSON object written inside a string is text, and a "key": "value" there must
+// not be read as a dependency.
 func TestComposerIgnoresTextOutsideRequire(t *testing.T) {
 	inv, _ := scanTree(t, map[string]string{"composer.json": `{
-  "description": "openai-php/client bindings for acme",
-  "scripts": {"post-install-cmd": "openai-php/client install"},
+  "description": "openai-php/client bindings for acme, see {\"require\": {\"openai-php/client\": \"^0.9\"}}",
+  "scripts": {
+    "post-install-cmd": "openai-php/client install",
+    "check": "echo '{\"require\": {\"openai-php/laravel\": \"^0.9\"}}'"
+  },
   "require": {"php": ">=8.1"}
 }
 `})
 	if len(inv.Providers) != 0 {
-		t.Errorf("unexpected providers: %v", inv.Providers)
+		t.Errorf("providers from prose or scripts: %v", inv.Providers)
 	}
 }
 
-// A require object nested under another key is not the manifest's require.
+// A require object nested under another key is not the manifest's require, and
+// neither is one written inside a string.
 func TestComposerIgnoresNestedRequire(t *testing.T) {
 	inv, _ := scanTree(t, map[string]string{"composer.json": `{
   "extra": {"require": {"openai-php/client": "^0.9"}},
@@ -92,6 +99,14 @@ func TestComposerIgnoresNestedRequire(t *testing.T) {
 }
 `})
 	if len(inv.Providers) != 0 {
-		t.Errorf("unexpected providers: %v", inv.Providers)
+		t.Errorf("providers from a nested require: %v", inv.Providers)
+	}
+	inv, _ = scanTree(t, map[string]string{"composer.json": `{
+  "extra": {"note": "{\"require\": {\"openai-php/client\": \"^0.9\"}}"},
+  "require": {"php": ">=8.1"}
+}
+`})
+	if len(inv.Providers) != 0 {
+		t.Errorf("providers from a require written inside a string: %v", inv.Providers)
 	}
 }
