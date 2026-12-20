@@ -1,0 +1,62 @@
+{
+  "manifest_version": "0.3",
+  "name": "diasso-scan",
+  "display_name": "Diasso Scan",
+  "version": "0.0.0",
+  "description": "Lists the AI vendors and models a code repository sends data to, with file:line evidence. Read-only.",
+  "long_description": "Point it at a repository folder and ask which AI providers the code sends data to, to list your AI subprocessors, or to draft the AI section of a security questionnaire. It reads files only: it never runs the code, calls a vendor or opens a network connection. Choose the folders it may read when you install it.",
+  "author": {
+    "name": "Diasso",
+    "url": "https://diasso.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/diasso-dev/diasso-scan.git"
+  },
+  "homepage": "https://github.com/diasso-dev/diasso-scan",
+  "documentation": "https://github.com/diasso-dev/diasso-scan/blob/main/docs/agents.md",
+  "support": "https://github.com/diasso-dev/diasso-scan/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": ["ai-bom", "ai subprocessors", "security questionnaire", "llm", "sbom"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/run.sh",
+    "mcp_config": {
+      "command": "/bin/sh",
+      "args": ["${__dirname}/server/run.sh", "mcp", "${user_config.repos}"],
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/diasso-scan-windows-amd64.exe",
+          "args": ["mcp", "${user_config.repos}"]
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "scan_ai_vendors",
+      "description": "AI vendors, models and file:line evidence for a repository, as JSON"
+    },
+    {
+      "name": "ai_subprocessor_table",
+      "description": "AI subprocessor table for a DPA, trust page or questionnaire, as markdown"
+    },
+    {
+      "name": "ai_questionnaire_draft",
+      "description": "Draft answers to the AI section of a security questionnaire, with evidence"
+    }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "linux", "win32"]
+  },
+  "user_config": {
+    "repos": {
+      "type": "directory",
+      "title": "Repositories",
+      "description": "Folders the scanner may read. It scans only inside these.",
+      "multiple": true,
+      "required": true
+    }
+  }
+}

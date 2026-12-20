@@ -1,0 +1,29 @@
+{
+  "name": "diasso-scan",
+  "displayName": "Diasso Scan",
+  "version": "0.5.0",
+  "description": "List the AI vendors and models a repo sends data to, with file:line evidence; draft the AI subprocessor table and AI questionnaire answers",
+  "author": {
+    "name": "Diasso",
+    "url": "https://diasso.dev"
+  },
+  "homepage": "https://github.com/diasso-dev/diasso-scan",
+  "repository": "https://github.com/diasso-dev/diasso-scan",
+  "license": "MIT",
+  "keywords": [
+    "ai-bom",
+    "ai-subprocessors",
+    "security-questionnaire",
+    "llm",
+    "compliance"
+  ],
+  "mcpServers": {
+    "diasso-scan": {
+      "command": "diasso-scan",
+      "args": [
+        "mcp",
+        "${CLAUDE_PROJECT_DIR}"
+      ]
+    }
+  }
+}

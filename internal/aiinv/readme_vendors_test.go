@@ -10,15 +10,15 @@ import (
 	"testing"
 )
 
-// TestReadmeVendorTable keeps the README's "What it detects" table equal to
+// TestReadmeVendorTable keeps the docs/vendors.md table equal to
 // the rule table. To refresh it after adding a vendor:
 //
 //	AIINV_UPDATE_README=1 go test ./internal/aiinv -run TestReadmeVendorTable
 func TestReadmeVendorTable(t *testing.T) {
 	const start, end = "<!-- vendors:start -->\n", "<!-- vendors:end -->"
-	path := "../../public/ai-inventory/README.md" // private tree
+	path := "../../public/ai-inventory/docs/vendors.md" // private tree
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-		path = "../../README.md" // public repo
+		path = "../../docs/vendors.md" // public repo
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {

@@ -24,6 +24,11 @@ var errNewSubprocessor = errors.New("new AI subprocessor added since the previou
 // ai-subprocessors.json, AI-SUBPROCESSORS.md and ai-questionnaire-draft.md.
 // Local only: it reads files and writes the reports, nothing else.
 func runAIInventory(args []string, stdout io.Writer) error {
+	// ponytail: `mcp` as the first word is the MCP server; scan a folder named
+	// mcp as ./mcp.
+	if len(args) > 0 && args[0] == "mcp" {
+		return runMCP(args[1:], os.Stdin, stdout)
+	}
 	fset := flag.NewFlagSet("diasso-scan", flag.ContinueOnError)
 	version := fset.Bool("version", false, "print the version and exit")
 	out := fset.String("out", "diasso-scan", "directory to write the reports into")
@@ -49,10 +54,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		pos = append(pos, fset.Arg(0))
 		rest = fset.Args()[1:]
 	}
-	toolVersion := "(devel)"
-	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
-		toolVersion = bi.Main.Version
-	}
+	toolVersion := buildVersion()
 	if *version {
 		fmt.Fprintf(stdout, "diasso-scan %s\n", toolVersion)
 		return nil
@@ -192,6 +194,39 @@ func runAIInventory(args []string, stdout io.Writer) error {
 		return errNewSubprocessor
 	}
 	return nil
+}
+
+// buildVersion is the module version go install / the release build stamped.
+func buildVersion() string {
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
+		return bi.Main.Version
+	}
+	return "(devel)"
+}
+
+// runMCP serves the scanner as MCP tools on stdin/stdout. dirs are the
+// directories the tools may scan (default: the working directory); the
+// client's MCP roots are allowed too.
+func runMCP(dirs []string, stdin io.Reader, stdout io.Writer) error {
+	for _, d := range dirs {
+		if strings.HasPrefix(d, "-") {
+			fmt.Fprintf(os.Stderr, "Usage: diasso-scan mcp [DIR...]\n\nRuns an MCP server on stdio for coding agents (Claude Code, Cursor, VS Code).\nTools: scan_ai_vendors, ai_subprocessor_table, ai_questionnaire_draft.\nDIR: directories the tools may scan (default: the current directory). Read-only.\n")
+			if d == "-h" || d == "-help" || d == "--help" {
+				return nil
+			}
+			return fmt.Errorf("mcp: unknown flag %s", d)
+		}
+	}
+	if len(dirs) == 0 { // the working directory, unless the client started us in / or $HOME (then only its MCP roots)
+		wd, _ := os.Getwd()
+		if home, _ := os.UserHomeDir(); wd != "" && wd != filepath.Dir(wd) && wd != home {
+			dirs = []string{wd}
+		}
+	}
+	if onTerminal(os.Stdin) {
+		fmt.Fprintln(os.Stderr, "diasso-scan: MCP server on stdio, waiting for a client (Ctrl-D to quit). To scan a folder named mcp, run: diasso-scan ./mcp")
+	}
+	return aiinv.ServeMCP(stdin, stdout, dirs, buildVersion())
 }
 
 // feedbackHint is the last stdout line of a scan run on a terminal.

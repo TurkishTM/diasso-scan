@@ -3,6 +3,7 @@
 ```
 diasso-scan [PATH] [--out DIR] [--repo NAME] [--commit SHA] [--ignore GLOB]
              [--diff previous/ai-subprocessors.json [--fail-on-added]]
+diasso-scan mcp [DIR...]
 diasso-scan --version
 ```
 
@@ -21,6 +22,8 @@ PATH is a local checkout (default: the current directory), not a URL. Flags may 
 Exit codes: 0 done, 1 error, 3 `--fail-on-added` tripped.
 
 If you write the reports inside the repo you scan, add the folder to `.gitignore`.
+
+`diasso-scan mcp` starts an MCP server on stdio for coding agents instead of scanning. DIR are the folders it may scan. Setup for each agent is in [agents.md](agents.md).
 
 ## Reports
 

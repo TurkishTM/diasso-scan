@@ -13,7 +13,7 @@ Each vendor gets one tier:
 
 Libraries (LangChain, LlamaIndex, LiteLLM, Vercel AI SDK and others) and self-hosted runtimes (Ollama, vLLM, llama.cpp) appear in a separate list. They are not subprocessors on their own.
 
-The vendors each rule covers are listed in the [README table](../README.md#what-it-detects); the rules themselves are in [`internal/aiinv/rules.go`](../internal/aiinv/rules.go).
+The vendors each rule covers are listed in the [vendor table](vendors.md); the rules themselves are in [`internal/aiinv/rules.go`](../internal/aiinv/rules.go).
 
 ## Limits
 

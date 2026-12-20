@@ -2,6 +2,23 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.0 (2026-12-21)
+
+Your coding agent can run the scan now. Ask Claude Code, Cursor or VS Code which AI vendors a repo sends data to. It calls the scanner and answers with the vendors and the lines behind them, so it doesn't have to grep for SDK names and guess.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.0
+claude mcp add diasso-scan -- diasso-scan mcp
+```
+
+- `diasso-scan mcp` starts an MCP server over stdio. It has three tools. One gives back the JSON. One gives back `AI-SUBPROCESSORS.md`, and one the questionnaire draft. The rules and reports are the same as a normal run.
+- It only reads. It writes no files. It scans inside the folders you pass, the client's MCP roots, or the folder it was started in. It won't scan `/` or your home folder. Big answers stop at about 80 KB so they fit in the agent's context. A cut answer says so.
+- There's a Claude Code plugin too. Run `/plugin marketplace add diasso-dev/diasso-scan` and then `/plugin install diasso-scan@diasso`. It sets up the server and adds a skill that tells Claude when to use it. You still need the binary on your PATH.
+- For Claude Desktop the release has `diasso-scan-0.5.0.mcpb`. It holds the macOS, Linux and Windows builds. Desktop asks which folders it may read.
+- Setup for Codex, Cursor, VS Code and the rest is in docs/agents.md. So are a Cursor rule and an `AGENTS.md` snippet.
+- Detection rules didn't change. They're still version 9, and the JSON schema is the same.
+- One catch. If you have a folder called `mcp`, scan it as `diasso-scan ./mcp`. Plain `diasso-scan mcp` starts the server now.
+
 ## v0.4.3 (2026-12-20)
 
 - We want to know when the scan gets a row wrong. So a run in a terminal now ends with a link to a new issue form, "A row is wrong or missing". It is just one line. When you pipe the output, or run it in CI or the GitHub Action, it is not there, and the report files never have it.

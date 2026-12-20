@@ -1,0 +1,11 @@
+---
+description: Use diasso-scan to answer questions about the AI vendors, models and AI subprocessors this codebase uses, and to draft the AI section of security questionnaires.
+alwaysApply: false
+---
+
+When asked which AI or LLM vendors this code sends data to, which models it calls, to list AI subprocessors, or to answer AI questions in a security questionnaire or DPA, use diasso-scan rather than searching for SDK names by hand.
+
+- With the diasso-scan MCP server connected, call `scan_ai_vendors` (JSON with file:line evidence), `ai_subprocessor_table` (markdown table) or `ai_questionnaire_draft` (draft answers).
+- Without it, run `diasso-scan . --out /tmp/diasso-scan` and read `AI-SUBPROCESSORS.md` and `ai-questionnaire-draft.md` there. Install: `go install github.com/diasso-dev/diasso-scan@latest`.
+- Only "called in code" vendors are subprocessors. List the "mentioned" and "unlisted endpoint" rows as items to confirm.
+- Code can't show contract terms, DPAs or retention settings. Say so, and leave policy answers for a person to fill in.
