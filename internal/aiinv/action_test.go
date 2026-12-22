@@ -91,6 +91,31 @@ func TestActionSymlinkTrailingSlash(t *testing.T) {
 	}
 }
 
+// The README badge counts only called-in-code vendors and links the public scan;
+// a private repo links the scanner instead, and no report means no badge.
+func TestActionBadge(t *testing.T) {
+	fake := `#!/bin/sh
+while [ "$1" != "--out" ]; do shift; done
+mkdir -p "$2"
+echo '{"providers":[{"tier":"called-in-code"},{"tier":"called-in-code"},{"tier":"mentioned"}]}' > "$2/ai-subprocessors.json"
+`
+	out, ghOut, err := runActionStep(t, map[string]string{"diasso": fake})
+	want := "[![AI vendors: 2](https://img.shields.io/badge/AI%20vendors-2-blue)](https://diasso.dev/scan/?repo=o/r&src=badge)"
+	if err != nil || !strings.Contains(out, "README badge: "+want) || !strings.Contains(ghOut, "badge="+want) {
+		t.Errorf("public badge: err=%v out=%q gh_output=%q", err, out, ghOut)
+	}
+	ev := filepath.Join(t.TempDir(), "event.json")
+	write(t, filepath.Dir(ev), "event.json", `{"repository":{"private":true}}`)
+	out, _, err = runActionStep(t, map[string]string{"diasso": fake, "GITHUB_EVENT_PATH": ev})
+	if err != nil || !strings.Contains(out, "AI%20vendors-2-blue)](https://github.com/diasso-dev/diasso-scan)") {
+		t.Errorf("private repo must link the scanner: err=%v out=%q", err, out)
+	}
+	out, ghOut, err = runActionStep(t, nil)
+	if err != nil || strings.Contains(out, "README badge") || strings.Contains(ghOut, "badge=") {
+		t.Errorf("no report, no badge: err=%v out=%q gh_output=%q", err, out, ghOut)
+	}
+}
+
 // M7: a 404 on the baseline is a first run only when the base branch is
 // readable; a 404 on the branch too (no permission, bad ref) fails closed.
 func TestActionBaseline404(t *testing.T) {

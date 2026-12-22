@@ -22,6 +22,10 @@ inputs:
   artifact-name:
     description: "Name of the uploaded artifact."
     default: "ai-subprocessors"
+outputs:
+  badge:
+    description: "Markdown for a README badge with the number of AI vendors called in code. Empty when the scan wrote no report."
+    value: ${{ steps.inv.outputs.badge }}
 runs:
   using: composite
   steps:
@@ -105,7 +109,23 @@ runs:
           sed -n -E 's/^added( \(customer-key\))?: (.*)$/::error::New AI subprocessor: \2/p' "$RUNNER_TEMP/diasso-scan.txt"
         fi
         # Upload only reports diasso-scan wrote (0 = ok, 3 = subprocessor added).
-        if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then echo "out=$out" >> "$GITHUB_OUTPUT"; fi
+        if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          # README badge: a static shields.io line with the count of vendors called in code. It links to the
+          # public scan of this repo; private repos and GitHub Enterprise link to the scanner instead.
+          n="$(jq '[.providers[]? | select(.tier == "called-in-code")] | length' "$out/ai-subprocessors.json" 2>/dev/null)" || n=""
+          if [ -n "$n" ]; then
+            link="https://diasso.dev/scan/?repo=$GITHUB_REPOSITORY&src=badge"
+            if [ "${GITHUB_SERVER_URL:-https://github.com}" != "https://github.com" ] || \
+               [ "$(jq -r '.repository.private // false' "${GITHUB_EVENT_PATH:-/dev/null}" 2>/dev/null)" = "true" ]; then
+              link="https://github.com/diasso-dev/diasso-scan"
+            fi
+            badge="[![AI vendors: $n](https://img.shields.io/badge/AI%20vendors-$n-blue)]($link)"
+            echo "README badge: $badge"
+            echo "badge=$badge" >> "$GITHUB_OUTPUT"
+            { echo; echo "README badge ($n AI vendors called in code):"; echo '```markdown'; echo "$badge"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
         exit "$rc"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always() && steps.inv.outputs.out != ''

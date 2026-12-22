@@ -2,11 +2,19 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## v0.5.3 (2026-12-23)
 
-- Read pip requirements from a `requirements/` folder (`requirements/base.txt`, `backend/requirements/default.txt`) and from pip-tools `requirements.in` files, not just `requirements*.txt`. A plain `.txt` outside a `requirements/` folder and `constraints.txt` are still skipped.
-- A static method on a vector store's class counts as a call, the way its constructor does. Flowise builds Astra DB with `AstraDBVectorStore.fromExistingIndex(...)` and `AstraDBVectorStore.fromDocuments(...)`, and Milvus with `Milvus.fromExistingCollection(...)`; the report listed both as "to confirm" with no client call, because the call pattern stopped at `AstraDBVectorStore(` and `Milvus(`. It now allows `.method(` after the class name. A mention on its own, and a call written in a comment, still do not count.
-- Composer: `laravel/ai` is mapped, so a PHP app that requires it now shows the Laravel AI SDK in the libraries list, at the line the package is declared on. The package is a facade over several vendors and does not name one: the vendors come from `config/ai.php`, which the scanner does not read yet, so the row is a library and never a subprocessor.
+Three of the scanner changes in this release are pull requests from people outside the team. Thanks @haseemajaz and @TurkishTM. Rules are at version 12, so a diff against a v0.5.2 baseline will say the rules changed.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.3
+```
+
+- Read pip requirements from a `requirements/` folder (`requirements/base.txt`, `backend/requirements/default.txt`) and from pip-tools `requirements.in` files, not just `requirements*.txt`. A plain `.txt` outside a `requirements/` folder and `constraints.txt` are still skipped. By @haseemajaz in #33.
+- A static method on a vector store's class counts as a call, the way its constructor does. Flowise builds Astra DB with `AstraDBVectorStore.fromExistingIndex(...)` and `AstraDBVectorStore.fromDocuments(...)`, and Milvus with `Milvus.fromExistingCollection(...)`. The report listed both as "to confirm" with no client call, because the call pattern stopped at `AstraDBVectorStore(` and `Milvus(`. It now allows `.method(` after the class name. A mention on its own, and a call written in a comment, still don't count. By @TurkishTM in #36.
+- Composer: `laravel/ai` is mapped, so a PHP app that requires it now shows the Laravel AI SDK in the libraries list, at the line the package is declared on. The package sits in front of several vendors and doesn't name one. The vendors come from `config/ai.php`, which the scanner doesn't read yet, so the row is a library and never a subprocessor. By @TurkishTM in #37.
+- The GitHub Action prints a README badge after each scan: a line of Markdown that says `AI vendors: N`, where N is how many vendors your code calls. It's in the log, the step summary and the new `badge` output, so you can copy it from any of them. For a public repo on github.com the badge links to that repo's scan on diasso.dev. Otherwise it links to this repo.
+- The README has the TensorBlock MCP Index badge, from @wilsonccccc in #34.
 
 ## v0.5.2 (2026-12-22)
 

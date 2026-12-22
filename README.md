@@ -73,13 +73,21 @@ All flags are in [docs/usage.md](docs/usage.md).
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.5.2
+- uses: diasso-dev/diasso-scan@v0.5.3
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
 ```
 
-On pull requests it reads the baseline from the base branch, so a PR can't add a vendor and update the baseline in one go. More in [docs/github-action.md](docs/github-action.md).
+On pull requests it reads the baseline from the base branch, so a PR can't add a vendor and update the baseline in one go.
+
+After each scan it also prints a README badge with the number of AI vendors your code calls. Copy it from the log, the step summary or the `badge` output:
+
+```markdown
+[![AI vendors: 3](https://img.shields.io/badge/AI%20vendors-3-blue)](https://diasso.dev/scan/?repo=owner/repo&src=badge)
+```
+
+More in [docs/github-action.md](docs/github-action.md).
 
 ## Claude Code, Cursor and other agents (MCP)
 
@@ -127,6 +135,8 @@ More detail and a short FAQ: [docs/how-it-works.md](docs/how-it-works.md).
 ## Contributing
 
 If the scan gets a row wrong or misses a vendor, please [tell us which row](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml) with the repo and commit. That's the report we use most. A new vendor is one entry in [`internal/aiinv/rules.go`](internal/aiinv/rules.go) plus a test. Manifests it doesn't read yet are fair game too, e.g. conda `environment.yml` ([#29](https://github.com/diasso-dev/diasso-scan/issues/29)). See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+If this saved you some grepping, a star helps other people find it.
 
 Security issues: please report them privately, see [SECURITY.md](SECURITY.md).
 
