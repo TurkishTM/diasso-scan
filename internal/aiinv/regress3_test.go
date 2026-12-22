@@ -2,6 +2,7 @@ package aiinv
 
 import (
 	"bytes"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -125,11 +126,16 @@ func TestGate3C12LlamaCloud(t *testing.T) {
 // M5: file names never render as HTML, links or reordered text.
 func TestGate3HostileRepo2FileNames(t *testing.T) {
 	body := "from langchain_core.prompts import ChatPromptTemplate\nimport ollama\nollama.chat(model=\"llama3\", messages=m)\n"
-	inv, _ := scanTree(t, map[string]string{
+	files := map[string]string{
 		"src/<img src=x onerror=alert(1)>.py":  body,
 		"src/[click](https:__evil.example).py": body,
 		"src/evil\u202etxt.py":                 body,
-	})
+	}
+	if runtime.GOOS == "windows" { // NTFS refuses < > : in names; the bidi one still runs
+		delete(files, "src/<img src=x onerror=alert(1)>.py")
+		delete(files, "src/[click](https:__evil.example).py")
+	}
+	inv, _ := scanTree(t, files)
 	var md bytes.Buffer // the Markdown reports (JSON escapes nothing it needs to)
 	WritePage(&md, inv)
 	WriteQuestionnaire(&md, inv)

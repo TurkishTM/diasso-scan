@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -13,6 +14,9 @@ import (
 // gh404 lists the gh api path prefixes that answer HTTP 404.
 func runActionStep(t *testing.T, env map[string]string, gh404 ...string) (out, ghOut string, err error) {
 	t.Helper()
+	if runtime.GOOS == "windows" { // Git Bash would get a Windows PATH joined with ':'
+		t.Skip("this harness builds a Unix PATH for bash; the step is tested on Linux and macOS")
+	}
 	for _, b := range []string{"bash", "jq"} {
 		if _, e := exec.LookPath(b); e != nil {
 			t.Skip(b + " not installed")

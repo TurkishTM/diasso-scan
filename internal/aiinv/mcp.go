@@ -271,20 +271,40 @@ func (s *MCPServer) call(t mcpTool, dir string, ignore []string) (string, error)
 	} else if !filepath.IsAbs(dir) {
 		dir = filepath.Join(allowed[0], dir)
 	}
+	// inside: p is in an allowed directory. filepath.Rel compares
+	// case-insensitively on Windows and fails across drives and volume forms
+	// (C: vs \\?\C:), so those land outside. With noLinks the way down from
+	// that directory must not cross a symlink or junction: EvalSymlinks leaves
+	// Windows junctions in place (Go 1.23+), so one could lead anywhere.
+	inside := func(p string, noLinks bool) bool {
+		for _, a := range allowed {
+			if rel, err := filepath.Rel(a, p); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && (!noLinks || linkBelow(a, p) == "") {
+				return true
+			}
+		}
+		return false
+	}
+	outside := func(p string) error {
+		return fmt.Errorf("%s is outside the allowed directories (%s); add it as an argument: diasso-scan mcp DIR", p, strings.Join(allowed, ", "))
+	}
 	abs, err := realDir(dir)
-	if err != nil {
+	if err != nil { // say "outside" before "missing", so a path outside can't be probed
+		if !inside(filepath.Clean(dir), false) {
+			return "", outside(filepath.Clean(dir))
+		}
 		return "", err
 	}
-	inside := false
-	for _, a := range allowed {
-		if rel, err := filepath.Rel(a, abs); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			inside = true
-		}
+	if !inside(abs, true) {
+		return "", outside(abs)
 	}
-	if !inside {
-		return "", fmt.Errorf("%s is outside the allowed directories (%s); add it as an argument: diasso-scan mcp DIR", abs, strings.Join(allowed, ", "))
+	// The drive root or the home folder is not a repository. EvalSymlinks
+	// fixes the case of abs on Windows; %USERPROFILE% may differ, so compare
+	// resolved paths with Rel (case-insensitive there).
+	home, err := os.UserHomeDir()
+	if err == nil {
+		home, err = realDir(home)
 	}
-	if home, _ := os.UserHomeDir(); abs == filepath.Dir(abs) || abs == home {
+	if abs == filepath.Dir(abs) || err == nil && samePath(abs, home) {
 		return "", fmt.Errorf("%s is not a repository; pass the repository directory as path", abs)
 	}
 	for i, g := range ignore {
@@ -316,17 +336,43 @@ func realDir(p string) (string, error) {
 	return abs, nil
 }
 
-// fileURIPath turns a file:// root URI into a local path.
+// fileURIPath turns a file:// root URI into an absolute local path:
+// file:///home/me/repo, file:///C:/repo (and VS Code's file:///c%3A/repo),
+// file://C:/repo, and on Windows file://server/share/repo (UNC).
 func fileURIPath(uri string) (string, error) {
 	u, err := url.Parse(uri)
 	if err != nil || u.Scheme != "file" {
 		return "", fmt.Errorf("not a file URI: %s", uri)
 	}
-	p := u.Path
-	if runtime.GOOS == "windows" { // file:///C:/repo -> C:/repo
-		p = strings.TrimPrefix(p, "/")
+	return uriPath(u.Host, u.Path, runtime.GOOS == "windows")
+}
+
+// uriPath is fileURIPath after parsing; windows is a parameter so both
+// forms are tested on any OS.
+func uriPath(host, p string, windows bool) (string, error) {
+	if host == "localhost" {
+		host = ""
 	}
-	return filepath.FromSlash(p), nil
+	drive := func(s string) bool { return len(s) == 2 && s[1] == ':' && ('a' <= s[0]|0x20 && s[0]|0x20 <= 'z') }
+	switch {
+	case !windows:
+		if host != "" || !strings.HasPrefix(p, "/") {
+			return "", fmt.Errorf("not a local path: file://%s%s", host, p)
+		}
+		return p, nil
+	case drive(host): // file://C:/repo
+		p = host + p
+	case host != "": // UNC
+		p = "//" + host + p
+	case len(p) >= 3 && p[0] == '/' && drive(p[1:3]): // /C:/repo
+		p = p[1:]
+	}
+	// Only C:/... or //server/share/... are absolute on Windows; /repo or
+	// C:repo would resolve against the working directory or drive.
+	if len(p) < 3 || !(drive(p[:2]) && p[2] == '/' || strings.HasPrefix(p, "//")) {
+		return "", fmt.Errorf("not an absolute Windows path: %s", p)
+	}
+	return strings.ReplaceAll(p, "/", `\`), nil
 }
 
 // mcpText renders a markdown report, cut at mcpMaxText on a line boundary.

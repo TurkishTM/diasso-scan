@@ -51,6 +51,10 @@ type Finding struct {
 	routed    bool     // "vendor/model" id: under a gateway the gateway receives the data
 	liteRoute bool     // model: a LiteLLM "provider/model" id in a repo that imports LiteLLM, which sends to that provider
 	text      bool     // model: inside a longer string or under a placeholder / example key (help text)
+	lcRoute   bool     // model: a LangChain "provider:model" id in a repo that calls init_chat_model, which sends to that provider
+	site      bool     // host: a vendor's login, console or docs host (auth.openai.com), not its API
+	lcKw      bool     // vendor-call: a model_provider="x" keyword outside an init_chat_model call (kept only in a repo that calls it)
+	lcVal     bool     // model: a quoted code value (an argument, assignment or list item), not a lookup key or prose
 	named     bool     // call: a literal in the call itself names the vendor ("anthropic:claude-...")
 	fileOnly  bool     // call shape attributed only within its own file
 	multi     bool     // generic call shared by several vendors: placed within its own file only
@@ -1292,8 +1296,16 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if id != "" && !sent && name == "" && webHost(h) {
 				id = "" // a consumer web host counts only as a request URL
 			}
+			site, vend := false, false
 			if id == "" && code && (sent || name != "") && strings.HasPrefix(hostTarget(h, ""), "endpoint:") && !placeholderHost(h) && !nonAIHost(h) {
 				id = "endpoint:" + h // a request to a host outside the table: kept only in AI-related files (resolve)
+				// A vendor's login, console or docs host is that vendor's, as a
+				// mention. ponytail: another host under its domain stays an unlisted
+				// endpoint: api.inference.wandb.ai is not W&B Weave, and
+				// router.tetrate.ai/auth is a signup page (50-app re-run 12-22).
+				if v, ws := vendorHost(h); v != "" && ws {
+					id, site, vend = v, true, true
+				}
 			}
 			if id != "" && !hosts[h] {
 				hosts[h] = sent || !strings.HasPrefix(id, "endpoint:") // a pending unlisted host may still be an outbound host
@@ -1304,14 +1316,16 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				// is an OAuth login URL (tokenEndpoint: 'https://auth.openai.com/oauth/token').
 				// A base URL that names the API it speaks (openai.qiniu.com/v1,
 				// api.longcat.chat/openai/v1) needs no client name near it.
-				e.aiOnly = strings.HasPrefix(id, "endpoint:") && !aiPathRe.MatchString(m[3]) &&
+				// A vendor's own other host keeps the catch-all's gate: it alone
+				// never makes a file AI-related (hermes-agent's LINE adapter).
+				e.aiOnly = (strings.HasPrefix(id, "endpoint:") || vend) && !aiPathRe.MatchString(m[3]) &&
 					!(addr && !authPathRe.MatchString(m[3]) && (aiDialectURLRe.MatchString(h+m[3]) || aiIdentNear(lines, i)))
 				e.assign = name
 				// Anywhere else an unlisted host is an AI endpoint only when its call
 				// site carries an AI payload or path (bench bug 1): a weather,
 				// Airtable or login request in an AI tool is another outbound host.
 				e.aiSig = !e.aiOnly || aiHostRe.MatchString(h) || aiSigPathRe.MatchString(m[3]) || aiCallSite(lines, i)
-				if e.aiOnly && sent && !e.aiSig {
+				if e.aiOnly && sent && !e.aiSig && !vend {
 					e.Kind, e.Provider = "outbound-host", ""
 				}
 				// A constant or setting that holds the vendor's model list (Sentry's
@@ -1330,6 +1344,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				// whose calls go through a library) still counts (v0.4.2 R2).
 				if !sent && name == "" || modelCatalogFileRe.MatchString(m[3]) || !strings.HasPrefix(id, "endpoint:") && id != "google-gemini" && id != "replicate" && modelListPathRe.MatchString(m[3]) && assignEndRe.MatchString(valuePrefix(tline, mi[0])) && !keyNear(lines, i) {
 					e.Kind = "host"
+				}
+				if site {
+					e.Kind, e.site = "host", true
 				}
 				if e.Kind == "endpoint" {
 					e.Region = region
@@ -1398,7 +1415,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := urlRe.FindStringSubmatch(lit); code && m != nil && m[0] == lit && apiURLRe.MatchString(m[2]+m[3]) {
 				h := strings.ToLower(m[2])
 				_, parent, _ := strings.Cut(h, ".")
-				if vendor, _ := matchHost(parent); vendor == "" && !hosts[h] && strings.HasPrefix(hostTarget(h, ""), "endpoint:") && !nonAIHost(h) { // au.api.openai.com: a vendor's regional host
+				if vendor, _ := matchHost(parent); vendor == "" && vendorDomains[regDomain(h)] == "" && !hosts[h] && strings.HasPrefix(hostTarget(h, ""), "endpoint:") && !nonAIHost(h) { // au.api.openai.com: a vendor's regional host
 					hosts[h] = true
 					o := f("outbound-host", "", h)
 					o.aiOnly = true
@@ -1423,6 +1440,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				mf.File, mf.Line = rel, ln
 				// help or example text: "e.g. 'anthropic/claude-x'", placeholder="openai/gpt-4o-mini"
 				mf.text = code && (inLiteral(line[:litAt[li]]) || exampleKeyRe.MatchString(valuePrefix(line, litAt[li])))
+				mf.lcVal = codeValue(kind, line, litAt[li], lit)
 				add(&out, mf)
 			}
 		}
@@ -1679,6 +1697,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := modelProviderRe.FindStringSubmatch(w); m != nil && c.cands == nil && lcPrefix[m[1]] != "" {
 				c.cands, c.named = []string{lcPrefix[m[1]]}, true
 			}
+			if lcSplitRe.MatchString(w) && strings.Contains(strings.ToLower(c.Match), "chat") {
+				// init_chat_model(model, model_provider=provider): a load_chat_model
+				// helper that splits "provider/model" ids (LangGraph templates)
+				add(&out, Finding{File: rel, Kind: "lc-split"}) // read by resolve; never output
+			}
 			if m := rbProviderRe.FindStringSubmatch(w); kind == "rb" && m != nil && c.cands == nil && rubyLLMProv[m[1]] != "" {
 				c.cands, c.named, c.routed = []string{rubyLLMProv[m[1]]}, true, false // RubyLLM.chat(provider: :openrouter)
 			}
@@ -1693,6 +1716,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			add(&out, c)
 			calls++
 			break
+		}
+		// model_provider="fireworks" handed to a wrapper that forwards it to
+		// init_chat_model (**kwargs): kept only in a repo that calls it (resolve).
+		if m := modelProviderRe.FindStringSubmatch(line); code && kind == "py" && m != nil && lcPrefix[m[1]] != "" && !lcCallRe.MatchString(line) {
+			kw := f("vendor-call", lcPrefix[m[1]], m[0])
+			kw.lcKw = true
+			add(&out, kw)
 		}
 		if m := traceAttrRe.FindString(line); code && m != "" {
 			tr := f("prompt-logging", "", m)
@@ -2243,6 +2273,53 @@ func trimNew(s string) string {
 
 func nonAIHost(h string) bool { return nonAIHostRe.MatchString(h) }
 
+// vendorDomains: registrable domain -> vendor, from the table's API hosts
+// (api\.openai\.com -> openai.com). Shared clouds and companies with many
+// products stay out: a host under googleapis.com or nvidia.com is not the AI
+// API's by its domain alone. Two vendors on one domain: neither.
+// ponytail: hosts written as an alternation (api\.cohere\.(?:ai|com)) add no
+// domain; list one here by hand if its login or console host shows up.
+var vendorDomains = func() map[string]string {
+	shared := map[string]bool{"amazonaws.com": true, "api.aws": true, "azure.com": true, "windows.net": true, "googleapis.com": true,
+		"microsoft.com": true, "microsoft.ai": true, "bing.com": true, "cloudflare.com": true, "ibm.com": true, "nvidia.com": true,
+		"tencent.com": true, "tencentcloudapi.com": true, "aliyuncs.com": true, "baidubce.com": true, "bytedance.com": true,
+		"bytepluses.com": true, "volces.com": true, "sberbank.ru": true, "gitee.com": true, "huggingface.cloud": true, "hf.space": true,
+		"langchain.com": true, "datastax.com": true, "meta.ai": true, "llama.com": true, "xf-yun.com": true, "wair.ac.cn": true}
+	out := map[string]string{}
+	for _, p := range providers {
+		for _, h := range p.Hosts {
+			s := strings.ReplaceAll(h, `\.`, ".")
+			tail := strings.TrimLeft(s[strings.LastIndexAny(s, `)]?*+|\{}`)+1:], ".")
+			d := regDomain(tail)
+			if !strings.Contains(tail, ".") || shared[d] {
+				continue
+			}
+			if v, ok := out[d]; ok && v != p.ID {
+				out[d] = ""
+			} else {
+				out[d] = p.ID
+			}
+		}
+	}
+	return out
+}()
+
+// siteLabelRe: a vendor's login, console, docs or web site, not its API
+// (auth.openai.com, platform.openai.com, console.anthropic.com).
+var siteLabelRe = regexp.MustCompile(`^(?:www|auth|login|oauth|sso|id|accounts?|console|platform|dashboard|app|studio|docs|help|support|community|cookbook|blog|cdn|developers?|learn|status|trust|privacy|chat)\.`)
+
+// vendorHost: the vendor of a host outside the table that sits under a
+// vendor's own domain. site: its login / console / docs host or bare domain,
+// which is not an AI API: mentioned at most, never an AI endpoint. The scan
+// folds only site hosts (see the catch-all in scanFile).
+func vendorHost(h string) (id string, site bool) {
+	d := regDomain(h)
+	if id = vendorDomains[d]; id == "" {
+		return "", false
+	}
+	return id, h == d || siteLabelRe.MatchString(h)
+}
+
 // webHost: a vendor's consumer / web-app host (chatgpt.com, chatglm.cn).
 func webHost(h string) bool {
 	for _, r := range hostRules {
@@ -2263,6 +2340,30 @@ func valuePrefix(line string, col int) string {
 		}
 	}
 	return pre
+}
+
+// codeValue: the literal at col is a value in code (an argument, an
+// assignment, a list item or a ternary branch), not a lookup-table key ("x": 1),
+// not a quoted word in prose, and not a Markdown `code span` inside a Python
+// or Ruby string. A bare config value (key: value, no quotes) is a value.
+func codeValue(kind, line string, col int, lit string) bool {
+	q := line[col]
+	if q != '"' && q != '\'' && q != '`' {
+		return true
+	}
+	if q == '`' && kind != "js" && kind != "go" {
+		return false
+	}
+	pre := strings.TrimRight(valuePrefix(line, col), " \t")
+	if pre != "" && !strings.ContainsRune("=:(,[{?", rune(pre[len(pre)-1])) {
+		return false
+	}
+	end := col + len(lit) + 2
+	if end > len(line) {
+		return false
+	}
+	post := strings.TrimLeft(line[end:], " \t")
+	return strings.HasSuffix(pre, "?") || !strings.HasPrefix(post, ":") || strings.HasPrefix(post, "::")
 }
 
 func isWordByte(c byte) bool {
@@ -3567,7 +3668,8 @@ func resolve(all []Finding) []Finding {
 	fileCode := map[string][]string{}                        // per file: imports, constructors, endpoints only
 	for _, f := range all {
 		// A host string is not a client: it never places a call or a model.
-		if f.Provider == "" || f.Kind == "model" || f.Kind == "host" || kindOf(f.Provider) == "framework" || f.aiOnly || f.local {
+		// Nor does a model_provider= keyword: it names one call's vendor, not a client in the file.
+		if f.Provider == "" || f.Kind == "model" || f.Kind == "host" || kindOf(f.Provider) == "framework" || f.aiOnly || f.local || f.lcKw {
 			continue
 		}
 		if !contains(fileSet[f.File], f.Provider) {
@@ -3651,12 +3753,17 @@ func resolve(all []Finding) []Finding {
 		return ""
 	}
 
-	liteRepo := false
+	liteRepo, lcRepo, lcSplit := false, false, false
 	for _, f := range all {
 		liteRepo = liteRepo || f.Kind == "import" && f.Provider == "litellm" && !f.Dev
+		lcRepo = lcRepo || f.Kind == "call" && !f.Dev && (f.Match == "init_chat_model" || f.Match == "initChatModel")
+		lcSplit = lcSplit || f.Kind == "lc-split" && !f.Dev
 	}
 	var out []Finding
 	for _, f := range all {
+		if f.lcKw && !lcRepo {
+			continue
+		}
 		switch f.Kind {
 		case "model":
 			// A LiteLLM "provider/model" id in product code or shipped settings
@@ -3674,6 +3781,16 @@ func resolve(all []Finding) []Finding {
 				if id := liteVendor(f.Match); id != "" {
 					f.Provider, f.liteRoute = id, true
 				}
+			}
+			// The same for LangChain: a "provider:model" id in product code of a
+			// repo that calls init_chat_model / initChatModel is what it hands
+			// to the model loader (chat-langchain kept them in a ModelConfig
+			// table and passed .id; outside feedback 12-22). "provider/model"
+			// only with a load_chat_model helper that splits on "/". Lookup
+			// keys, prose, help text and dev paths stay mentions.
+			if id := lcVendor(f.Match, lcSplit); lcRepo && id != "" && !f.liteRoute && !f.Dev && !f.text && f.lcVal &&
+				(f.Provider == "" || f.Provider == id) {
+				f.Provider, f.lcRoute = id, true
 			}
 			if f.Provider == "" {
 				f.Provider = resolveModel(f.File, f.family, repoAny)
@@ -3814,7 +3931,7 @@ func isAnchor(f Finding) bool {
 	case "vendor-call", "endpoint", "call":
 		return true
 	case "model":
-		return f.liteRoute
+		return f.liteRoute || f.lcRoute
 	case "env":
 		return kindOf(f.Provider) == "observability" && !f.tmpl
 	}

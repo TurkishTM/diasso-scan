@@ -3,8 +3,11 @@
   "repo": "github.com/mckaywrigley/chatbot-ui",
   "commit": "81328b61d2a4ab597a7a057be70e785cf756d9f8",
   "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
-  "files_scanned": 269,
+  "files_scanned": 295,
   "code_files_analysed": 259,
+  "files_skipped_by_type": 19,
+  "tool_version": "v0.5.2",
+  "rules_version": 11,
   "providers": [
     {
       "id": "anthropic",
@@ -343,12 +346,12 @@
       "evidence_count": 10
     },
     {
-      "id": "endpoint:config",
-      "name": "OpenAI-compatible endpoint from config (vendor not determined)",
+      "id": "endpoint:(configured)",
+      "name": "OpenAI-compatible endpoint set by configuration",
       "kind": "llm",
       "subprocessor": false,
       "tier": "unlisted-endpoint",
-      "note": "The client's base URL comes from config or an env var, so the code does not show which vendor receives the data. Name the vendor(s) it is set to in each environment.",
+      "note": "The client's base URL is set by configuration (a variable, setting or env var), so the code does not show which vendor receives the data. Name the vendor(s) it is set to in each environment.",
       "purposes": [
         "chat / text generation"
       ],
@@ -394,6 +397,26 @@
         "package.json"
       ],
       "evidence_count": 10
+    },
+    {
+      "id": "pgvector",
+      "name": "pgvector (Postgres extension)",
+      "kind": "vector-db",
+      "subprocessor": false,
+      "tier": "called-in-code",
+      "note": "Runs inside your own Postgres: a subprocessor only through whoever hosts that database.",
+      "purposes": [
+        "vector storage of embeddings"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "supabase/migrations/20240108234540_setup.sql"
+      ],
+      "evidence_count": 1
     }
   ],
   "findings": [
@@ -560,7 +583,7 @@
       "line": 47,
       "provider": "azure-openai",
       "kind": "vendor-call",
-      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+      "match": "OpenAI() base URL .../openai/... (Azure)"
     },
     {
       "file": "app/api/chat/azure/route.ts",
@@ -595,28 +618,28 @@
     {
       "file": "app/api/chat/custom/route.ts",
       "line": 6,
-      "provider": "endpoint:config",
+      "provider": "endpoint:(configured)",
       "kind": "import",
       "match": "openai"
     },
     {
       "file": "app/api/chat/custom/route.ts",
       "line": 7,
-      "provider": "endpoint:config",
+      "provider": "endpoint:(configured)",
       "kind": "import",
       "match": "openai"
     },
     {
       "file": "app/api/chat/custom/route.ts",
       "line": 35,
-      "provider": "endpoint:config",
+      "provider": "endpoint:(configured)",
       "kind": "vendor-call",
-      "match": "OpenAI() base URL from config"
+      "match": "OpenAI() base URL set by configuration"
     },
     {
       "file": "app/api/chat/custom/route.ts",
       "line": 40,
-      "provider": "endpoint:config",
+      "provider": "endpoint:(configured)",
       "kind": "call",
       "match": "chat.completions.create",
       "purpose": "chat / text generation",
@@ -1058,7 +1081,7 @@
       "line": 51,
       "provider": "azure-openai",
       "kind": "vendor-call",
-      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+      "match": "OpenAI() base URL .../openai/... (Azure)"
     },
     {
       "file": "app/api/retrieval/process/docx/route.ts",
@@ -1099,7 +1122,7 @@
       "line": 104,
       "provider": "azure-openai",
       "kind": "vendor-call",
-      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+      "match": "OpenAI() base URL .../openai/... (Azure)"
     },
     {
       "file": "app/api/retrieval/process/route.ts",
@@ -1140,7 +1163,7 @@
       "line": 38,
       "provider": "azure-openai",
       "kind": "vendor-call",
-      "match": "OpenAI() base URL .../openai/deployments/... (Azure)"
+      "match": "OpenAI() base URL .../openai/... (Azure)"
     },
     {
       "file": "app/api/retrieval/retrieve/route.ts",
@@ -1888,6 +1911,55 @@
       "provider": "openai",
       "kind": "dependency",
       "match": "openai"
+    },
+    {
+      "file": "supabase/migrations/20240108234540_setup.sql",
+      "line": 5,
+      "provider": "pgvector",
+      "kind": "vendor-call",
+      "match": "create extension vector"
+    },
+    {
+      "file": "supabase/migrations/20240108234541_add_profiles.sql",
+      "line": 27,
+      "kind": "db-key-column",
+      "match": "anthropic_api_key (SQL field)"
+    },
+    {
+      "file": "supabase/migrations/20240108234541_add_profiles.sql",
+      "line": 31,
+      "kind": "db-key-column",
+      "match": "azure_openai_api_key (SQL field)"
+    },
+    {
+      "file": "supabase/migrations/20240108234541_add_profiles.sql",
+      "line": 33,
+      "kind": "db-key-column",
+      "match": "google_gemini_api_key (SQL field)"
+    },
+    {
+      "file": "supabase/migrations/20240108234541_add_profiles.sql",
+      "line": 34,
+      "kind": "db-key-column",
+      "match": "mistral_api_key (SQL field)"
+    },
+    {
+      "file": "supabase/migrations/20240108234541_add_profiles.sql",
+      "line": 35,
+      "kind": "db-key-column",
+      "match": "openai_api_key (SQL field)"
+    },
+    {
+      "file": "supabase/migrations/20240108234541_add_profiles.sql",
+      "line": 37,
+      "kind": "db-key-column",
+      "match": "perplexity_api_key (SQL field)"
+    },
+    {
+      "file": "supabase/migrations/20240125194719_add_custom_models.sql",
+      "line": 23,
+      "kind": "db-key-column",
+      "match": "api_key (SQL field)"
     },
     {
       "file": "types/key-type.ts",

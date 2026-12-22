@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -17,6 +18,21 @@ func write(t *testing.T, root, rel, body string) {
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// symlinkOK makes a symlink. On Windows that needs Developer Mode or admin
+// rights; without them it returns false so the caller can skip that part.
+func symlinkOK(t *testing.T, oldname, newname string) bool {
+	t.Helper()
+	err := os.Symlink(oldname, newname)
+	if err != nil && runtime.GOOS == "windows" {
+		t.Logf("no symlink (needs Developer Mode or admin on Windows): %v", err)
+		return false
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return true
 }
 
 // TestHostileRepo pins every skip rule and the no-source-text guarantee. Each
@@ -42,16 +58,14 @@ func TestHostileRepo(t *testing.T) {
 	write(t, root, "pkg/x_test.go", "package x\nimport \"github.com/replicate/replicate-go\"\n")                    // test file: skipped
 	write(t, outside, "evil.py", "import together\n")
 	write(t, outside, "evil_dir/e.py", "import fireworks\n")
-	if err := os.Symlink(filepath.Join(outside, "evil.py"), filepath.Join(root, "linked.py")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(outside, "evil_dir"), filepath.Join(root, "linked_dir")); err != nil {
-		t.Fatal(err)
+	if symlinkOK(t, filepath.Join(outside, "evil.py"), filepath.Join(root, "linked.py")) {
+		symlinkOK(t, filepath.Join(outside, "evil_dir"), filepath.Join(root, "linked_dir"))
 	}
 	// Two other vendors in one file: the anthropic import must stay Anthropic.
 	write(t, root, "multi.py", "import anthropic\nb = anthropic.AnthropicBedrock()\nv = anthropic.AnthropicVertex()\n")
-	evil := "evil`\n# Injected heading\n.py"
-	write(t, root, evil, "import anthropic\n")
+	if runtime.GOOS != "windows" { // NTFS refuses newlines in names
+		write(t, root, "evil`\n# Injected heading\n.py", "import anthropic\n")
+	}
 
 	inv, err := Scan(root, nil)
 	if err != nil {
@@ -123,8 +137,8 @@ func TestSymlinkOutput(t *testing.T) {
 	inv := &Inventory{Schema: Schema}
 
 	// Symlinked output directory inside the repo.
-	if err := os.Symlink(outside, filepath.Join(root, "ai-inventory")); err != nil {
-		t.Fatal(err)
+	if !symlinkOK(t, outside, filepath.Join(root, "ai-inventory")) {
+		t.Skip("symlinks not allowed for this user")
 	}
 	if err := WriteAll(root, filepath.Join(root, "ai-inventory"), inv); err == nil {
 		t.Fatal("wrote through a symlinked output dir")
@@ -132,9 +146,7 @@ func TestSymlinkOutput(t *testing.T) {
 	// Symlinked report file in a real output dir.
 	dir := filepath.Join(root, "out")
 	os.MkdirAll(dir, 0o755)
-	if err := os.Symlink(victim, filepath.Join(dir, "AI-SUBPROCESSORS.md")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOK(t, victim, filepath.Join(dir, "AI-SUBPROCESSORS.md"))
 	if err := WriteAll(root, dir, inv); err == nil {
 		t.Fatal("wrote through a symlinked report file")
 	}

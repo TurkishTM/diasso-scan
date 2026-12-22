@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -78,6 +79,9 @@ func TestAIInventoryOutDirExcluded(t *testing.T) {
 
 	outside := t.TempDir()
 	if err := os.Symlink(outside, filepath.Join(repo, "linked")); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("symlinks need Developer Mode or admin on Windows: %v", err)
+		}
 		t.Fatal(err)
 	}
 	err := runAIInventory([]string{repo, "--out", filepath.Join(repo, "linked", "sub")}, &stdout)

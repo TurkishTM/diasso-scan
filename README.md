@@ -71,7 +71,7 @@ All flags are in [docs/usage.md](docs/usage.md).
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.5.1
+- uses: diasso-dev/diasso-scan@v0.5.2
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -118,7 +118,7 @@ Python, JS/TS, Go, Ruby and Rust get a full read. So do notebooks and the script
 - Code shows what you ask a vendor for. It can't show what the vendor keeps, your DPA or your account settings. You confirm the final list.
 - It skips tests, comments, Markdown, `node_modules`, `vendor/`, `.env` files, files over 512 KB and JSON or YAML data files over 256 KB. The report header counts what it skipped.
 - If an app lets the user pick a provider, you get every provider the code can reach. It can't tell which one is the default.
-- It misses things. We checked v0.3.2 by hand on 21 open-source AI apps pinned to a commit. 455 of the 458 vendor rows it reported were right, but it found at most 455 of the 658 vendors those apps can call (69.1%). Most misses were in apps with big provider catalogs, and in hosted vector stores and tracing vendors. Per-repo numbers are in the [bench report](https://diasso.dev/reports/scanner-bench-v0.3.2.html), and newer runs on 32 repos are on the [bench page](https://diasso.dev/bench/).
+- It misses things. Our latest first-contact check ran v0.3.4 on 12 open-source AI apps it had never seen, each pinned to a commit. 272 of its 276 vendor rows were right, so precision was at most 98.5%. It found 272 of the at least 340 vendors those apps call, so recall was at most 80.0%. Both are ceilings. We opened the cited line for about 60 rows and a script checked the rest, and a vendor that both we and the scanner missed isn't counted. Most misses were in apps with one folder per provider. Per-repo numbers, and the after-fix runs of later versions, are on the [bench page](https://diasso.dev/bench/#set-c).
 
 More detail and a short FAQ: [docs/how-it-works.md](docs/how-it-works.md).
 

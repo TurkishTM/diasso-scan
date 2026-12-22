@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -42,30 +44,55 @@ func ReadJSON(p string) (*Inventory, error) {
 var ErrSymlink = errors.New("refusing to write through a symlink")
 
 // SafeDir creates dir, refusing it (and every component below root, when dir
-// is inside root) if any of them is a symlink. root may be "".
+// is inside root) if any of them is a symlink or a Windows junction. root may
+// be "".
 func SafeDir(root, dir string) error {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return err
 	}
-	check := []string{abs}
-	if root != "" {
-		if r, err := filepath.Abs(root); err == nil {
-			if rel, err := filepath.Rel(r, abs); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
-				p := r
-				for _, c := range strings.Split(rel, string(filepath.Separator)) {
-					p = filepath.Join(p, c)
-					check = append(check, p)
-				}
-			}
-		}
+	l := ""
+	if isLink(abs) {
+		l = abs
+	} else if r, err := filepath.Abs(root); root != "" && err == nil {
+		l = linkBelow(r, abs)
 	}
-	for _, p := range check {
-		if fi, err := os.Lstat(p); err == nil && fi.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("%s: %w", p, ErrSymlink)
-		}
+	if l != "" {
+		return fmt.Errorf("%s: %w", l, ErrSymlink)
 	}
 	return os.MkdirAll(abs, 0o755)
+}
+
+// isLink: p is a symlink, or a junction (mount point) on Windows, which Go
+// 1.23+ reports as irregular, not as a symlink. Other irregular directories
+// (OneDrive folders carry a cloud reparse tag) keep ModeDir and are fine.
+func isLink(p string) bool {
+	fi, err := os.Lstat(p)
+	return err == nil && (fi.Mode()&os.ModeSymlink != 0 || fi.Mode()&os.ModeIrregular != 0 && !fi.IsDir())
+}
+
+// linkBelow returns the first component of p below dir that is a link (see
+// isLink), or "" if there is none or p is not inside dir. dir itself is not
+// checked.
+func linkBelow(dir, p string) string {
+	rel, err := filepath.Rel(dir, p)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return ""
+	}
+	for _, c := range strings.Split(rel, string(filepath.Separator)) {
+		dir = filepath.Join(dir, c)
+		if isLink(dir) {
+			return dir
+		}
+	}
+	return ""
+}
+
+// samePath: a and b name the same path (case-insensitive on Windows, where
+// filepath.Rel is).
+func samePath(a, b string) bool {
+	rel, err := filepath.Rel(a, b)
+	return err == nil && rel == "."
 }
 
 // WriteFile writes dir/name through a temp file in dir and a rename, so an
@@ -160,11 +187,44 @@ func orNot(s []string) string {
 
 func cell(s string) string { return strings.ReplaceAll(s, "|", `\|`) }
 
-func ref(f Finding) string {
-	if f.Line == 0 {
-		return mdCode(f.File)
+// ref: an evidence item's file:line, a link to that line at the scanned
+// commit when blobURL knows where the file lives.
+func ref(f Finding, base string) string {
+	at := f.File
+	if f.Line > 0 {
+		at = fmt.Sprintf("%s:%d", f.File, f.Line)
 	}
-	return mdCode(fmt.Sprintf("%s:%d", f.File, f.Line))
+	if base == "" {
+		return mdCode(at)
+	}
+	parts := strings.Split(f.File, "/")
+	for i, p := range parts {
+		parts[i] = url.PathEscape(p) // ( ) < > and spaces too, so a file name cannot end the link
+	}
+	u := base + strings.Join(parts, "/")
+	if f.Line > 0 {
+		u += "#L" + strconv.Itoa(f.Line)
+	}
+	return "[" + mdCode(at) + "](" + u + ")"
+}
+
+var (
+	ghNameRe = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
+	shaRe    = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
+)
+
+// blobURL: where the scanned files live at the scanned commit, when the report
+// names a GitHub repo (--repo github.com/owner/name, as the Action passes) and
+// a commit sha. "" for other hosts and local scans: evidence stays plain text.
+// ponytail: GitHub only; GitLab and others have their own URL shapes.
+func blobURL(inv *Inventory) string {
+	r := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(inv.Repo, "https://"), "http://"), ".git")
+	rest, ok := strings.CutPrefix(r, "github.com/")
+	owner, name, two := strings.Cut(rest, "/")
+	if !ok || !two || !ghNameRe.MatchString(owner) || !ghNameRe.MatchString(name) || name == "." || name == ".." || !shaRe.MatchString(inv.Commit) {
+		return ""
+	}
+	return "https://github.com/" + owner + "/" + name + "/blob/" + inv.Commit + "/"
 }
 
 // mdPath escapes control and format characters (newlines, bidi overrides
@@ -242,12 +302,21 @@ func describe(f Finding) string {
 	case "endpoint":
 		return "endpoint `" + f.Match + "`"
 	case "host":
+		if f.site {
+			return "vendor site `" + f.Match + "` (login, console or docs, not an AI API call)"
+		}
 		return "host string `" + f.Match + "` (not a request)"
 	case "vendor-call":
+		if f.lcKw {
+			return "`" + f.Match + "` (LangChain sends to this provider)"
+		}
 		return "`" + f.Match + "`"
 	case "model":
 		if f.liteRoute {
 			return "model `" + f.Match + "` (LiteLLM sends to this provider)"
+		}
+		if f.lcRoute {
+			return "model `" + f.Match + "` (LangChain sends to this provider)"
 		}
 		return "model `" + f.Match + "`"
 	case "region":
@@ -342,7 +411,11 @@ func SizeSkipped(inv *Inventory, n int) []string {
 
 func header(w *strings.Builder, inv *Inventory, what string) {
 	fmt.Fprintf(w, "# %s: %s\n\n", what, title(inv))
-	src := "Generated by `diasso-scan` from source code"
+	src := "Generated by `diasso-scan`"
+	if inv.ToolVersion != "" {
+		src += " " + inv.ToolVersion
+	}
+	src += " (rules version " + strconv.Itoa(inv.RulesVersion) + ") from source code"
 	if inv.Commit != "" {
 		src += " at commit `" + inv.Commit + "`"
 	}
@@ -493,10 +566,33 @@ func writeUnconfirmed(w *strings.Builder, inv *Inventory) {
 	}
 	w.WriteString("## Found in code but not called in code: check each before you publish\n\n")
 	w.WriteString("These are not in the subprocessor list. An unlisted endpoint receives data, but the code does not show who runs it: name the vendor. A provider that is only mentioned (model ids, env names, host strings, imports without a client call, or eval / example code) may not receive any data: confirm or drop it.\n\n")
+	// Unlisted hosts that all come from one file (a provider catalog: fabric's
+	// providers_config.go has ~45) share one row, so the list stays readable.
+	// ponytail: 3+ hosts in the same single file; the JSON keeps one row each.
+	byFile := map[string][]string{}
 	for _, p := range uc {
+		if p.Tier == TierUnlisted && len(p.Files) == 1 && p.ID != configEndpoint {
+			byFile[p.Files[0]] = append(byFile[p.Files[0]], strings.TrimPrefix(p.ID, "endpoint:"))
+		}
+	}
+	for _, p := range uc {
+		if hs := byFile[firstOr(p.Files)]; p.Tier == TierUnlisted && len(p.Files) == 1 && p.ID != configEndpoint && len(hs) >= 3 {
+			if hs[0] == strings.TrimPrefix(p.ID, "endpoint:") { // once, at the file's first host
+				fmt.Fprintf(w, "- %d unlisted AI endpoints in %s (one file, likely a provider catalog; name the vendor of each one the app uses): %s\n",
+					len(hs), mdCode(p.Files[0]), mdPaths(hs))
+			}
+			continue
+		}
 		fmt.Fprintf(w, "- %s\n", unconfirmedLine(p))
 	}
 	w.WriteString("\n")
+}
+
+func firstOr(s []string) string {
+	if len(s) == 0 {
+		return ""
+	}
+	return s[0]
 }
 
 // customerKey: providers your customers connect with their own keys.
@@ -588,7 +684,7 @@ func WritePage(out io.Writer, inv *Inventory) error {
 	if hs := outboundHosts(inv); len(hs) > 0 {
 		w.WriteString("## Other hosts called from AI-related code: check whether prompts, tool input or model output reach them\n\n")
 		w.WriteString("These hosts are not AI vendors in the scanner's table. An assistant or tool may still send customer data to them (for example a documentation search). List any that receive customer data.\n\n")
-		writeEvidence(&w, hs, 25)
+		writeEvidence(&w, inv, hs, 25)
 		w.WriteString("\n")
 	}
 	var fw []Provider
@@ -606,7 +702,7 @@ func WritePage(out io.Writer, inv *Inventory) error {
 	}
 	if pl := evidenceFor(inv, func(f Finding) bool { return f.Kind == "prompt-logging" }); len(pl) > 0 {
 		w.WriteString("## Possible logging of prompts or model output by this application\n\n")
-		writeEvidence(&w, pl, 25)
+		writeEvidence(&w, inv, pl, 25)
 		w.WriteString("\n")
 	}
 	if len(inv.Providers) > 0 {
@@ -616,7 +712,7 @@ func WritePage(out io.Writer, inv *Inventory) error {
 		fmt.Fprintf(&w, "### %s (%s)\n\n", p.Name, tierLabel(p.Tier))
 		ev := evidenceFor(inv, func(f Finding) bool { return f.Provider == p.ID })
 		sort.SliceStable(ev, func(a, b int) bool { return evRank(ev[a]) < evRank(ev[b]) }) // product calls first (bench R5)
-		writeEvidence(&w, ev, 25)
+		writeEvidence(&w, inv, ev, 25)
 		w.WriteString("\n")
 	}
 	w.WriteString("## Change log\n\nRun `diasso-scan --diff <previous ai-subprocessors.json>` on each release to list added and removed providers (for 30-day subprocessor change notices).\n")
@@ -631,7 +727,7 @@ func evRank(f Finding) int {
 	switch {
 	case f.Dev:
 		return 4
-	case f.Kind == "vendor-call" || f.Kind == "call":
+	case f.Kind == "vendor-call" || f.Kind == "call" || f.liteRoute || f.lcRoute: // a routed model id is the call's evidence
 		return 0
 	case f.Kind == "endpoint":
 		return 1
@@ -641,7 +737,8 @@ func evRank(f Finding) int {
 	return 2
 }
 
-func writeEvidence(w *strings.Builder, fs []Finding, max int) {
+func writeEvidence(w *strings.Builder, inv *Inventory, fs []Finding, max int) {
+	base := blobURL(inv)
 	for i, f := range fs {
 		if i == max {
 			fmt.Fprintf(w, "- ... and %d more in ai-subprocessors.json\n", len(fs)-max)
@@ -651,7 +748,7 @@ func writeEvidence(w *strings.Builder, fs []Finding, max int) {
 		if f.Dev {
 			tag = " (dev-only)" // examples, docs, scripts, evals, CI: sample code, not the product
 		}
-		fmt.Fprintf(w, "- %s %s%s\n", ref(f), describe(f), tag)
+		fmt.Fprintf(w, "- %s %s%s\n", ref(f, base), describe(f), tag)
 	}
 }
 
@@ -974,7 +1071,7 @@ func WriteQuestionnaire(out io.Writer, inv *Inventory) error {
 		fmt.Fprintf(&w, "## %s. %s\n\n**Draft answer:** %s\n\n**Status:** %s\n\n", x.id, x.q, x.answer, x.status)
 		if len(x.ev) > 0 {
 			w.WriteString("**Evidence:**\n\n")
-			writeEvidence(&w, x.ev, 10)
+			writeEvidence(&w, inv, x.ev, 10)
 			w.WriteString("\n")
 		}
 	}

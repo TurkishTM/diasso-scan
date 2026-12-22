@@ -25,6 +25,24 @@ jobs:
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
           gitleaks git --redact --no-banner .
 
+  # Release binaries ship for Windows and macOS too. A separate job, so the
+  # required "test" check keeps its name.
+  test-os:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.12"
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+
   action:
     runs-on: ubuntu-latest
     steps:

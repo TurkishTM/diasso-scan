@@ -2,6 +2,27 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.2 (2026-12-22)
+
+A user read our three example reports line by line and sent us five problems. All five were real. This release fixes them. Rules are at version 11, so a diff against a v0.5.1 baseline will say the rules changed.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.2
+```
+
+- LangChain model strings count as calls now. If product code calls `init_chat_model` or `initChatModel`, a `provider:model` string like `"anthropic:claude-haiku-4-5"` tells you which vendor gets the prompt. It works the way LiteLLM routes already did. A `provider/model` string counts too, but only when the repo has a `load_chat_model` helper that splits it and passes `model_provider=`. So does `model_provider="fireworks"` handed to a wrapper that forwards it. The string has to be a value in code. A lookup-table key, a quoted word in a prompt or help text, and anything under tests, docs or examples stay mentions. A class imported from a `langchain_<vendor>` package already counted when the code builds it. If the code only uses it in `isinstance()` or a type hint, it is still a mention. The chat-langchain example now has Anthropic, OpenAI, Gemini and Fireworks as called, each at the line in `src/agent/config.py` where its model is set.
+- A vendor's login and console hosts are that vendor's. `auth.openai.com`, `platform.openai.com` and `console.anthropic.com` now count as mentions of OpenAI and Anthropic, never as an unlisted AI endpoint. Other hosts under a vendor's domain stay unlisted endpoints, because they can be another product: `api.inference.wandb.ai` is W&B Inference, not W&B Weave. Shared cloud domains (googleapis.com, amazonaws.com, azure.com and a few more) don't name a vendor.
+- Unlisted endpoints that all come from one file share one row in the Markdown reports, with a count. That file is usually a provider catalog. The old fabric example had 63 of these rows. The new one has 3: one for the 47 hosts in fabric's provider catalog, and two hosts on their own. The JSON still has one entry per host.
+- The Markdown reports name the scanner version and rules version in the header. The JSON already did.
+- Pass `--repo github.com/owner/name` and `--commit <sha>` and each evidence line in the Markdown reports links to that line on GitHub. Local scans, other hosts and branch names stay plain text. The GitHub Action now passes the host with the repo name, so its reports get the links.
+- The example reports in `examples/` dated from v0.1.0 and didn't say so. We ran v0.5.2 again on the same commits. A test now fails the release if they come from another version.
+- The README's accuracy line quoted v0.3.2. It now quotes our latest first-contact run, v0.3.4 on 12 apps it had never seen.
+- Windows fixes that missed v0.5.1. Yievu sent us the list of tests that fail on Windows. Five were test setup that only works on Unix. Two pointed at real bugs. An MCP root like `file://C:/repo` or `file:///C:repo` was read as a path relative to the working folder. Roots have to be absolute paths now, and a root on another host is refused outside Windows. A Windows junction is now refused like a symlink. Before, one inside an allowed folder could take the scan outside it, and one in `--out` could move where the reports are written. The home-folder check ignores case on Windows. CI runs the tests on Windows and macOS too.
+
+We ran v0.5.1 and v0.5.2 side by side on the 50 apps in our report, at the same commits. No called row changed in any of them. 13 unlisted endpoints went away: 12 were `auth.openai.com` and one was `auth.x.ai`. Two apps got a new Hugging Face mention, for a `huggingface.co` link in their settings screens. None of the 50 sets LangChain model strings this way, so the LangChain rule only shows up in the chat-langchain example and our tests.
+
+Still open. A model id quoted in a prompt can still show up in a called vendor's Models column. chat-langchain's prompt tells the agent not to invent ids like `claude-3-5-sonnet-20241022`, and that id is listed under Anthropic. A model that `init_chat_model` reads from config or the environment at run time is still not resolved.
+
 ## v0.5.1 (2026-12-22)
 
 Three pull requests from people outside the team went in this time. Thanks to Yievu and TurkishTM. Four more vendors are found now, and the scan reads dependency files for more languages. See the list below. Rules are at version 10, so a diff against a v0.5.0 baseline will say the rules changed.

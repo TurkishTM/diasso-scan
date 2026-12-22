@@ -28,9 +28,9 @@ type provider struct {
 // a finding is credited: --diff uses it to tell a rule change from a code
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
-// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1
+// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1, 11 = v0.5.2
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 10
+const RulesVersion = 11
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -719,7 +719,7 @@ var genericCalls = []genericCall{
 	{re: regexp.MustCompile(`\.(?:text_generation|textGeneration|chat_completion|chatCompletion)\(`), purpose: "chat / text generation", cands: []string{"huggingface"}, fileOnly: true},
 	{re: regexp.MustCompile(`\.(?:feature_extraction|featureExtraction)\(`), purpose: "embeddings", cands: []string{"huggingface"}, fileOnly: true},
 	{re: regexp.MustCompile(`\b(?:generateText|streamText|generateObject|streamObject)\(`), purpose: "chat / text generation", aiSDK: true},
-	gc(`\binit_chat_model\(|\binit_embeddings\(`, "chat / text generation", nil, ""), // vendor from "provider:model" or model_provider=
+	gc(`\binit_chat_model\(|\binitChatModel\(|\binit_embeddings\(`, "chat / text generation", nil, ""), // vendor from "provider:model" or model_provider=
 	{re: regexp.MustCompile(`\bembed(?:Many)?\(\s*\{`), purpose: "embeddings", aiSDK: true},
 	lite(`(?:\blitellm\.|^|[^.\w])a?embedding\(`, "embeddings"),
 	lite(`(?:\blitellm\.|^|[^.\w])a?(?:completion|text_completion|responses)\(|\b(?:dspy\.)?LM\(|\bLLM\(`, "chat / text generation"),
@@ -947,6 +947,28 @@ var lcPrefix = map[string]string{
 	"google_anthropic_vertex": "google-vertex", "bedrock": "bedrock", "bedrock_converse": "bedrock", "azure_openai": "azure-openai",
 	"groq": "groq", "mistralai": "mistral", "fireworks": "fireworks", "together": "together", "ollama": "ollama",
 	"deepseek": "deepseek", "xai": "xai", "perplexity": "perplexity", "cohere": "cohere", "huggingface": "huggingface",
+}
+
+// lcSplitRe: a model loader that passes a provider variable to init_chat_model
+// / initChatModel (LangGraph's load_chat_model splits "provider/model" ids).
+var lcCallRe = regexp.MustCompile(`\binit_chat_model\(|\binit_embeddings\(`)
+
+var lcSplitRe = regexp.MustCompile(`\bmodel_?[pP]rovider\s*[=:]\s*[A-Za-z_]\w*\s*[,)}]`)
+
+// lcVendor: the vendor of a LangChain model id, "provider:model" (or, with a
+// load_chat_model helper, "provider/model"); "" when it is not one.
+func lcVendor(lit string, slash bool) string {
+	pre, rest, ok := strings.Cut(lit, ":")
+	if !ok && slash {
+		pre, rest, ok = strings.Cut(lit, "/")
+	}
+	if !ok || lcPrefix[pre] == "" || strings.Contains(rest, "/") {
+		return ""
+	}
+	if _, bare := classifyBare(rest); bare || looksRouted(rest) {
+		return lcPrefix[pre]
+	}
+	return ""
 }
 
 // vendorPrefixes: "vendor/model" ids as used by gateways (Vercel AI Gateway,

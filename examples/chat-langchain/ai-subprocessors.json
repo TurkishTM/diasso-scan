@@ -5,7 +5,86 @@
   "disclaimer": "The client confirms the final subprocessor list; this report points to evidence. Generated from source code. Code shows what the application requests from each vendor (endpoints, models, flags); it cannot show what the vendor does with the data, contract terms (DPA, zero-data-retention agreements) or account-level settings. Treat every answer as a draft.",
   "files_scanned": 120,
   "code_files_analysed": 111,
+  "files_skipped_by_type": 28,
+  "tool_version": "v0.5.2",
+  "rules_version": 11,
   "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "anthropic:claude-3-5-sonnet",
+        "anthropic:claude-haiku-4-5-20251001",
+        "claude-3-5-sonnet-20241022",
+        "claude-haiku-4.5"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        ".env.example",
+        ".github/workflows/deploy-production.yml",
+        "src/agent/config.py",
+        "src/prompts/docs_agent_prompt.py"
+      ],
+      "evidence_count": 10
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks AI",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        ".env.example",
+        ".github/workflows/deploy-production.yml",
+        ".github/workflows/unit-tests.yml",
+        "src/agent/config.py"
+      ],
+      "evidence_count": 11
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini API",
+      "kind": "llm",
+      "subprocessor": true,
+      "tier": "called-in-code",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+        "gemini-3.5-flash-lite",
+        "google_genai:gemini-3.5-flash-lite"
+      ],
+      "regions": [],
+      "endpoints": [],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "agent.py",
+        "src/agent/config.py",
+        "src/middleware/model_fallback_middleware.py",
+        "src/prompts/docs_agent_prompt.py"
+      ],
+      "evidence_count": 7
+    },
     {
       "id": "langsmith",
       "name": "LangSmith",
@@ -45,47 +124,21 @@
         "src/prompts/docs_agent_prompt.py",
         "src/utils/prompt_provenance.py"
       ],
-      "evidence_count": 46
+      "evidence_count": 48
     },
     {
-      "id": "anthropic",
-      "name": "Anthropic",
+      "id": "openai",
+      "name": "OpenAI",
       "kind": "llm",
-      "subprocessor": false,
-      "tier": "mentioned",
-      "reason": "env template names, env var names, model ids only; no client call found in product code",
+      "subprocessor": true,
+      "tier": "called-in-code",
       "purposes": [
         "LLM API (purpose not determined from code)"
       ],
       "models": [
-        "anthropic:claude-3-5-sonnet",
-        "anthropic:claude-haiku-4-5-20251001",
-        "claude-3-5-sonnet-20241022",
-        "claude-haiku-4.5"
+        "gpt-5.4-nano",
+        "openai:gpt-5.4-nano"
       ],
-      "regions": [],
-      "endpoints": [],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        ".env.example",
-        ".github/workflows/deploy-production.yml",
-        "src/agent/config.py",
-        "src/prompts/docs_agent_prompt.py"
-      ],
-      "evidence_count": 10
-    },
-    {
-      "id": "fireworks",
-      "name": "Fireworks AI",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "mentioned",
-      "reason": "env template names, env var names only; no client call found in product code",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
       "regions": [],
       "endpoints": [],
       "data_categories": [],
@@ -97,34 +150,6 @@
         "src/agent/config.py"
       ],
       "evidence_count": 10
-    },
-    {
-      "id": "google-gemini",
-      "name": "Google Gemini API",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "mentioned",
-      "reason": "imports, model ids only; no client call found in product code",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
-        "gemini-3.5-flash-lite",
-        "google_genai:gemini-3.5-flash-lite"
-      ],
-      "regions": [],
-      "endpoints": [],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "agent.py",
-        "src/agent/config.py",
-        "src/middleware/model_fallback_middleware.py",
-        "src/prompts/docs_agent_prompt.py"
-      ],
-      "evidence_count": 7
     },
     {
       "id": "langchain",
@@ -163,78 +188,6 @@
         "src/tools/pylon_tools.py"
       ],
       "evidence_count": 54
-    },
-    {
-      "id": "openai",
-      "name": "OpenAI",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "mentioned",
-      "reason": "env template names, env var names, model ids only; no client call found in product code",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [
-        "gpt-5.4-nano",
-        "openai:gpt-4.1",
-        "openai:gpt-5.4-nano"
-      ],
-      "regions": [],
-      "endpoints": [],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        ".env.example",
-        ".github/workflows/deploy-production.yml",
-        ".github/workflows/unit-tests.yml",
-        "frontend/components/dev/macaw-chat-demo.tsx",
-        "src/agent/config.py"
-      ],
-      "evidence_count": 11
-    },
-    {
-      "id": "endpoint:api.usepylon.com",
-      "name": "Unlisted AI endpoint api.usepylon.com",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.usepylon.com"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "src/tools/pylon_tools.py"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:docs.langchain.com",
-      "name": "Unlisted AI endpoint docs.langchain.com",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "docs.langchain.com"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "src/tools/integration_tools.py"
-      ],
-      "evidence_count": 1
     }
   ],
   "findings": [
@@ -448,6 +401,20 @@
       "match": "eu.smith.langchain.com"
     },
     {
+      "file": "frontend/components/auth/AuthModal.tsx",
+      "line": 32,
+      "provider": "langsmith",
+      "kind": "host",
+      "match": "apac.smith.langchain.com"
+    },
+    {
+      "file": "frontend/components/auth/AuthModal.tsx",
+      "line": 33,
+      "provider": "langsmith",
+      "kind": "host",
+      "match": "aws.smith.langchain.com"
+    },
+    {
       "file": "frontend/components/chat/chat-interface.tsx",
       "line": 410,
       "kind": "prompt-field",
@@ -461,26 +428,6 @@
       "line": 410,
       "kind": "prompt-field",
       "match": "msg.role"
-    },
-    {
-      "file": "frontend/components/dev/macaw-chat-demo.tsx",
-      "line": 41,
-      "kind": "tool-definition",
-      "match": "create_agent("
-    },
-    {
-      "file": "frontend/components/dev/macaw-chat-demo.tsx",
-      "line": 42,
-      "provider": "openai",
-      "kind": "model",
-      "match": "openai:gpt-4.1",
-      "model": "openai:gpt-4.1"
-    },
-    {
-      "file": "frontend/components/dev/macaw-chat-demo.tsx",
-      "line": 43,
-      "kind": "tool-definition",
-      "match": "tools=[s"
     },
     {
       "file": "frontend/components/layout/sidebar.tsx",
@@ -799,6 +746,13 @@
       "provider": "fireworks",
       "kind": "env",
       "match": "FIREWORKS_API_KEY"
+    },
+    {
+      "file": "src/agent/config.py",
+      "line": 295,
+      "provider": "fireworks",
+      "kind": "vendor-call",
+      "match": "model_provider=\"fireworks\""
     },
     {
       "file": "src/agent/config.py",
@@ -1467,13 +1421,6 @@
     },
     {
       "file": "src/tools/integration_tools.py",
-      "line": 27,
-      "provider": "endpoint:docs.langchain.com",
-      "kind": "endpoint",
-      "match": "docs.langchain.com"
-    },
-    {
-      "file": "src/tools/integration_tools.py",
       "line": 198,
       "kind": "tool-definition",
       "match": "@tool"
@@ -1501,8 +1448,7 @@
     {
       "file": "src/tools/pylon_tools.py",
       "line": 21,
-      "provider": "endpoint:api.usepylon.com",
-      "kind": "endpoint",
+      "kind": "outbound-host",
       "match": "api.usepylon.com"
     },
     {

@@ -12,7 +12,7 @@ PATH is a local checkout (default: the current directory), not a URL. Flags may 
 | Flag | Default | What it does |
 |---|---|---|
 | `--out DIR` | `diasso-scan` | Folder for the reports. If `./diasso-scan` is a file (the downloaded binary), the default becomes `diasso-scan-report` and the tool says so. A report folder inside the scanned repo is never scanned itself. |
-| `--repo NAME` | folder name | Repository name shown in the reports. |
+| `--repo NAME` | folder name | Repository name shown in the reports. Give it as `github.com/owner/name` with `--commit` and each evidence line in the Markdown reports links to that line at that commit. The GitHub Action does this for you. |
 | `--commit SHA` | none | Commit recorded in the reports. |
 | `--ignore GLOB` | none | Skip repo-relative paths matching a shell glob (`path.Match`; a matching folder skips its subtree). Repeatable and comma-separated. Paths use `/`; a `\` is read as `/`, so `app\api\*` works too. |
 | `--diff FILE` | none | A previous `ai-subprocessors.json`. Also writes `ai-subprocessors-changes.md`. |

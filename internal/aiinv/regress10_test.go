@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -101,6 +102,9 @@ func TestQA1219M2BinaryAndUTF16(t *testing.T) {
 func TestQA1219M3Unreadable(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads everything")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("chmod 0 only sets the read-only attribute on Windows; files stay readable")
 	}
 	root := t.TempDir()
 	write(t, root, "app/a.py", "import openai\nopenai.OpenAI()\n")
@@ -264,7 +268,9 @@ func TestQA1219L3AtomicWrite(t *testing.T) {
 		t.Errorf("files = %v, want the 3 reports only", n)
 	}
 	os.Remove(filepath.Join(dir, "AI-SUBPROCESSORS.md"))
-	os.Symlink(filepath.Join(dir, "elsewhere"), filepath.Join(dir, "AI-SUBPROCESSORS.md"))
+	if !symlinkOK(t, filepath.Join(dir, "elsewhere"), filepath.Join(dir, "AI-SUBPROCESSORS.md")) {
+		return
+	}
 	if err := WriteAll("", dir, inv); err == nil {
 		t.Error("wrote through a symlink")
 	}

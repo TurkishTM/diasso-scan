@@ -56,7 +56,7 @@ runs:
           if [ -L "$p" ]; then echo "::error::$p is a symlink; refusing to write or upload through it"; exit 1; fi
           p="$(dirname "$p")"
         done
-        args=(--out "$out" --repo "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA")
+        args=(--out "$out" --repo "${GITHUB_SERVER_URL:+${GITHUB_SERVER_URL#*://}/}$GITHUB_REPOSITORY" --commit "$GITHUB_SHA")
         prev=""
         if [ -n "$IN_PREV" ]; then
           if [ -n "${GITHUB_BASE_REF:-}" ]; then

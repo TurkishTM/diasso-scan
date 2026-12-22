@@ -32,7 +32,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	fset := flag.NewFlagSet("diasso-scan", flag.ContinueOnError)
 	version := fset.Bool("version", false, "print the version and exit")
 	out := fset.String("out", "diasso-scan", "directory to write the reports into")
-	repo := fset.String("repo", "", "repository name shown in the reports (default: the scanned directory name)")
+	repo := fset.String("repo", "", "repository name shown in the reports (default: the scanned directory name); github.com/owner/name with --commit links the evidence to GitHub")
 	commit := fset.String("commit", "", "commit sha recorded in the reports")
 	diff := fset.String("diff", "", "previous ai-subprocessors.json: also write ai-subprocessors-changes.md listing added/removed providers")
 	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
@@ -196,8 +196,16 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	return nil
 }
 
+// releaseVersion overrides the stamped version: scripts/regen_examples.sh
+// builds with -ldflags "-X main.releaseVersion=vX.Y.Z" so the example reports
+// carry the version they are released with.
+var releaseVersion string
+
 // buildVersion is the module version go install / the release build stamped.
 func buildVersion() string {
+	if releaseVersion != "" {
+		return releaseVersion
+	}
 	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
 		return bi.Main.Version
 	}
