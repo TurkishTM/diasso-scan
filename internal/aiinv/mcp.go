@@ -289,7 +289,9 @@ func (s *MCPServer) call(t mcpTool, dir string, ignore []string) (string, error)
 	}
 	abs, err := realDir(dir)
 	if err != nil { // say "outside" before "missing", so a path outside can't be probed
-		if !inside(filepath.Clean(dir), false) {
+		// noLinks: EvalSymlinks can fail below a Windows junction (j\sub), so
+		// the link check has to run on the path as given too.
+		if !inside(filepath.Clean(dir), true) {
 			return "", outside(filepath.Clean(dir))
 		}
 		return "", err
