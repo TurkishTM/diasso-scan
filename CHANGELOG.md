@@ -6,6 +6,7 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 - Read pip requirements from a `requirements/` folder (`requirements/base.txt`, `backend/requirements/default.txt`) and from pip-tools `requirements.in` files, not just `requirements*.txt`. A plain `.txt` outside a `requirements/` folder and `constraints.txt` are still skipped.
 - A static method on a vector store's class counts as a call, the way its constructor does. Flowise builds Astra DB with `AstraDBVectorStore.fromExistingIndex(...)` and `AstraDBVectorStore.fromDocuments(...)`, and Milvus with `Milvus.fromExistingCollection(...)`; the report listed both as "to confirm" with no client call, because the call pattern stopped at `AstraDBVectorStore(` and `Milvus(`. It now allows `.method(` after the class name. A mention on its own, and a call written in a comment, still do not count.
+- Composer: `laravel/ai` is mapped, so a PHP app that requires it now shows the Laravel AI SDK in the libraries list, at the line the package is declared on. The package is a facade over several vendors and does not name one: the vendors come from `config/ai.php`, which the scanner does not read yet, so the row is a library and never a subprocessor.
 
 ## v0.5.2 (2026-12-22)
 
