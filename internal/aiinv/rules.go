@@ -349,7 +349,7 @@ var providers = []provider{
 		Py: []string{"pymilvus", "langchain_milvus", "llama_index.vector_stores.milvus"}, NPM: []string{"@zilliz/milvus2-sdk-node"},
 		Go: []string{"github.com/milvus-io/milvus-sdk-go", "github.com/milvus-io/milvus/client"}, Env: []string{"MILVUS_URI", "MILVUS_TOKEN", "ZILLIZ_URI", "ZILLIZ_TOKEN", "ZILLIZ_CLOUD_URI", "ZILLIZ_CLOUD_API_KEY"},
 		Hosts: []string{`[a-z0-9.-]+\.zillizcloud\.com`, `[a-z0-9.-]+\.cloud\.zilliz\.com`, `[a-z0-9.-]+\.zilliz\.com\.cn`},
-		Calls: []string{`\bMilvusClient\(`, `\b(?:Milvus|Zilliz)(?:VectorStore)?\(`},
+		Calls: []string{`\bMilvusClient\(`, `\b(?:Milvus|Zilliz)(?:VectorStore)?(?:\.\w+)?\(`},
 		Note:  "Can be self-hosted: a subprocessor only if you use Zilliz Cloud."},
 
 	// Bench run 5 (BUGS.md 4). General-purpose databases count only through
@@ -368,7 +368,7 @@ var providers = []provider{
 		Calls: []string{`\bCouchbase(?:Search)?Vector(?:Store|Search)\(`}, Note: "Can be self-hosted: a subprocessor only if you use Couchbase Capella."},
 	{ID: "astra", Name: "DataStax Astra DB", Kind: "vector-db", Py: []string{"astrapy", "langchain_astradb", "llama_index.vector_stores.astra_db"},
 		NPM: []string{"@datastax/astra-db-ts"}, Env: []string{"ASTRA_DB_APPLICATION_TOKEN", "ASTRA_DB_API_ENDPOINT"},
-		Hosts: []string{`[a-z0-9-]+\.apps\.astra\.datastax\.com`}, Calls: []string{`\bAstraDB(?:VectorStore|Store)?\(`}},
+		Hosts: []string{`[a-z0-9-]+\.apps\.astra\.datastax\.com`}, Calls: []string{`\bAstraDB(?:VectorStore|Store)?(?:\.\w+)?\(`}},
 	{ID: "mongodb-atlas", Name: "MongoDB Atlas Vector Search", Kind: "vector-db", Py: []string{"langchain_mongodb", "llama_index.vector_stores.mongodb"},
 		NPM: []string{"@langchain/mongodb"}, Calls: []string{`\bMongoDBAtlasVector(?:Search|Store)\(`}},
 	{ID: "azure-search", Name: "Azure AI Search", Kind: "vector-db", Py: []string{"azure.search.documents"}, NPM: []string{"@azure/search-documents"},

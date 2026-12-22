@@ -5,6 +5,7 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 ## Unreleased
 
 - Read pip requirements from a `requirements/` folder (`requirements/base.txt`, `backend/requirements/default.txt`) and from pip-tools `requirements.in` files, not just `requirements*.txt`. A plain `.txt` outside a `requirements/` folder and `constraints.txt` are still skipped.
+- A static method on a vector store's class counts as a call, the way its constructor does. Flowise builds Astra DB with `AstraDBVectorStore.fromExistingIndex(...)` and `AstraDBVectorStore.fromDocuments(...)`, and Milvus with `Milvus.fromExistingCollection(...)`; the report listed both as "to confirm" with no client call, because the call pattern stopped at `AstraDBVectorStore(` and `Milvus(`. It now allows `.method(` after the class name. A mention on its own, and a call written in a comment, still do not count.
 
 ## v0.5.2 (2026-12-22)
 
