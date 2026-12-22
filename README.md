@@ -26,6 +26,8 @@ Point it at a repo and it tells you which AI providers the code calls, like Open
 
 It just reads files. Your code doesn't run and it doesn't call any vendor, so nothing leaves your machine.
 
+Want to see it before you install? Paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/) and you get the same list in the browser.
+
 ## Install
 
 ```sh
