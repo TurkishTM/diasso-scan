@@ -357,8 +357,27 @@ func dataFile(name string) bool {
 	return fileKind(name) == "config" && (strings.HasSuffix(low, ".json") || strings.HasSuffix(low, ".yaml") || strings.HasSuffix(low, ".yml"))
 }
 
-// fileKind decides how a file is read. "" = skip.
-func fileKind(name string) string {
+// pipRequirements reports whether rel is a pip requirements file: a
+// requirements*.txt or requirements*.in (pip-tools) file anywhere, or any
+// .txt/.in directly inside a requirements/ folder (requirements/base.txt,
+// backend/requirements/default.txt). constraints.txt names pins, not
+// dependencies, and stays out wherever it sits. low is the lower-cased base
+// name.
+func pipRequirements(rel, low string) bool {
+	if low == "constraints.txt" {
+		return false
+	}
+	if strings.HasPrefix(low, "requirements") && (strings.HasSuffix(low, ".txt") || strings.HasSuffix(low, ".in")) {
+		return true
+	}
+	dir := strings.ToLower(path.Base(path.Dir(rel)))
+	return dir == "requirements" && (strings.HasSuffix(low, ".txt") || strings.HasSuffix(low, ".in"))
+}
+
+// fileKind decides how a file is read, from its repo-relative path so a
+// requirements/ folder counts. "" = skip.
+func fileKind(rel string) string {
+	name := path.Base(rel)
 	low := strings.ToLower(name)
 	for _, o := range OutputNames {
 		if name == o {
@@ -390,7 +409,7 @@ func fileKind(name string) string {
 		return "cargo"
 	case low == "pom.xml", low == "build.gradle", low == "build.gradle.kts", strings.HasSuffix(low, ".versions.toml"):
 		return "jvm"
-	case strings.HasPrefix(low, "requirements") && strings.HasSuffix(low, ".txt"), low == "pipfile", low == "setup.cfg", low == "pyproject.toml":
+	case pipRequirements(rel, low), low == "pipfile", low == "setup.cfg", low == "pyproject.toml":
 		return "pip"
 	case strings.HasSuffix(low, "-lock.json"), strings.HasSuffix(low, ".lock"), low == "pnpm-lock.yaml", low == "go.sum", strings.HasSuffix(low, ".min.js"):
 		return ""
@@ -571,7 +590,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if k := repoFileKind(rel); k != "" {
 			sl.repo = &Finding{File: rel, Kind: k, Match: d.Name()}
 		}
-		kind := fileKind(d.Name())
+		kind := fileKind(rel)
 		isEnv, tmpl := envFile(d.Name())
 		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && kind != "jvm" && kind != "mix" && kind != "swiftpm" && d.Type().IsRegular() && !isTestFile(d.Name()) && !devPath(rel) {
 			unanalysed[lang]++

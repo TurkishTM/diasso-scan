@@ -2,6 +2,10 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Read pip requirements from a `requirements/` folder (`requirements/base.txt`, `backend/requirements/default.txt`) and from pip-tools `requirements.in` files, not just `requirements*.txt`. A plain `.txt` outside a `requirements/` folder and `constraints.txt` are still skipped.
+
 ## v0.5.2 (2026-12-22)
 
 A user read our three example reports line by line and sent us five problems. All five were real. This release fixes them. Rules are at version 11, so a diff against a v0.5.1 baseline will say the rules changed.
