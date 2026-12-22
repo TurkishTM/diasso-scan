@@ -5,6 +5,7 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 ## Unreleased
 
 - Detect Cartesia, Portkey, Runway and Writer SDKs and API hosts.
+- Report direct SDK dependencies from .csproj, mix.exs, Package.swift and pubspec.yaml as mentions.
 
 ## v0.5.0 (2026-12-21)
 
