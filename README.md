@@ -9,7 +9,7 @@
 
 # Diasso Scan
 
-Finds the AI vendors your code sends data to, and the line that shows it.
+Lists the AI vendors and models a codebase calls, with the file and line for each.
 
 [![CI](https://github.com/diasso-dev/diasso-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/diasso-dev/diasso-scan/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/diasso-dev/diasso-scan)](https://github.com/diasso-dev/diasso-scan/releases)
@@ -22,11 +22,11 @@ Finds the AI vendors your code sends data to, and the line that shows it.
   <img src="docs/assets/demo.svg" alt="Diasso Scan run on notes-ai-demo: three AI vendors found, then questionnaire row AI-08 answered with file:line evidence" width="820">
 </p>
 
-Point it at a repo and it tells you which AI providers the code calls, like OpenAI or Anthropic, plus vector stores and tracing tools ([full list](docs/vendors.md)). You get the models it names and the file and line for each one. Then it writes an AI subprocessor list and draft answers to 31 AI questionnaire rows. We built it because that's what a buyer's security review asks for.
+`diasso-scan` reads a repo and lists the AI providers it calls, with the models and the file and line for each. That covers LLM APIs like OpenAI and Anthropic, plus vector stores and tracing tools ([full list](docs/vendors.md)). It also writes an AI subprocessor list and draft answers to 31 AI questionnaire rows, because that's what a customer's security review ends up asking for.
 
-It just reads files. Your code doesn't run and it doesn't call any vendor, so nothing leaves your machine.
+It only reads files. It doesn't run your code or call any vendor, so nothing leaves your machine.
 
-Want to see it before you install? Paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/) and you get the same list in the browser.
+To try it without installing, paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/); it runs the same scanner.
 
 ## Install
 
@@ -47,7 +47,7 @@ OpenAI                             14 refs  gpt-6-luna, text-embedding-3-small
 3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 25 files scanned (13 skipped by type) -> diasso-scan
 ```
 
-(notes-ai-demo is a small app we keep public for this. Output is from v0.4.2.)
+notes-ai-demo is a small app we keep public for this. Output above is from v0.4.2.
 
 It writes three files into `./diasso-scan/`:
 
@@ -81,7 +81,7 @@ On pull requests it reads the baseline from the base branch, so a PR can't add a
 
 ## Claude Code, Cursor and other agents (MCP)
 
-`diasso-scan mcp` runs the scanner as an MCP server. Then you can just ask your agent "which AI vendors does this repo send data to?" and it answers from the scan, with file and line. The tools are `scan_ai_vendors`, `ai_subprocessor_table` and `ai_questionnaire_draft`. The server is read-only and stays inside the folders you allow.
+`diasso-scan mcp` runs the scanner as an MCP server, so you can ask your agent "which AI vendors does this repo send data to?" and it answers from the scan, with file and line. The tools are `scan_ai_vendors`, `ai_subprocessor_table` and `ai_questionnaire_draft`. The server is read-only and stays inside the folders you allow.
 
 Claude Code:
 
@@ -124,7 +124,7 @@ More detail and a short FAQ: [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Contributing
 
-If the scan gets a row wrong or misses a vendor, please [tell us which row](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml) with the repo and commit. That's the report we use most. A new vendor is one entry in [`internal/aiinv/rules.go`](internal/aiinv/rules.go) plus a test. PRs that teach it a manifest it doesn't read yet are welcome too, like `composer.json` ([#10](https://github.com/diasso-dev/diasso-scan/issues/10)). See [CONTRIBUTING.md](CONTRIBUTING.md).
+If the scan gets a row wrong or misses a vendor, please [tell us which row](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml) with the repo and commit. That's the report we use most. A new vendor is one entry in [`internal/aiinv/rules.go`](internal/aiinv/rules.go) plus a test. Manifests it doesn't read yet are fair game too, e.g. conda `environment.yml` ([#29](https://github.com/diasso-dev/diasso-scan/issues/29)). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Security issues: please report them privately, see [SECURITY.md](SECURITY.md).
 
