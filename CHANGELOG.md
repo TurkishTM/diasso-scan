@@ -6,6 +6,9 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 - Detect Cartesia, Portkey, Runway and Writer SDKs and API hosts.
 - Report direct SDK dependencies from .csproj, mix.exs, Package.swift and pubspec.yaml as mentions.
+- Composer: `composer.json` is read for the first time, so a PHP app that declares `openai-php/client` or `openai-php/laravel` in `require` now shows OpenAI as mentioned, at the line the package is declared on. The row is a mention, not a call: nothing in `composer.json` shows the library being called.
+
+Still open. Only those two packages are mapped, and only the top-level `require` object is read: `require-dev` is skipped, and a package that arrives inside another one is not seen. PHP source is not read at all, so a vendor reached through a hand-written PHP HTTP client is missed.
 
 ## v0.5.0 (2026-12-21)
 
