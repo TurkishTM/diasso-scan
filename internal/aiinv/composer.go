@@ -7,6 +7,7 @@ import "strings"
 // themselves are listed here.
 var composerProviders = map[string]string{
 	"openai-php/client": "openai", "openai-php/laravel": "openai",
+	"laravel/ai": "laravel-ai",
 }
 
 // composerDep is one package declared in composer.json, with the line it is

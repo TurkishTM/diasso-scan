@@ -5,6 +5,7 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 ## Unreleased
 
 - Read pip requirements from a `requirements/` folder (`requirements/base.txt`, `backend/requirements/default.txt`) and from pip-tools `requirements.in` files, not just `requirements*.txt`. A plain `.txt` outside a `requirements/` folder and `constraints.txt` are still skipped.
+- Composer: `laravel/ai` is mapped, so a PHP app that requires it now shows the Laravel AI SDK in the libraries list, at the line the package is declared on. The package is a facade over several vendors and does not name one: the vendors come from `config/ai.php`, which the scanner does not read yet, so the row is a library and never a subprocessor.
 
 ## v0.5.2 (2026-12-22)
 

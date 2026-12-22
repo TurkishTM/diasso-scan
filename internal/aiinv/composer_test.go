@@ -1,10 +1,14 @@
 package aiinv
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestComposerMentions(t *testing.T) {
 	for pkg, id := range map[string]string{
 		"openai-php/client": "openai", "openai-php/laravel": "openai",
+		"laravel/ai": "laravel-ai",
 	} {
 		t.Run(pkg, func(t *testing.T) {
 			inv, _ := scanTree(t, map[string]string{"composer.json": `{
@@ -108,5 +112,29 @@ func TestComposerIgnoresNestedRequire(t *testing.T) {
 `})
 	if len(inv.Providers) != 0 {
 		t.Errorf("providers from a require written inside a string: %v", inv.Providers)
+	}
+}
+
+// laravel/ai is a facade over several vendors: composer.json names the SDK and
+// not the vendor, so the row is a library, never a subprocessor. The vendors
+// come from config/ai.php, which this reader does not open.
+func TestComposerLaravelAIStaysALibrary(t *testing.T) {
+	inv, all := scanTree(t, map[string]string{"composer.json": `{
+  "require": {
+    "php": ">=8.1",
+    "laravel/framework": "^11.0",
+    "laravel/ai": "^1.0"
+  }
+}
+`})
+	p := providerOf(inv, "laravel-ai")
+	if p == nil || p.Kind != "framework" || p.Tier != TierMentioned || p.Subprocessor {
+		t.Fatalf("laravel-ai = %+v, want a mentioned framework library", p)
+	}
+	if !strings.Contains(all, "- Laravel AI SDK (`composer.json`)") {
+		t.Errorf("libraries section does not list the SDK:\n%s", all)
+	}
+	if strings.Contains(all, "| Laravel AI SDK |") {
+		t.Error("Laravel AI SDK is in the subprocessor table")
 	}
 }
