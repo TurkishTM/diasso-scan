@@ -28,9 +28,9 @@ type provider struct {
 // a finding is credited: --diff uses it to tell a rule change from a code
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
-// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2
+// 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 9
+const RulesVersion = 10
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).

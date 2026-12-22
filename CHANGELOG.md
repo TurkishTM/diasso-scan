@@ -2,7 +2,9 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## v0.5.1 (2026-12-22)
+
+Three pull requests from people outside the team went in this time. Thanks to Yievu and TurkishTM. Four more vendors are found now, and the scan reads dependency files for more languages. See the list below. Rules are at version 10, so a diff against a v0.5.0 baseline will say the rules changed.
 
 - Detect Cartesia, Portkey, Runway and Writer SDKs and API hosts.
 - Report direct SDK dependencies from .csproj, mix.exs, Package.swift and pubspec.yaml as mentions.
