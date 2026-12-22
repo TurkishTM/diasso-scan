@@ -362,6 +362,14 @@ func fileKind(name string) string {
 		}
 	}
 	switch {
+	case strings.HasSuffix(low, ".csproj"):
+		return "nuget"
+	case low == "mix.exs":
+		return "mix"
+	case low == "package.swift":
+		return "swiftpm"
+	case low == "pubspec.yaml":
+		return "pubspec"
 	case low == "gemfile", low == "gemfile.lock":
 		return "gem"
 	case low == "package.json":
@@ -561,7 +569,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		}
 		kind := fileKind(d.Name())
 		isEnv, tmpl := envFile(d.Name())
-		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && kind != "jvm" && d.Type().IsRegular() && !isTestFile(d.Name()) && !devPath(rel) {
+		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && kind != "jvm" && kind != "mix" && kind != "swiftpm" && d.Type().IsRegular() && !isTestFile(d.Name()) && !devPath(rel) {
 			unanalysed[lang]++
 		}
 		if (kind == "" && !isEnv) || isTestFile(d.Name()) || !d.Type().IsRegular() {
@@ -934,8 +942,28 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// Comments and docstrings are not evidence: "# TODO zero_data_retention=True",
 	// "x = 1; /* new Anthropic() */", a docstring's usage example.
 	lines := make([]string, len(raw))
+	var packages map[string]string
 	switch kind {
+	case "nuget":
+		lines, packages = nugetNames(raw), nugetProviders
+	case "mix":
+		lines, packages = mixNames(raw), mixProviders
+	case "swiftpm":
+		lines, packages = swiftNames(raw), swiftProviders
+	case "pubspec":
+		// Keep the usual YAML scan for host and environment references.
+		for i, name := range pubspecNames(raw) {
+			if id := dartProviders[name]; id != "" {
+				if len(out) >= maxPerFile {
+					return out, true
+				}
+				add(&out, Finding{File: rel, Line: i + 1, Kind: "dependency", Provider: id, Match: name})
+			}
+		}
+		kind = "config"
+		copy(lines, raw)
 	case "gem":
+		packages = gemProviders
 		lines = gemNames(raw, strings.HasSuffix(strings.ToLower(rel), ".lock"))
 	case "jvm":
 		lines = jvmNames(raw)
@@ -1153,8 +1181,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				add(&out, f("dependency", id, line))
 			}
 			continue
-		case "gem":
-			if id := gemProviders[line]; id != "" {
+		case "gem", "nuget", "mix", "swiftpm":
+			if id := packages[line]; id != "" {
 				add(&out, f("dependency", id, line))
 			}
 			continue

@@ -39,10 +39,26 @@ Go 1.24 or later.
 
 ```
 go vet ./...
-go test -race ./...
+go test ./...
 ```
 
-CI also runs gitleaks over the history. Keep the tool stdlib-only: no new dependencies.
+CI runs `go test -race ./...` as well. The race detector needs cgo, so if it won't run on your machine, plain `go test ./...` is enough and CI covers the rest. CI also runs gitleaks over the history. Keep the tool stdlib-only: no new dependencies.
+
+To see what your change does on a real project, run your build against it:
+
+```
+go run . /path/to/some/repo --out /tmp/scan
+```
+
+and read `/tmp/scan/AI-SUBPROCESSORS.md`.
+
+## Picking an issue
+
+Issues labelled [good first issue](https://github.com/diasso-dev/diasso-scan/labels/good%20first%20issue) have a repro and point at the function to change. Leave a comment before you start so two people don't take the same one, and check that no open PR already covers it.
+
+## Reviews
+
+We reply to issues and PRs the same day. On a first PR from a fork, GitHub holds the CI run until a maintainer approves it, so the checks may show as waiting for a few hours. That's a GitHub setting, nothing wrong with the PR.
 
 ## Pull requests
 
