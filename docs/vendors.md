@@ -10,7 +10,7 @@ This table is generated from the rule table in `internal/aiinv/rules.go`, and a 
 | Agent sandboxes and hosting | 3 | Daytona (agent sandboxes), E2B (agent sandboxes), Maritime (agent hosting) |
 | Vector stores | 14 | Azure AI Search, Chroma Cloud, Couchbase (vector store), DataStax Astra DB, Elasticsearch (vector store), Milvus / Zilliz Cloud, MongoDB Atlas Vector Search, OpenSearch (vector store), pgvector (Postgres extension), Pinecone, Qdrant, turbopuffer, Upstash Vector, Weaviate |
 | Tracing and LLM observability | 14 | AgentOps, Arize / Phoenix, Braintrust, Datadog LLM Observability, Helicone, Laminar, Langfuse, LangSmith, Lunary, Opik (Comet), PostHog (LLM analytics), Sentry (AI agent monitoring), Traceloop, Weights & Biases Weave |
-| Libraries (listed, not subprocessors) | 12 | CrewAI, DSPy, genai (Rust), Haystack, LangChain, LiteLLM, LlamaIndex, Mastra, OpenAI Agents SDK, Rig (Rust), RubyLLM, Vercel AI SDK |
+| Libraries (listed, not subprocessors) | 13 | CrewAI, DSPy, genai (Rust), Haystack, LangChain, Laravel AI SDK, LiteLLM, LlamaIndex, Mastra, OpenAI Agents SDK, Rig (Rust), RubyLLM, Vercel AI SDK |
 | Self-hosted runtimes (listed, not subprocessors) | 6 | Hugging Face models run locally, llama.cpp (self-hosted), Local / self-hosted OpenAI-compatible server, Ollama (self-hosted), Text Generation Inference (self-hosted), vLLM (self-hosted) |
 <!-- vendors:end -->
 

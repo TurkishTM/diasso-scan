@@ -448,6 +448,10 @@ var providers = []provider{
 	{ID: "dspy", Name: "DSPy", Kind: "framework", Py: []string{"dspy"}},
 	{ID: "crewai", Name: "CrewAI", Kind: "framework", Py: []string{"crewai"}},
 	{ID: "mastra", Name: "Mastra", Kind: "framework", NPM: []string{"@mastra/core", "@mastra/mcp"}},
+	// laravel/ai is a facade over several vendors: the package names no vendor,
+	// config/ai.php picks one. A library, never a subprocessor.
+	{ID: "laravel-ai", Name: "Laravel AI SDK", Kind: "framework",
+		Note: "Multi-provider: the package names no vendor; config/ai.php picks one, and that file is not read yet."},
 	// Python module "agents" is matched only with SDK names in the file (agentsPyRe):
 	// a local package can be called agents too. Runner.run / run( is the OpenAI call.
 	{ID: "openai-agents", Name: "OpenAI Agents SDK", Kind: "framework", Pip: []string{"openai-agents"}, NPM: []string{"@openai/agents", "@openai/agents-openai"}},
