@@ -10,6 +10,27 @@ go install github.com/diasso-dev/diasso-scan@latest
 
 The binary goes to `$(go env GOPATH)/bin`.
 
+## Homebrew
+
+On macOS or Linux:
+
+```
+brew install diasso-dev/tap/diasso-scan
+```
+
+Homebrew 7 won't load a formula from a third-party tap until you trust it. Installing it by its full name, as above, does that for you; in a terminal, brew asks first. Run `brew upgrade diasso-scan` to get new releases.
+
+## Scoop
+
+On Windows:
+
+```
+scoop bucket add diasso https://github.com/diasso-dev/scoop-bucket
+scoop install diasso-scan
+```
+
+Run `scoop update diasso-scan` to get new releases. The bucket installs the zip from the release page and checks its SHA-256.
+
 ## Release binaries
 
 Linux, macOS and Windows, amd64 and arm64, from the [releases page](https://github.com/diasso-dev/diasso-scan/releases). Check the archive against `checksums.txt`. Set `p` to `darwin_arm64` (Apple silicon), `darwin_amd64` (Intel Mac), `linux_amd64` or `linux_arm64`:
@@ -26,6 +47,18 @@ tar xzf diasso-scan_${v}_$p.tar.gz diasso-scan
 Run it as `./diasso-scan PATH`, or move it onto your `PATH`. Run from this folder, the reports go to `./diasso-scan-report`, because `./diasso-scan` is the binary.
 
 On macOS the release binary is not notarized, so Gatekeeper blocks a copy downloaded with a browser. Clear the flag with `xattr -d com.apple.quarantine diasso-scan`, download with `curl` (which sets no flag), or use `go install`.
+
+<!-- Docker: uncomment once ghcr.io/diasso-dev/diasso-scan is public (the org blocks public packages today).
+## Docker
+
+The image `ghcr.io/diasso-dev/diasso-scan` is just the release binary on a distroless base, built for linux/amd64 and linux/arm64. It runs as user 65532. Mount your repo at `/src` and scan it:
+
+```
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" ghcr.io/diasso-dev/diasso-scan .
+```
+
+The reports end up in `./diasso-scan` in your repo. Pass `-u` so the scan runs as you. Then it can write there, and the files are yours. Each release gets its own tag, like `:v0.5.8`. Use `latest` for the newest one.
+-->
 
 ## GitHub Action
 

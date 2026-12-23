@@ -52,6 +52,27 @@ go install github.com/diasso-dev/diasso-scan@latest
 
 You need Go 1.24 or later. If your shell can't find `diasso-scan` afterwards, add `$(go env GOPATH)/bin` to your PATH. There are also binaries for Linux, macOS and Windows on the [releases page](https://github.com/diasso-dev/diasso-scan/releases) ([checksums](docs/install.md)).
 
+With Homebrew on macOS or Linux:
+
+```sh
+brew install diasso-dev/tap/diasso-scan
+```
+
+With Scoop on Windows:
+
+```powershell
+scoop bucket add diasso https://github.com/diasso-dev/scoop-bucket
+scoop install diasso-scan
+```
+
+<!-- Docker: uncomment once ghcr.io/diasso-dev/diasso-scan is public (the org blocks public packages today).
+Or run the Docker image, linux/amd64 and linux/arm64 ([details](docs/install.md#docker)):
+
+```sh
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" ghcr.io/diasso-dev/diasso-scan .
+```
+-->
+
 ## Usage
 
 ```sh
