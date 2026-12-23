@@ -2,6 +2,19 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.8 (2026-12-23)
+
+This release reads every dependency in a `package.json`, minified ones too. Rules are at version 15, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.8
+```
+
+- A `package.json` dependency was missed when it didn't start its own line (for example `"dependencies": { "openai": "^4.0.0", "@anthropic-ai/sdk": "^0.20.0" }` on one line). Now every `"name": "version"` pair on a line is read. A pair inside a string, such as a `scripts` command or the `description`, still doesn't count.
+- A minified `package.json` is now read. The scanner skips lines over 2,000 bytes as generated code, and that used to drop the whole manifest. The 512 KB file limit still applies. A 389 KB one-line manifest takes about 0.4 s to scan.
+- @TurkishTM reported this in #20 and fixed it in #49. Thank you.
+- Rules are at version 15. We reran the 50 apps of our 50-app report at their pinned commits. No row changed, and each app has the same number of findings as with v0.5.7.
+
 ## v0.5.7 (2026-12-23)
 
 This release reads Java, Kotlin, C#, PHP and Swift source and fixes a crash on PostHog/posthog. Rules are at version 14, so a diff against an older baseline prints a rules note.
