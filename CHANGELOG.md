@@ -2,8 +2,16 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## v0.5.6 (2026-12-23)
 
+You can now run the scanner from GitLab CI or as a pre-commit hook. The scanner itself is the same as in v0.5.5. Rules stay at version 13, and apart from the version in the header the reports match v0.5.5.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.6
+```
+
+- GitLab CI component in `templates/diasso-scan.yml`. It has the same baseline check as the Action. In a merge request it reads the baseline from the target branch, so the MR can't edit the baseline to hide a vendor it adds. See [docs/gitlab-ci.md](docs/gitlab-ci.md).
+- `.pre-commit-hooks.yaml`, so pre-commit users can add diasso-scan as a hook. See [docs/install.md](docs/install.md#pre-commit).
 - Internal rename only: the Go package `internal/aiinv` is now `internal/scanner` and the CLI source is `scanner_cli.go`. The binary, flags, output files, exit codes, MCP tools, Action inputs and the JSON schema id `diasso.ai-inventory/v1` are unchanged.
 
 ## v0.5.5 (2026-12-23)

@@ -29,7 +29,22 @@ On macOS the release binary is not notarized, so Gatekeeper blocks a copy downlo
 
 ## GitHub Action
 
-See [github-action.md](github-action.md).
+See [github-action.md](github-action.md). For GitLab CI, see [gitlab-ci.md](gitlab-ci.md).
+
+## pre-commit
+
+To run the scan from [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/diasso-dev/diasso-scan
+    rev: v0.5.6
+    hooks:
+      - id: diasso-scan
+        args: [--diff, .ai-subprocessors.json, --fail-on-added]   # optional: fail a commit that adds a vendor
+```
+
+pre-commit builds the hook with Go, and downloads Go first if you don't have it. The hook scans the whole working tree, including files you haven't staged. It writes the reports to `./diasso-scan/`, so add that folder to `.gitignore` and keep the baseline somewhere else.
 
 ## Build from source
 

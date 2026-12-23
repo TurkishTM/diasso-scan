@@ -9,7 +9,7 @@
     {
       "name": "diasso-scan",
       "source": "./",
-      "description": "List the AI vendors and models a repo sends data to, with file:line evidence; draft the AI subprocessor table and AI questionnaire answers. Needs the diasso-scan binary on PATH.",
+      "description": "Lists the AI vendors and models a repo calls, with the file and line for each. Also drafts an AI subprocessor table and AI questionnaire answers. Needs the diasso-scan binary on PATH.",
       "relevance": {
         "topic": "AI subprocessors",
         "signals": {

@@ -1,0 +1,6 @@
+- id: diasso-scan
+  name: diasso-scan
+  description: List the AI vendors the code calls. With --diff and --fail-on-added, fail when a vendor is added.
+  entry: diasso-scan
+  language: golang
+  pass_filenames: false

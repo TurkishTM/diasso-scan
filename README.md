@@ -82,7 +82,7 @@ All flags are in [docs/usage.md](docs/usage.md).
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.5.5
+- uses: diasso-dev/diasso-scan@v0.5.6
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -96,7 +96,7 @@ After each scan it also prints a README badge with the number of AI vendors your
 [![AI vendors: 3](https://img.shields.io/badge/AI%20vendors-3-blue)](https://diasso.dev/scan/?repo=owner/repo&src=badge)
 ```
 
-More in [docs/github-action.md](docs/github-action.md).
+More in [docs/github-action.md](docs/github-action.md). On GitLab, use the [CI component](docs/gitlab-ci.md). There's also a [pre-commit hook](docs/install.md#pre-commit).
 
 ## Claude Code, Cursor and other agents (MCP)
 

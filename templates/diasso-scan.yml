@@ -1,0 +1,110 @@
+# GitLab CI/CD component: run diasso-scan on the pipeline's checkout.
+# Docs: docs/gitlab-ci.md. Inputs reach the script only through variables,
+# never inline in the script text.
+spec:
+  inputs:
+    job-name:
+      description: "Name of the job this component adds."
+      default: diasso-scan
+    stage:
+      description: "Stage the job runs in."
+      default: test
+    image:
+      description: "Job image. An image with `go` installs diasso-scan with `go install`; any other downloads the release binary and checks it against checksums.txt."
+      default: "alpine:3"
+    version:
+      description: "diasso-scan release to run."
+      default: "0.5.6"
+      regex: ^v?[0-9]+\.[0-9]+\.[0-9]+$
+    path:
+      description: "Directory to scan, relative to the checkout."
+      default: "."
+    baseline:
+      description: "Optional repo path of a committed ai-subprocessors.json. In merge request pipelines it is read from the target branch, so an MR can't update the baseline to hide the vendor it adds."
+      default: ""
+    fail-on-added:
+      description: "With `baseline`, fail the job when a new AI subprocessor appears."
+      type: boolean
+      default: false
+    require-baseline:
+      description: "With `baseline`, fail the job when the baseline file doesn't exist yet."
+      type: boolean
+      default: false
+    cyclonedx:
+      description: "Also write ai-bom.cdx.json, a CycloneDX 1.6 AI-BOM."
+      type: boolean
+      default: false
+---
+"$[[ inputs.job-name ]]":
+  stage: $[[ inputs.stage ]]
+  image: $[[ inputs.image ]]
+  variables:
+    DS_VERSION: "$[[ inputs.version ]]"
+    DS_PATH: "$[[ inputs.path ]]"
+    DS_BASELINE: "$[[ inputs.baseline ]]"
+    DS_FAIL_ON_ADDED: "$[[ inputs.fail-on-added ]]"
+    DS_REQUIRE_BASELINE: "$[[ inputs.require-baseline ]]"
+    DS_CYCLONEDX: "$[[ inputs.cyclonedx ]]"
+  script:
+    - |
+      set -eu
+      v="${DS_VERSION#v}"
+      bin="$(mktemp -d)"
+      if command -v go >/dev/null 2>&1; then
+        GOBIN="$bin" go install "github.com/diasso-dev/diasso-scan@v$v"
+      else
+        case "$(uname -m)" in
+          x86_64|amd64) arch=amd64 ;;
+          aarch64|arm64) arch=arm64 ;;
+          *) echo "diasso-scan: no release binary for $(uname -m); use a Go image"; exit 1 ;;
+        esac
+        f="diasso-scan_${v}_linux_$arch.tar.gz"
+        url="https://github.com/diasso-dev/diasso-scan/releases/download/v$v"
+        for x in "$f" checksums.txt; do
+          if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$bin/$x" "$url/$x"; else wget -q -O "$bin/$x" "$url/$x"; fi
+        done
+        sum="$(awk -v f="$f" '$2 == f { print $1 }' "$bin/checksums.txt")"
+        if [ -z "$sum" ]; then echo "diasso-scan: $f is not in checksums.txt"; exit 1; fi
+        echo "$sum  $bin/$f" | sha256sum -c -
+        tar -xzf "$bin/$f" -C "$bin" diasso-scan
+      fi
+      "$bin/diasso-scan" --version
+      out="$CI_PROJECT_DIR/diasso-scan"
+      # A committed symlink must not redirect the reports.
+      if [ -L "$out" ]; then echo "diasso-scan: $out is a symlink; refusing to write through it"; exit 1; fi
+      set -- --out "$out" --repo "$CI_SERVER_HOST/$CI_PROJECT_PATH" --commit "$CI_COMMIT_SHA"
+      prev=""
+      if [ -n "$DS_BASELINE" ]; then
+        if [ -n "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}" ]; then
+          # Merge request: take the baseline from the target branch, not the MR.
+          if ! command -v git >/dev/null 2>&1; then
+            if command -v apk >/dev/null 2>&1; then apk add -q --no-cache git; else echo "diasso-scan: baseline in an MR needs git in the image"; exit 1; fi
+          fi
+          git config --global --add safe.directory "$CI_PROJECT_DIR"
+          # ponytail: an MR pipeline that runs in a fork reads the target project's URL anonymously, so a private target needs the pipeline to run in the target project.
+          src=origin
+          if [ "${CI_MERGE_REQUEST_PROJECT_ID:-$CI_PROJECT_ID}" != "$CI_PROJECT_ID" ]; then src="$CI_MERGE_REQUEST_PROJECT_URL.git"; fi
+          git fetch -q --depth=1 "$src" "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+          prev="$bin/baseline.json"
+          git show "FETCH_HEAD:$DS_BASELINE" > "$prev" 2>/dev/null || prev=""
+        elif [ -f "$DS_BASELINE" ]; then
+          prev="$bin/baseline.json"
+          cp "$DS_BASELINE" "$prev"
+        fi
+        if [ -z "$prev" ] && [ "$DS_REQUIRE_BASELINE" = true ]; then
+          echo "diasso-scan: no baseline $DS_BASELINE, and require-baseline is set"; exit 1
+        fi
+        if [ -z "$prev" ]; then
+          echo "diasso-scan: no baseline $DS_BASELINE yet, so there is nothing to compare. Commit ai-subprocessors.json to start the change log."
+        fi
+      fi
+      if [ -n "$prev" ]; then set -- "$@" --diff "$prev"; fi
+      if [ -n "$prev" ] && [ "$DS_FAIL_ON_ADDED" = true ]; then set -- "$@" --fail-on-added; fi
+      if [ "$DS_CYCLONEDX" = true ]; then set -- "$@" --cyclonedx; fi
+      # Exit 3 = a vendor was added (fail-on-added); the reports are still written.
+      "$bin/diasso-scan" "$@" -- "$DS_PATH"
+  artifacts:
+    when: always
+    expose_as: diasso-scan
+    paths:
+      - diasso-scan/
