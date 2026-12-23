@@ -321,6 +321,9 @@ func describe(f Finding) string {
 		if f.pydRoute {
 			return "model `" + f.Match + "` (Pydantic AI sends to this provider)"
 		}
+		if f.msRoute {
+			return "model `" + f.Match + "` (Mastra sends to this provider)"
+		}
 		return "model `" + f.Match + "`"
 	case "region":
 		return "region `" + f.Match + "`"
@@ -733,7 +736,7 @@ func evRank(f Finding) int {
 	switch {
 	case f.Dev:
 		return 4
-	case f.Kind == "vendor-call" || f.Kind == "call" || f.liteRoute || f.lcRoute || f.pydRoute: // a routed model id is the call's evidence
+	case f.Kind == "vendor-call" || f.Kind == "call" || f.liteRoute || f.lcRoute || f.pydRoute || f.msRoute: // a routed model id is the call's evidence
 		return 0
 	case f.Kind == "endpoint":
 		return 1

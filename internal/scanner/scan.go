@@ -53,11 +53,13 @@ type Finding struct {
 	text      bool     // model: inside a longer string or under a placeholder / example key (help text)
 	lcRoute   bool     // model: a LangChain "provider:model" id in a repo that calls init_chat_model, which sends to that provider
 	pydRoute  bool     // model: a Pydantic AI "provider:model" id in a repo that imports pydantic_ai, which sends to that provider (#40)
+	msRoute   bool     // model: a Mastra model-router "provider/model" id in a repo that imports @mastra/core (#67)
 	site      bool     // host: a vendor's login, console or docs host (auth.openai.com), not its API
 	lcKw      bool     // vendor-call: a model_provider="x" keyword outside an init_chat_model call (kept only in a repo that calls it)
 	cfgClass  bool     // vendor-call: a vendor-named provider class whose address and key come from admin config (#41, #48)
 	lcVal     bool     // model: a quoted code value (an argument, assignment or list item), not a lookup key or prose
 	named     bool     // call: a literal in the call itself names the vendor ("anthropic:claude-...")
+	lite      bool     // call: LiteLLM-style; only its own model id names the vendor, never an import in the file (#63)
 	fileOnly  bool     // call shape attributed only within its own file
 	multi     bool     // generic call shared by several vendors: placed within its own file only
 	traced    bool     // call: its receiver was traced to a constructor in the same file
@@ -155,7 +157,7 @@ func isTestFile(rel string) bool {
 			return true
 		}
 	}
-	if classTestRe.MatchString(name) || classTestDirRe.MatchString(path.Dir(rel)) && classExtRe.MatchString(name) {
+	if classTestRe.MatchString(name) && (!jvmMainRe.MatchString(rel) || strings.Contains(name, "Fixture")) || classTestDirRe.MatchString(path.Dir(rel)) && classExtRe.MatchString(name) {
 		return true
 	}
 	// Rust: tests.rs / foo_tests.rs / test_cases_09.rs hold #[cfg(test)] modules
@@ -171,11 +173,21 @@ func isTestFile(rel string) bool {
 // keeps its row (DB-GPT's JinaEmbeddings posts to api.jina.ai).
 var declRe = regexp.MustCompile(`\b(?:record|class|struct|interface|enum|fun|func|public|private|protected|internal)\s+$`)
 
+// methodDeclRe: modifiers and a return type before the name (public static
+// IKernelBuilder AddOpenAIChatCompletion(): the app's own method, #59.
+var methodDeclRe = regexp.MustCompile(`\b(?:public|private|protected|internal|static)\s[\w<>\[\]?, .]*\s$`)
+
 // classTestRe: JUnit, Kotest, xUnit, PHPUnit and XCTest classes are named
 // FooTest / FooTests, and screenshot / UI-test data FooFixture(s) (openclaw's
 // ModelSignInFixture.swift). Case matters: Latest.java and Contest.php are
 // product code.
 var classTestRe = regexp.MustCompile(`(?:Tests?|Fixtures?)(?:\+\w+)?\.(?:java|kt|cs|php|swift)$`)
+
+// jvmMainRe: a Maven / Gradle main source set compiles into the artifact, so a
+// FooTest.java there is product code (langchain4j-examples' runnable demos, #61;
+// a FooFixture.kt there is still screenshot data, openclaw's Android app),
+// and the folders under it are package names (#60).
+var jvmMainRe = regexp.MustCompile(`(?:^|/)src/main/(?:java|kotlin|scala|groovy)/`)
 
 // classTestDirRe: Xcode and .NET test targets (OpenClawUITests/,
 // Api.UnitTests/) hold the Swift / C# tests that classTestRe's file names miss
@@ -280,7 +292,13 @@ func devPath(rel string) bool {
 	case mockFileRe.MatchString(base): // airi src/libs/mock-db.ts (run 10 AA3)
 		return true
 	}
-	dirs := strings.Split(strings.ToLower(path.Dir(rel)), "/")
+	dir := strings.ToLower(path.Dir(rel))
+	// Below a Maven / Gradle source root the folders are package names
+	// (dev/langchain4j/example/gemini), not project layout (#60).
+	if m := jvmMainRe.FindStringIndex(dir + "/"); m != nil {
+		dir = dir[:m[1]-1]
+	}
+	dirs := strings.Split(dir, "/")
 	for i, d := range dirs {
 		// Leads QA A1, W2: a catalog of community integrations (each piece uses a
 		// key the customer connects), eval and integration-test folders.
@@ -1580,7 +1598,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				continue
 			}
 			if loc := vc.re.FindStringIndex(line); loc != nil && !vseen[vc.id] {
-				if kind == "go" && declRe.MatchString(line[:loc[0]]) {
+				if kind == "go" && (declRe.MatchString(line[:loc[0]]) || methodDeclRe.MatchString(line[:loc[0]])) {
 					continue // public record ElasticsearchVectorStore(...): the app declares its own type or method
 				}
 				m := line[loc[0]:loc[1]]
@@ -1617,6 +1635,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					v.byok = keyPassedIn(w, lines)
 					if v.carrier == "" {
 						sdkRedirect(&v, w)
+					}
+					// Semantic Kernel's OpenAI connector with an endpoint talks to
+					// any OpenAI-compatible server (Ollama, LM Studio), #59.
+					if loc := skEndpointRe.FindStringIndex(w); loc != nil && strings.HasPrefix(m, "AddOpenAI") {
+						sdkRedirect(&v, "base_url="+w[loc[1]:])
 					}
 				}
 				add(&out, v)
@@ -1805,11 +1828,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				continue
 			}
 			loc := g.re.FindStringIndex(line)
-			if loc == nil {
+			if loc == nil || g.lite && liteDefRe.MatchString(line[:loc[1]]) { // def completion(...): the app's own function (#63)
 				continue
 			}
 			c := f("call", "", strings.TrimRight(strings.TrimLeft(line[loc[0]:loc[1]], "."), "( "))
-			c.Purpose, c.cands, c.fileOnly = g.purpose, g.cands, g.fileOnly
+			c.Purpose, c.cands, c.fileOnly, c.lite = g.purpose, g.cands, g.fileOnly, g.lite
 			if !g.lite && !g.aiSDK && g.cands != nil {
 				c.recv, c.traced = traceRecv(lines, line[:loc[0]], sdk, 0)
 				c.multi = len(g.cands) > 1
@@ -1911,6 +1934,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	}
 	return settleSent(out, lines), cut
 }
+
+// skEndpointRe: an endpoint argument, named or a positional new Uri(...).
+var skEndpointRe = regexp.MustCompile(`\bendpoint\s*:\s*|,\s*new\s+Uri\(`)
+
+// liteDefRe: the text up to a LiteLLM-style match that defines a function or
+// class of that name (def completion(, class LLM() rather than calling it.
+var liteDefRe = regexp.MustCompile(`\b(?:def|function|class)\s+\w+\($`)
 
 var exampleKeyRe = regexp.MustCompile(`(?i)(?:placeholder|example|examples|hint|sample)\w*["']?\s*(?:=|:)\s*\{?$`)
 
@@ -2505,7 +2535,7 @@ func codeValue(kind, line string, col int, lit string) bool {
 		return false
 	}
 	pre := strings.TrimRight(valuePrefix(line, col), " \t")
-	if pre != "" && !strings.ContainsRune("=:(,[{?", rune(pre[len(pre)-1])) {
+	if pre != "" && !strings.ContainsRune("=:(,[{?|", rune(pre[len(pre)-1])) { // | : a default after || (#67)
 		return false
 	}
 	end := col + len(lit) + 2
@@ -3262,6 +3292,11 @@ func baseURL(w string) (host, port string, set, optional bool) {
 	// a fully templated host is from config.
 	if m := hostPortRe.FindStringSubmatch(tmplHostRe.ReplaceAllString(v, "x0tmpl")); m != nil {
 		if h := strings.ReplaceAll(strings.ToLower(m[1]), "x0tmpl", "*"); strings.Trim(h, "*.") != "" {
+			// A shared host whose path names the vendor keeps the path for
+			// hostTarget (opencode.ai/inference/go/..., #43).
+			if u := urlRe.FindStringSubmatch(v); u != nil && strings.EqualFold(u[2], h) && pathVendor(h+u[3]) != "" {
+				h += u[3]
+			}
 			return h, m[2], true, false
 		}
 	}
@@ -3330,11 +3365,16 @@ func argValue(s string) string {
 var (
 	// javaClientRe: Java / Kotlin SDK clients built with a builder. Group 1:
 	// the official OpenAI / Anthropic Java SDKs; group 2: a LangChain4j model
-	// class (OpenAiChatModel, VertexAiGeminiChatModel, BedrockChatModel).
-	javaClientRe   = regexp.MustCompile(`\b(?:(OpenAI|Anthropic)OkHttpClient(?:Async)?\.(?:builder|fromEnv)|([A-Z]\w*?)(?:Streaming)?(?:Chat|Embedding|Language|Image|Scoring|Moderation)Model\.builder)\(`)
+	// class (OpenAiChatModel, VertexAiGeminiChatModel, BedrockChatModel);
+	// group 3: a LangChain4j embedding store or web search engine (#62).
+	javaClientRe   = regexp.MustCompile(`\b(?:(OpenAI|Anthropic)OkHttpClient(?:Async)?\.(?:builder|fromEnv)|([A-Z]\w*?)(?:Streaming)?(?:Chat|Embedding|Language|Image|Scoring|Moderation)Model\.builder|([A-Z]\w*?)(?:EmbeddingStore|WebSearchEngine)\.builder)\(`)
 	lc4jImportRe   = regexp.MustCompile(`^\s*import\s+dev\.langchain4j\.`)
 	baseURLCallRe  = regexp.MustCompile(`\.baseUrl\(`)
-	lc4jVendorName = map[string]string{"VertexAiGemini": "google-vertex", "GoogleAiGemini": "google-gemini", "VoyageAi": "voyage", "ZhipuAi": "zhipu", "Qwen": "dashscope", "QianFan": "baidu-qianfan", "GitHubModels": "github-models", "WorkersAi": "cloudflare-ai"}
+	lc4jVendorName = map[string]string{"VertexAiGemini": "google-vertex", "GoogleAiGemini": "google-gemini", "VoyageAi": "voyage", "ZhipuAi": "zhipu", "Qwen": "dashscope", "QianFan": "baidu-qianfan", "GitHubModels": "github-models", "WorkersAi": "cloudflare-ai", "Watsonx": "ibm-watsonx"}
+	// lc4jStoreName: only stores and search engines that are always a hosted
+	// service. Qdrant, Milvus, Chroma and the like can run on your own host and
+	// count through their cloud host names instead.
+	lc4jStoreName = map[string]string{"Pinecone": "pinecone", "AzureAiSearch": "azure-search", "Tavily": "tavily", "SearchApi": "searchapi"}
 )
 
 // javaClient is the vendor-call for a Java SDK client builder. A .baseUrl(...)
@@ -3346,7 +3386,7 @@ var (
 // in another file keeps the SDK's vendor.
 func javaClient(f func(kind, prov, match string) Finding, m []string, lines []string, i int) (Finding, bool) {
 	id := strings.ToLower(m[1])
-	if m[2] != "" {
+	if m[2] != "" || m[3] != "" {
 		lc4j := false
 		for _, l := range lines {
 			lc4j = lc4j || lc4jImportRe.MatchString(l)
@@ -3354,7 +3394,9 @@ func javaClient(f func(kind, prov, match string) Finding, m []string, lines []st
 		if !lc4j {
 			return Finding{}, false
 		}
-		if id = lc4jVendorName[m[2]]; id == "" && strings.HasPrefix(m[2], "Bedrock") {
+		if m[3] != "" {
+			id = lc4jStoreName[m[3]]
+		} else if id = lc4jVendorName[m[2]]; id == "" && strings.HasPrefix(m[2], "Bedrock") {
 			id = "bedrock" // BedrockAnthropicMessageChatModel
 		} else if id == "" {
 			id = classVendor(m[2])
@@ -3426,7 +3468,7 @@ func sdkRedirect(v *Finding, w string) {
 	id, what := configEndpoint, "set by configuration"
 	switch host {
 	case "":
-		if cloudSigned[v.Provider] {
+		if cloudSigned[v.Provider] || kindOf(v.Provider) == "self-hosted" { // an Ollama / vLLM client from config: still that server (#60)
 			return // createAzure / createAmazonBedrock / createVertex({ baseURL: config }): the customer's own cloud endpoint, still that cloud (bench v0.3.0 V2, v0.4.2 R1)
 		}
 		// The vendor's own key goes along (apiKey: config.key), so a base URL
@@ -3456,7 +3498,7 @@ func sdkRedirect(v *Finding, w string) {
 var (
 	// cloudSigned: SDKs that sign requests for one cloud (Azure key, AWS SigV4,
 	// Google auth), so any base URL from config is still that cloud.
-	cloudSigned = map[string]bool{"azure-openai": true, "bedrock": true, "google-vertex": true}
+	cloudSigned = map[string]bool{"azure-openai": true, "bedrock": true, "google-vertex": true, "ibm-watsonx": true}
 	// builtURLRe: a base URL built in place from a template or f-string.
 	builtURLRe = regexp.MustCompile("(?i)\\bbase_?url\\b[\"']?\\s*[:=]\\s*(?:`|f[\"'])")
 )
@@ -3492,6 +3534,9 @@ const configEndpoint = "endpoint:(configured)"
 // hostTarget maps a base-URL host to a vendor: the host table, then local or
 // private hosts, else an unlisted endpoint.
 func hostTarget(host, port string) string {
+	if id := pathVendor(host); id != "" { // host + path from baseURL
+		return id
+	}
 	if id, _ := matchHost(strings.ReplaceAll(host, "*", "x0tmpl")); id != "" {
 		return id
 	}
@@ -3590,7 +3635,7 @@ var pathVendors = []struct {
 	{regexp.MustCompile(`(?i)^api\.cloudflare\.com/client/v4/accounts/[^/]+/ai/`), "cloudflare-ai"},
 	{regexp.MustCompile(`(?i)^[a-z0-9*.-]+\.snowflakecomputing\.com/api/v2/cortex/`), "snowflake-cortex"},
 	{regexp.MustCompile(`(?i)^api\.github\.com/copilot_internal/`), "github-copilot"},
-	{regexp.MustCompile(`(?i)^opencode\.ai/zen(?:/|$)`), "opencode-zen"},
+	{regexp.MustCompile(`(?i)^opencode\.ai/(?:zen|inference)(?:/|$)`), "opencode-zen"}, // inference/go: OpenCode Go, same vendor and key (#43)
 }
 
 // regionLabelRe: a two-letter geo or a cloud region as the first host label.
@@ -4068,7 +4113,9 @@ func resolve(all []Finding) []Finding {
 	}
 
 	liteRepo, lcRepo, lcSplit, pydRepo := false, false, false, false
+	mastraFile := map[string]bool{} // per file: a repo-wide rule took chatbox's model registry ids
 	for _, f := range all {
+		mastraFile[f.File] = mastraFile[f.File] || f.Kind == "import" && f.Provider == "mastra" && !f.Dev
 		pydRepo = pydRepo || f.Kind == "import" && !f.Dev && strings.HasPrefix(f.Match, "pydantic_ai")
 		liteRepo = liteRepo || f.Kind == "import" && f.Provider == "litellm" && !f.Dev
 		lcRepo = lcRepo || f.Kind == "call" && !f.Dev && (f.Match == "init_chat_model" || f.Match == "initChatModel")
@@ -4112,6 +4159,12 @@ func resolve(all []Finding) []Finding {
 				(f.Provider == "" || f.Provider == id) {
 				f.Provider, f.pydRoute = id, true
 			}
+			// Mastra's model router takes "provider/model" ids (model: 'openai/gpt-4.1')
+			// in the file that builds the agent.
+			if id := mastraVendor(f.Match); mastraFile[f.File] && id != "" && !f.liteRoute && !f.lcRoute && !f.pydRoute && !f.Dev && !f.text && f.lcVal &&
+				(f.Provider == "" || f.Provider == id) {
+				f.Provider, f.msRoute = id, true
+			}
 			if f.Provider == "" {
 				f.Provider = resolveModel(f.File, f.family, repoAny)
 				// Model id only: the family's vendor is "mentioned", never when
@@ -4152,6 +4205,8 @@ func resolve(all []Finding) []Finding {
 				f.Provider = f.cands[0]
 			case fromModel != "" && (f.cands == nil || contains(f.cands, fromModel)):
 				f.Provider = fromModel
+			case f.cands == nil && f.lite: // litellm.completion(**kwargs): the request's model picks the vendor (#63)
+				f.Provider = ""
 			case f.cands == nil: // an env name in the file is not enough to place a call
 				f.Provider = firstIn(fileCode, f.File)
 				if f.Provider == "" && gwRepo != "" { // AI SDK call routed by a repo-wide gateway
@@ -4251,7 +4306,7 @@ func isAnchor(f Finding) bool {
 	case "vendor-call", "endpoint", "call":
 		return true
 	case "model":
-		return f.liteRoute || f.lcRoute || f.pydRoute
+		return f.liteRoute || f.lcRoute || f.pydRoute || f.msRoute
 	case "env":
 		return kindOf(f.Provider) == "observability" && !f.tmpl
 	}

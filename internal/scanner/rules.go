@@ -29,9 +29,9 @@ type provider struct {
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
 // 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1, 11 = v0.5.2,
-// 12 = v0.5.3, 13 = v0.5.4, 14 = v0.5.7, 15 = v0.5.8, 16 = v0.5.10
+// 12 = v0.5.3, 13 = v0.5.4, 14 = v0.5.7, 15 = v0.5.8, 16 = v0.5.10, 17 = v0.5.11
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 16
+const RulesVersion = 17
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -41,14 +41,15 @@ var providers = []provider{
 		NPM:   []string{"openai", "@langchain/openai", "@ai-sdk/openai"},
 		Go:    []string{"github.com/openai/openai-go", "github.com/sashabaranov/go-openai", "github.com/tmc/langchaingo/llms/openai"},
 		Env:   []string{"OPENAI_API_KEY", "OPENAI_ORG_ID", "OPENAI_ORGANIZATION", "OPENAI_PROJECT_ID"},
-		Hosts: []string{`(?:(eu|us)\.)?api\.openai\.com`}, Web: []string{`chat\.openai\.com`, `(?:gov\.)?chatgpt\.com`}}, // constructors: carrierCtorRe (they may point elsewhere)
+		Hosts: []string{`(?:(eu|us)\.)?api\.openai\.com`}, Web: []string{`chat\.openai\.com`, `(?:gov\.)?chatgpt\.com`}, // constructors: carrierCtorRe (they may point elsewhere)
+		Calls: []string{skConnector("OpenAI")}}, // an endpoint argument moves it (skEndpointRe)
 	{ID: "azure-openai", Name: "Azure OpenAI / Azure AI Foundry", Kind: "llm",
 		Py:    []string{"azure.ai.inference", "azure.ai.openai", "azure.ai.projects", "azure.ai.agents", "llama_index.llms.azure_openai", "llama_index.embeddings.azure_openai", "llama_index.llms.azure_inference", "llama_index.embeddings.azure_inference", "langchain_azure_ai"},
 		NPM:   []string{"@azure/openai", "@ai-sdk/azure", "@azure-rest/ai-inference", "@azure/ai-projects", "@azure/ai-agents"},
 		Go:    []string{"github.com/Azure/azure-sdk-for-go/sdk/ai/azopenai", "github.com/openai/openai-go/azure"},
 		Env:   []string{"AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_DEPLOYMENT", "AZURE_OPENAI_DEPLOYMENT_NAME"},
 		Hosts: []string{`[a-z0-9-]+\.openai\.azure\.com`, `[a-z0-9-]+\.services\.ai\.azure\.com`, `[a-z0-9-]+\.cognitiveservices\.azure\.com`},
-		Calls: []string{`\b(?:Async)?AzureOpenAI\(`, `\bAzureChatOpenAI\(`, `\b(?:openai\.)?DefaultAzureConfig\(`, `\bAzureOpenAIEmbeddings\(`, `\bcreateAzure\(`, `\bAzureAI(?:Embeddings|ChatCompletions)Model\(`}},
+		Calls: []string{`\b(?:Async)?AzureOpenAI\(`, `\bAzureChatOpenAI\(`, `\b(?:openai\.)?DefaultAzureConfig\(`, `\bAzureOpenAIEmbeddings\(`, `\bcreateAzure\(`, `\bAzureAI(?:Embeddings|ChatCompletions)Model\(`, skConnector("AzureOpenAI")}},
 	{ID: "anthropic", Name: "Anthropic", Kind: "llm",
 		Py:    []string{"anthropic", "langchain_anthropic", "llama_index.llms.anthropic"},
 		NPM:   []string{"@anthropic-ai/sdk", "@langchain/anthropic", "@ai-sdk/anthropic"},
@@ -61,14 +62,14 @@ var providers = []provider{
 		Go:    []string{"google.golang.org/genai", "github.com/google/generative-ai-go"},
 		Env:   []string{"GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"},
 		Hosts: []string{`generativelanguage\.googleapis\.com`},
-		Calls: []string{`\bChatGoogleGenerativeAI\(`, `\bGemini\.new\(`}},
+		Calls: []string{`\bChatGoogleGenerativeAI\(`, `\bGemini\.new\(`, skConnector("GoogleAI")}},
 	{ID: "google-vertex", Name: "Google Vertex AI", Kind: "llm",
 		Py:    []string{"vertexai", "google.cloud.aiplatform", "langchain_google_vertexai", "llama_index.llms.vertex"},
 		NPM:   []string{"@google-cloud/vertexai", "@google-cloud/aiplatform", "@langchain/google-vertexai", "@ai-sdk/google-vertex"},
 		Go:    []string{"cloud.google.com/go/vertexai", "cloud.google.com/go/aiplatform"},
 		Env:   []string{"GOOGLE_GENAI_USE_VERTEXAI"},
 		Hosts: []string{`(?:([a-z]+-[a-z]+\d+)-)?aiplatform\.googleapis\.com`},
-		Calls: []string{`\bvertexai\s*=\s*True\b`, `\bvertexai\s*:\s*true\b`, `\bChatVertexAI\(`, `\b(?:Async)?AnthropicVertex\(`, `\bcreateVertex\(`, `\bVertexAIConfig\(`}},
+		Calls: []string{`\bvertexai\s*=\s*True\b`, `\bvertexai\s*:\s*true\b`, `\bChatVertexAI\(`, `\b(?:Async)?AnthropicVertex\(`, `\bcreateVertex\(`, `\bVertexAIConfig\(`, skConnector("VertexAI")}},
 	{ID: "bedrock", Name: "Amazon Bedrock", Kind: "llm",
 		Py:  []string{"langchain_aws", "llama_index.llms.bedrock", "llama_index.llms.bedrock_converse"},
 		NPM: []string{"@aws-sdk/client-bedrock-runtime", "@aws-sdk/client-bedrock-agent-runtime", "@ai-sdk/amazon-bedrock"},
@@ -83,7 +84,7 @@ var providers = []provider{
 		Hosts: []string{`api\.cohere\.(?:ai|com)`}, Calls: []string{`\bChatCohere\(`, `\bCohereEmbeddings\(`, `\bCohere::Client\.new\b`}},
 	{ID: "mistral", Name: "Mistral AI", Kind: "llm",
 		Py: []string{"mistralai", "langchain_mistralai"}, NPM: []string{"@mistralai/mistralai", "@langchain/mistralai", "@ai-sdk/mistral"},
-		Env: []string{"MISTRAL_API_KEY"}, Hosts: []string{`api\.mistral\.ai`}, Calls: []string{`\bChatMistralAI\(`, `\bMistral\.new\(`}},
+		Env: []string{"MISTRAL_API_KEY"}, Hosts: []string{`api\.mistral\.ai`}, Calls: []string{`\bChatMistralAI\(`, `\bMistral\.new\(`, skConnector("Mistral")}},
 	{ID: "groq", Name: "Groq", Kind: "llm",
 		Py: []string{"groq", "langchain_groq"}, NPM: []string{"groq-sdk", "@langchain/groq", "@ai-sdk/groq"},
 		Env: []string{"GROQ_API_KEY"}, Hosts: []string{`api\.groq\.com`}, Calls: []string{`\bChatGroq\(`, `\bGroq::Client\.new\b`}},
@@ -303,7 +304,7 @@ var providers = []provider{
 		Env: []string{"SPIDER_API_KEY"}, Hosts: []string{`api\.spider\.cloud`}},
 	{ID: "apify", Name: "Apify", Kind: "web", Py: []string{"apify_client"}, NPM: []string{"apify-client"}, Env: []string{"APIFY_API_TOKEN"},
 		Hosts: []string{`api\.apify\.com`}, Calls: []string{`\bApifyWrapper\(`}},
-	{ID: "olostep", Name: "Olostep (scrape API)", Kind: "web", Env: []string{"OLOSTEP_API_KEY"}, Hosts: []string{`api\.olostep\.com`}},
+	{ID: "olostep", Name: "Olostep (scrape API)", Kind: "web", Env: []string{"OLOSTEP_API_KEY"}, Hosts: []string{`(?:api|agent)\.olostep\.com`}}, // agent.: khoj's default (#42)
 	{ID: "anysearch", Name: "AnySearch (search API)", Kind: "web", Env: []string{"ANYSEARCH_API_KEY"}, Hosts: []string{`api\.anysearch\.com`}},
 	{ID: "context-dev", Name: "Context.dev (search API)", Kind: "web", Env: []string{"CONTEXT_DEV_API_KEY"}, Hosts: []string{`api\.context\.dev`}},
 	{ID: "outcrawl", Name: "Outcrawl (search and scrape API)", Kind: "web", Env: []string{"OUTCRAWL_API_KEY"}, Hosts: []string{`api\.outcrawl\.ai`}},
@@ -372,6 +373,10 @@ var providers = []provider{
 		Hosts: []string{`[a-z0-9-]+\.apps\.astra\.datastax\.com`}, Calls: []string{`\bAstraDB(?:VectorStore|Store)?(?:\.\w+)?\(`}},
 	{ID: "mongodb-atlas", Name: "MongoDB Atlas Vector Search", Kind: "vector-db", Py: []string{"langchain_mongodb", "llama_index.vector_stores.mongodb"},
 		NPM: []string{"@langchain/mongodb"}, Calls: []string{`\bMongoDBAtlasVector(?:Search|Store)\(`}},
+	// #56: only the vector-store classes; a plain Supabase client is the app's database.
+	{ID: "supabase", Name: "Supabase (vector store)", Kind: "vector-db",
+		Py:    []string{"langchain_community.vectorstores.supabase", "llama_index.vector_stores.supabase"},
+		Calls: []string{`\bSupabase(?:Vector)?(?:Store|VectorStore)(?:\.\w+)?\(`}, Note: "Can be self-hosted: a subprocessor only if you use Supabase Cloud."},
 	{ID: "azure-search", Name: "Azure AI Search", Kind: "vector-db", Py: []string{"azure.search.documents"}, NPM: []string{"@azure/search-documents"},
 		Hosts: []string{`[a-z0-9-]+\.search\.windows\.net`}, Calls: []string{`\bAzure(?:AI)?Search(?:VectorStore)?\(`}},
 	{ID: "turbopuffer", Name: "turbopuffer", Kind: "vector-db", Py: []string{"turbopuffer"}, NPM: []string{"@turbopuffer/turbopuffer"},
@@ -445,7 +450,7 @@ var providers = []provider{
 	{ID: "rig", Name: "Rig (Rust)", Kind: "framework"},          // crate rig-core (crateProviders); clients: rustFindings
 	{ID: "rust-genai", Name: "genai (Rust)", Kind: "framework"}, // crate genai // gem ruby_llm (gemProviders); its vendor comes from config keys (rubyFindings)
 	{ID: "vercel-ai-sdk", Name: "Vercel AI SDK", Kind: "framework", NPM: []string{"ai"}},
-	{ID: "haystack", Name: "Haystack", Kind: "framework", Py: []string{"haystack"}, Pip: []string{"haystack-ai"}},
+	{ID: "haystack", Name: "Haystack", Kind: "framework", Py: []string{"haystack", "haystack_integrations"}, Pip: []string{"haystack-ai"}},
 	{ID: "dspy", Name: "DSPy", Kind: "framework", Py: []string{"dspy"}},
 	{ID: "crewai", Name: "CrewAI", Kind: "framework", Py: []string{"crewai"}},
 	{ID: "mastra", Name: "Mastra", Kind: "framework", NPM: []string{"@mastra/core", "@mastra/mcp"}},
@@ -638,6 +643,9 @@ func init() {
 	}
 	for mod, id := range pydanticAIMods { // longer than "pydantic_ai": the vendor wins (longestPrefix)
 		pyIndex["pydantic_ai.models."+mod], pyIndex["pydantic_ai.providers."+mod] = id, id
+	}
+	for pkg, id := range llamaindexTS {
+		npmIndex["@llamaindex/"+pkg] = id
 	}
 	envRe = regexp.MustCompile(`\b(` + strings.Join(envs, "|") + `)\b`)
 	envUpperUnderscore = true
@@ -959,7 +967,7 @@ var (
 	// openaiModBaseRe: module-level redirect of the legacy openai client.
 	openaiModBaseRe = regexp.MustCompile(`\bopenai\.(?:api_base|base_url)\s*=\s*`)
 	modelProviderRe = regexp.MustCompile(`\bmodel_provider\s*=\s*["'](\w+)["']`)
-	baseArgRe       = regexp.MustCompile(`(?i)\b(?:base_?url|openai_api_base|api_base|openai_base_url|anthropic_api_url|uri_base)\b["']?\s*(?:=>|[:=])\s*`)
+	baseArgRe       = regexp.MustCompile(`(?i)\b(?:base_?url|openai_api_base|api_base|api_base_url|openai_base_url|anthropic_api_url|uri_base)\b["']?\s*(?:=>|[:=])\s*`)
 	hostPortRe      = regexp.MustCompile(`(?i)\b(?:https?|wss?)://([a-z0-9][a-z0-9.-]*)(?::(\d+))?`)
 	nullishRe       = regexp.MustCompile(`^(?:None|null|undefined|NOT_GIVEN|nil|\[\]|\{\})`)
 	// modelWordRe: what follows a router prefix must name a model family.
@@ -984,11 +992,36 @@ var pydanticAIMods = map[string]string{
 	"google": "google-gemini", "google_gla": "google-gemini", "gemini": "google-gemini", "google_vertex": "google-vertex",
 }
 
+// llamaindexTS: LlamaIndex.TS per-vendor packages (@llamaindex/mistral), #58.
+// Not @llamaindex/openai (its OpenAI class also serves Azure; the constructor
+// rule places it) nor @llamaindex/huggingface (local and hosted classes).
+var llamaindexTS = map[string]string{
+	"anthropic": "anthropic", "mistral": "mistral", "groq": "groq", "google": "google-gemini", "ollama": "ollama", "deepseek": "deepseek",
+	"fireworks": "fireworks", "together": "together", "replicate": "replicate", "perplexity": "perplexity", "deepinfra": "deepinfra",
+	"cohere": "cohere", "voyage-ai": "voyage", "jinaai": "jina", "xai": "xai",
+}
+
 // pydPrefix: Pydantic AI "provider:model" ids (Agent("anthropic:claude-sonnet-4-5")).
 var pydPrefix = map[string]string{
-	"openai": "openai", "openai-chat": "openai", "openai-responses": "openai", "anthropic": "anthropic", "google-gla": "google-gemini",
+	"openai": "openai", "openai-chat": "openai", "openai-responses": "openai", "anthropic": "anthropic", "google-gla": "google-gemini", "google": "google-gemini", // google: Gemini API unless Vertex env is set (#69)
 	"google-vertex": "google-vertex", "groq": "groq", "mistral": "mistral", "cohere": "cohere", "bedrock": "bedrock",
 	"deepseek": "deepseek", "grok": "xai", "huggingface": "huggingface", "cerebras": "cerebras", "moonshotai": "moonshot",
+}
+
+// mastraPrefix: Mastra model-router provider ids (models.dev names), #67.
+var mastraPrefix = map[string]string{
+	"openai": "openai", "anthropic": "anthropic", "google": "google-gemini", "google-vertex": "google-vertex", "groq": "groq",
+	"mistral": "mistral", "xai": "xai", "deepseek": "deepseek", "openrouter": "openrouter", "togetherai": "together",
+	"fireworks-ai": "fireworks", "cerebras": "cerebras", "perplexity": "perplexity", "deepinfra": "deepinfra", "cohere": "cohere",
+}
+
+// mastraVendor: the vendor of a Mastra "provider/model" id; "" when it is not one.
+func mastraVendor(lit string) string {
+	pre, rest, ok := strings.Cut(lit, "/")
+	if !ok || mastraPrefix[pre] == "" || !modelCharset.MatchString(lit) || tokenish.MatchString(rest) || !modelWordRe.MatchString(rest) {
+		return ""
+	}
+	return mastraPrefix[pre]
 }
 
 // pydVendor: the vendor of a Pydantic AI "provider:model" id; "" when it is not one.
@@ -1036,15 +1069,23 @@ var vendorPrefixes = map[string]bool{
 // gateways receive the data for every model they route.
 var gateways = []string{"vercel-ai-gateway", "openrouter"}
 
+// skConnector: a Semantic Kernel C# connector registration on vendor v
+// (AddOpenAIChatCompletion, AddGoogleAIGeminiChatCompletion,
+// AddAzureOpenAITextEmbeddingGeneration), #59.
+func skConnector(v string) string {
+	return `\bAdd` + v + `(?:(?:Gemini)?ChatCompletion|TextEmbeddingGeneration|EmbeddingGeneration|EmbeddingGenerator|TextToImage|AudioToText|TextToAudio)\(`
+}
+
 // classProvider maps a class imported from a framework (LlamaIndex,
 // LangChain) to its vendor: "Replicate", "ChatOpenAI", "OpenAIEmbedding".
 func classProvider(cls string) string {
-	switch cls { // sentence-transformers run in-process: only the weights come from the Hub (report-50)
-	case "HuggingFaceEmbeddings", "HuggingFaceEmbedding", "HuggingFaceBgeEmbeddings", "HuggingFaceInstructEmbeddings":
+	switch cls { // sentence-transformers and LlamaIndex's HuggingFaceLLM run in-process: only the weights come from the Hub (report-50, #57)
+	case "HuggingFaceEmbeddings", "HuggingFaceEmbedding", "HuggingFaceBgeEmbeddings", "HuggingFaceInstructEmbeddings", "HuggingFaceLLM":
 		return "hf-local"
 	}
 	n := strings.TrimPrefix(cls, "Chat")
-	for _, suf := range []string{"Embeddings", "Embedding", "MultiModal", "LLM", "Chat"} {
+	// Haystack components first: OpenAIChatGenerator, OpenAIDocumentEmbedder (#66).
+	for _, suf := range []string{"Generator", "TextEmbedder", "DocumentEmbedder", "Embeddings", "Embedding", "MultiModal", "LLM", "Chat"} {
 		n = strings.TrimSuffix(n, suf)
 	}
 	return map[string]string{

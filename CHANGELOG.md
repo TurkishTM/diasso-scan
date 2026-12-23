@@ -2,6 +2,36 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.11 (2026-12-24)
+
+This release fixes wrong and missed vendors in apps built on LangChain4j, LiteLLM, Haystack, Mastra, LlamaIndex, Semantic Kernel and Pydantic AI. Rules are at version 17, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.11
+```
+
+Wrong results that are fixed:
+
+- LlamaIndex's `HuggingFaceLLM` downloads the weights and runs the model in your process. It was listed as a Hugging Face Inference call. It's now "Hugging Face models run locally" (#57).
+- In a Maven or Gradle project, a package folder named `example` under `src/main/java` made the code count as sample code. Folders below `src/main/java`, `kotlin`, `scala` and `groovy` are now read as package names (#60).
+- A class named like `AnthropicChatModelTest.java` under `src/main/java` was skipped as a test. In a main source set it now counts as product code (#61).
+- LiteLLM: `def completion(...)` was read as a call. And `litellm.completion(**kwargs)`, whose model comes with each request, took its vendor from another import in the file, such as `import openai.error`. A definition is no longer a call, and a LiteLLM call with no model names no vendor (#63).
+- An Ollama or vLLM client whose base URL comes from config was listed as an unlisted "configured" endpoint. It now stays that self-hosted server. A watsonx.ai base URL from config stays IBM watsonx.ai.
+
+Vendors that were missed:
+
+- LangChain4j: `PineconeEmbeddingStore`, `AzureAiSearchEmbeddingStore`, `TavilyWebSearchEngine` and `SearchApiWebSearchEngine` builders count as calls. Stores you can host yourself (Qdrant, Milvus, Chroma and so on) still count only through their cloud host names (#62). `WatsonxChatModel` is IBM watsonx.ai.
+- Semantic Kernel (C#): `AddOpenAIChatCompletion`, `AddAzureOpenAIChatCompletion`, `AddGoogleAIGeminiChatCompletion`, `AddVertexAIGeminiChatCompletion`, `AddMistralChatCompletion` and the embedding ones count as calls. `AddOpenAIChatCompletion` with an `endpoint` goes where the endpoint points (#59).
+- LlamaIndex.TS packages such as `@llamaindex/mistral`, `@llamaindex/anthropic` and `@llamaindex/groq` map to their vendor (#58).
+- Haystack components map to their vendor: `OpenAIGenerator`, `OpenAIChatGenerator`, `OpenAITextEmbedder`, `OpenAIDocumentEmbedder`, and `haystack_integrations` ones like `AnthropicChatGenerator`. An `api_base_url` moves them like any base URL (#66).
+- Mastra: in a file that imports `@mastra/core`, a model-router id like `model: 'openai/gpt-4.1'` is a call to that vendor (#67).
+- Pydantic AI: the `google:` model prefix is the Gemini API (#69).
+- New vendor: Supabase, through LangChain's and LlamaIndex's `SupabaseVectorStore`. A plain Supabase client is your app's database, so it isn't listed (#56).
+- `agent.olostep.com` is Olostep (#42). `opencode.ai/inference/...` is OpenCode's gateway and is listed as OpenCode Zen (#43).
+- Microsoft.Extensions.AI NuGet packages are read as mentions. @TurkishTM did this in #54 (issue #35). Thank you.
+
+We reran 106 open-source AI apps at their pinned commits: the 100 apps of our AI supply chain report and 6 more from earlier runs. Rows changed in 12 of them, and we read each changed row at its line. OpenCode's gateway is now named in 6 apps, where it was an unlisted endpoint or missing. Supabase is new in Flowise, Langflow and n8n. Cloudflare's AI endpoint is named in 2 apps, and Olostep is a call in khoj. No vendor row was dropped.
+
 ## v0.5.10 (2026-12-23)
 
 Package registries were showing up as unlisted AI endpoints. That's fixed. Rules are at version 16, so a diff against an older baseline prints a rules note.
