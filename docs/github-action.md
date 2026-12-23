@@ -1,6 +1,6 @@
 # GitHub Action
 
-The Action builds Diasso Scan from this repository inside your runner and scans your checkout there. Nothing leaves the runner except the build artifact it uploads to your own workflow run.
+The Action builds Diasso Scan from this repository inside your runner and scans your checkout there. Only two things leave the runner. One is the build artifact it uploads to your own workflow run. The other is the Drata push, and that only runs when you set `drata-token`.
 
 ```yaml
 name: diasso-scan
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.8
+      - uses: diasso-dev/diasso-scan@v0.5.9
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -35,6 +35,10 @@ jobs:
 | `artifact-name` | `ai-subprocessors` | Name of the uploaded artifact. |
 | `cyclonedx` | `false` | Also write `ai-bom.cdx.json`, a CycloneDX 1.6 AI-BOM. It goes into the artifact with the other reports. |
 | `comment` | `false` | With `previous`, on a pull request: post one comment that lists each vendor the PR adds, with file and line. Later pushes edit it. Needs `pull-requests: write`. See [PR comment](#pr-comment). |
+| `drata-token` | none | Drata API key from a secret. When set, the Action sends the results to a Drata Custom Connection after the scan. See [drata.md](drata.md). |
+| `drata-connection-id` | none | With `drata-token`: the Custom Connection id, or `name:<alias>`. |
+| `drata-vendors` | `false` | With `drata-token`: also add each AI subprocessor to Drata Vendors with `isSubProcessor=true` (needs Drata TPRM). |
+| `drata-api-url` | US | With `drata-token`: the API base URL for EU or APAC accounts. |
 
 ## Outputs
 
@@ -67,7 +71,7 @@ Set `comment: "true"` and the Action also puts the new vendors in a PR comment. 
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.8
+      - uses: diasso-dev/diasso-scan@v0.5.9
         with:
           previous: .github/ai-subprocessors.json
           comment: "true"

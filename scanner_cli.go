@@ -23,12 +23,17 @@ var errNewSubprocessor = errors.New("new AI subprocessor added since the previou
 
 // runScanner scans a repository for AI/LLM providers and writes
 // ai-subprocessors.json, AI-SUBPROCESSORS.md and ai-questionnaire-draft.md.
-// Local only: it reads files and writes the reports, nothing else.
+// Local only: it reads files and writes the reports, nothing else. The one
+// network call is `push drata` (scanner_drata.go), run only when asked.
 func runScanner(args []string, stdout io.Writer) error {
 	// ponytail: `mcp` as the first word is the MCP server; scan a folder named
 	// mcp as ./mcp.
 	if len(args) > 0 && args[0] == "mcp" {
 		return runMCP(args[1:], os.Stdin, stdout)
+	}
+	// `push drata` sends an earlier report to Drata: the only network call, opt-in.
+	if len(args) > 0 && args[0] == "push" {
+		return runPush(args[1:], stdout, os.Stderr)
 	}
 	fset := flag.NewFlagSet("diasso-scan", flag.ContinueOnError)
 	version := fset.Bool("version", false, "print the version and exit")
@@ -39,7 +44,7 @@ func runScanner(args []string, stdout io.Writer) error {
 	cyclonedx := fset.Bool("cyclonedx", false, "also write "+scanner.CycloneDXName+", a CycloneDX 1.6 AI-BOM (vendors as services, models, AI packages, with file:line evidence)")
 	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
 	fset.Usage = func() {
-		fmt.Fprintf(fset.Output(), "Usage: diasso-scan [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
+		fmt.Fprintf(fset.Output(), "Usage: diasso-scan [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\nSubcommands: mcp (MCP server), push drata (send the report to Drata; see push drata -h).\n\nFlags:\n")
 		fset.PrintDefaults()
 	}
 	var ignore globList
@@ -217,7 +222,7 @@ var releaseVersion string
 // the checklist in scripts/build_scanner_export.sh). pre-commit builds the
 // hook from a tagless shallow clone, so Go stamps a pseudo-version
 // (v0.0.0-20261223075945-1b2c34060b76); the header shows this instead.
-const lastRelease = "v0.5.8"
+const lastRelease = "v0.5.9"
 
 // pseudoRe: a Go pseudo-version (vX.Y.Z-[pre.]yyyymmddhhmmss-<12 hex>).
 var pseudoRe = regexp.MustCompile(`^v\d+\.\d+\.\d+-(?:[\w.]+\.)?(?:0\.)?\d{14}-[0-9a-f]{12}(?:\+dirty)?$`)

@@ -28,6 +28,18 @@ inputs:
   comment:
     description: "With `previous`, on pull requests: post one PR comment that lists the AI vendors the PR adds, with file:line, and edit it on later pushes. Needs `pull-requests: write`. A fork PR gets a read-only token, so there it just warns."
     default: "false"
+  drata-token:
+    description: "Drata API key, from a repository secret. When set, the Action sends the scan results to a Drata Custom Connection after the scan (Drata Advanced or Enterprise plan; see docs/drata.md). This is the only network call the scanner makes, and only when this input is set."
+    default: ""
+  drata-connection-id:
+    description: "With `drata-token`: the Drata Custom Connection id (or name:<alias>) that receives one record per AI vendor."
+    default: ""
+  drata-vendors:
+    description: "With `drata-token`: also add each AI subprocessor to Drata Vendors with isSubProcessor=true. Needs Drata TPRM; without it the step logs one line and skips."
+    default: "false"
+  drata-api-url:
+    description: "With `drata-token`: the Drata API base URL for your region. Default https://public-api.drata.com/public/v2; EU https://public-api.eu.drata.com/public/v2; APAC https://public-api.apac.drata.com/public/v2."
+    default: ""
 outputs:
   badge:
     description: "Markdown for a README badge with the number of AI vendors called in code. Empty when the scan wrote no report."
@@ -191,6 +203,23 @@ runs:
           gh api -X POST "$api/$pr/comments" -f body="$body" > /dev/null 2> "$RUNNER_TEMP/gh-comment.err" || warn post
           echo "Posted a PR comment."
         fi
+    - name: Push to Drata
+      # Opt-in: runs only with drata-token, after a scan that wrote its reports
+      # (also when the fail gate failed the job, since those reports are current).
+      if: always() && inputs.drata-token != '' && steps.inv.outputs.out != ''
+      shell: bash
+      env:
+        DRATA_API_KEY: ${{ inputs.drata-token }}
+        DRATA_API_URL: ${{ inputs.drata-api-url }}
+        DRATA_CONNECTION_ID: ${{ inputs.drata-connection-id }}
+        IN_VENDORS: ${{ inputs.drata-vendors }}
+        OUT_DIR: ${{ steps.inv.outputs.out }}
+      run: |
+        # The key stays in env; the CLI never prints it, and the mask covers a non-secret input too.
+        echo "::add-mask::$DRATA_API_KEY"
+        args=(--out "$OUT_DIR")
+        if [ "$IN_VENDORS" = "true" ]; then args+=(--drata-vendors); fi
+        "$RUNNER_TEMP/diasso-scan-cli" push drata "${args[@]}"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always() && steps.inv.outputs.out != ''
       with:

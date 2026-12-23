@@ -2,6 +2,21 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.9 (2026-12-23)
+
+This release adds `diasso-scan push drata`. It sends the results of an earlier scan to a Drata Custom Connection. Detection didn't change, so rules stay at version 15.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.9
+```
+
+- `diasso-scan push drata --connection-id ID` reads the `ai-subprocessors.json` an earlier scan wrote. It sends Drata one record per AI vendor, with up to 200 `file:line` locations. It doesn't send any lines of your code. See [docs/drata.md](docs/drata.md).
+- With `--drata-vendors` it also adds each AI subprocessor to Drata Vendors and marks it as a subprocessor. If your Drata plan lacks TPRM, it prints one line and skips that step.
+- The API key comes from `DRATA_API_KEY` and is never printed. Set `DRATA_API_URL` for an EU or APAC account. It has to be https.
+- A plain scan still makes no network calls. The network is used only when you run `push`, and only to the Drata URL you set.
+- The GitHub Action has four new inputs: `drata-token`, `drata-connection-id`, `drata-vendors` and `drata-api-url`. Push runs after the scan, and only when `drata-token` is set.
+- So far we've tested push against a local stand-in for the Drata API. It hasn't run against a live Drata account yet.
+
 ## v0.5.8 (2026-12-23)
 
 This release reads every dependency in a `package.json`, minified ones too. Rules are at version 15, so a diff against an older baseline prints a rules note.

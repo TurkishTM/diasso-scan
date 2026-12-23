@@ -1,6 +1,8 @@
 // Command diasso-scan lists the AI / LLM vendors a repository sends data to,
 // with file:line evidence, and drafts the AI section of security
-// questionnaires. It reads files only: no network, no code execution.
+// questionnaires. A scan just reads files. It doesn't use the network or run
+// code. The one network call is `diasso-scan push drata`, and it only runs when
+// you ask for it.
 package main
 
 import (
