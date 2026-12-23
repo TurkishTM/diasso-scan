@@ -850,9 +850,13 @@ var (
 	jsImportRe = regexp.MustCompile(`(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)["']([^"'\s]+)["']`)
 	goImportRe = regexp.MustCompile(`^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w.-]+\.[\w-]+(?:/[\w.@-]+)+)"\s*(?://.*)?$`)
 	goModRe    = regexp.MustCompile(`^\s*(?:require\s+)?([\w.-]+\.[\w-]+(?:/[\w.-]+)+)\s+v\d`)
-	npmDepRe   = regexp.MustCompile(`^\s*"(@?[\w.-]+(?:/[\w.-]+)?)"\s*:\s*"[^"]*"`)
-	// npmLocalDepRe: a dependency on a local folder ("file:../jsbrains/smart-chat-model").
-	npmLocalDepRe = regexp.MustCompile(`^\s*"(@?[\w.-]+(?:/[\w.-]+)?)"\s*:\s*"(?:file|link):([^"]+)"`)
+	// npmDepRe: one "name": "value" pair anywhere on a line. A compact or
+	// minified package.json puts several on a line, so every pair counts; the
+	// value is captured too because a "file:" or "link:" one is a dependency on a
+	// local folder ("file:../jsbrains/smart-chat-model"). A pair written inside a
+	// script or a description is text, not a declaration: jsonStringsOutside tells
+	// the two apart (#20).
+	npmDepRe = regexp.MustCompile(`"(@?[\w.-]+(?:/[\w.-]+)?)"\s*:\s*"([^"]*)"`)
 	// aiNameRe: a package name that says it is AI code (smart-chat-model, llm_adapter).
 	aiNameRe    = regexp.MustCompile(`(?i)(?:^|[-_./@])(?:llms?|ai|gpt|chat|models?|embeddings?|copilot|agents?)(?:$|[-_.])`)
 	reqLineRe   = regexp.MustCompile(`^\s*([A-Za-z][\w.-]*)`)
