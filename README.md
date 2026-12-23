@@ -16,6 +16,7 @@ Lists the AI vendors and models a codebase calls, with the file and line for eac
 [![Go Reference](https://pkg.go.dev/badge/github.com/diasso-dev/diasso-scan.svg)](https://pkg.go.dev/github.com/diasso-dev/diasso-scan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-diasso-dev-diasso-scan-98694d07/badge.svg)](https://www.tensorblock.co/mcp/servers/github-diasso-dev-diasso-scan-98694d07)
+[![diasso-scan MCP server](https://glama.ai/mcp/servers/diasso-dev/diasso-scan/badges/score.svg)](https://glama.ai/mcp/servers/diasso-dev/diasso-scan)
 
 </div>
 
