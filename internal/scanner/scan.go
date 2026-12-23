@@ -372,7 +372,8 @@ const (
 	maxNotebookSize = 20 << 20  // whole .ipynb, outputs included; its code is capped at maxFileSize
 	maxDataFileSize = 256 << 10 // .json / .yaml data (dataFile): Camunda's element templates, the largest with findings, are ~120 KB
 	maxPerFile      = 2000
-	maxCallsPerFn   = 250 // call sites per file: each reads a 2 KB argument window
+	maxLineBytes    = 2000 // one longer line is minified or generated: not read, except package.json (#20)
+	maxCallsPerFn   = 250  // call sites per file: each reads a 2 KB argument window
 	maxFindings     = 50000
 	maxTruncatedLn  = 100
 )
@@ -1001,6 +1002,28 @@ func matchAny(globs []string, rel string) bool {
 
 func add(out *[]Finding, f Finding) { *out = append(*out, f) }
 
+// jsonStringsOutside marks the bytes of s that sit outside every JSON string on
+// the line. Quotes are counted from the start of the line and a backslash-
+// escaped quote does not open or close one; a JSON string cannot span lines, so
+// a line is the whole scope. It is what tells a "name": "value" pair in
+// package.json from the same text inside a script or a description (#20).
+func jsonStringsOutside(s string) []bool {
+	outside := make([]bool, len(s))
+	open, escaped := false, false
+	for i := 0; i < len(s); i++ {
+		outside[i] = !open
+		switch {
+		case escaped:
+			escaped = false
+		case open && s[i] == '\\':
+			escaped = true
+		case s[i] == '"':
+			open = !open
+		}
+	}
+	return outside
+}
+
 // scanFile returns the file's findings; cut reports that maxPerFile was hit.
 func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	code := kind == "py" || kind == "js" || kind == "go" || kind == "rb" || kind == "rs"
@@ -1149,7 +1172,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			cut = true
 			break
 		}
-		if len(raw[i]) > 2000 { // minified / generated
+		if len(raw[i]) > maxLineBytes && kind != "npm" { // minified / generated; a minified package.json is still a manifest
 			continue
 		}
 		ln := i + 1
@@ -1232,12 +1255,27 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				}
 			}
 		case "npm":
-			if m := npmDepRe.FindStringSubmatch(line); m != nil && npmIndex[m[1]] != "" {
-				add(&out, f("dependency", npmIndex[m[1]], m[1]))
-			}
-			// An AI package from a folder outside the repo: its vendor calls are not scanned (#47).
-			if m := npmLocalDepRe.FindStringSubmatch(line); m != nil && !devPath(rel) && aiNameRe.MatchString(m[1]) && strings.HasPrefix(path.Join(path.Dir(rel), m[2])+"/", "../") {
-				add(&out, f("external-ai", "", m[1]+" ("+m[2]+")"))
+			// A line can hold several pairs, and a minified manifest puts the whole
+			// dependency map on one: every pair outside a string is a declaration (#20).
+			if ms := npmDepRe.FindAllStringSubmatchIndex(line, -1); len(ms) > 0 {
+				outside := jsonStringsOutside(line)
+				for _, m := range ms {
+					if !outside[m[0]] {
+						continue // text inside a script or a description
+					}
+					name, val := line[m[2]:m[3]], line[m[4]:m[5]]
+					if id := npmIndex[name]; id != "" {
+						add(&out, f("dependency", id, name))
+					}
+					// An AI package from a folder outside the repo: its vendor calls are not scanned (#47).
+					local, isLocal := strings.CutPrefix(val, "file:")
+					if !isLocal {
+						local, isLocal = strings.CutPrefix(val, "link:")
+					}
+					if isLocal && !devPath(rel) && aiNameRe.MatchString(name) && strings.HasPrefix(path.Join(path.Dir(rel), local)+"/", "../") {
+						add(&out, f("external-ai", "", name+" ("+local+")"))
+					}
+				}
 			}
 			if m := aiSDKOpenAIDepRe.FindStringSubmatch(line); m != nil {
 				if major, _ := strconv.Atoi(m[1]); major >= 2 {
