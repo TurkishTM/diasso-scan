@@ -2,6 +2,10 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Internal rename only: the Go package `internal/aiinv` is now `internal/scanner` and the CLI source is `scanner_cli.go`. The binary, flags, output files, exit codes, MCP tools, Action inputs and the JSON schema id `diasso.ai-inventory/v1` are unchanged.
+
 ## v0.5.5 (2026-12-23)
 
 This release adds a CycloneDX 1.6 AI-BOM as a fourth output. No rule changed, so rules stay at version 13 and a diff against a v0.5.4 baseline prints no rules note. Apart from the version in the header, the three reports match v0.5.4.

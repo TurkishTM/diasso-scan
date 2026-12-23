@@ -1,0 +1,307 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"flag"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// TestScannerCLI: writes the three reports, then --diff against a previous
+// inventory that lacked a provider trips --fail-on-added.
+func TestScannerCLI(t *testing.T) {
+	fx := filepath.Join("internal", "scanner", "testdata", "python-app")
+	out := t.TempDir()
+	var stdout bytes.Buffer
+	if err := runScanner([]string{fx, "--out", out, "--commit", "abc123"}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"ai-subprocessors.json", "AI-SUBPROCESSORS.md", "ai-questionnaire-draft.md"} {
+		if _, err := os.Stat(filepath.Join(out, n)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Previous inventory without Pinecone.
+	raw, _ := os.ReadFile(filepath.Join(out, "ai-subprocessors.json"))
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	var kept []any
+	for _, p := range m["providers"].([]any) {
+		if p.(map[string]any)["id"] != "pinecone" {
+			kept = append(kept, p)
+		}
+	}
+	m["providers"] = kept
+	prev := filepath.Join(t.TempDir(), "prev.json")
+	b, _ := json.Marshal(m)
+	os.WriteFile(prev, b, 0o644)
+
+	err := runScanner([]string{"--out", out, "--diff", prev, "--fail-on-added", fx}, &stdout)
+	if !errors.Is(err, errNewSubprocessor) {
+		t.Fatalf("want errNewSubprocessor, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "ai-subprocessors-changes.md")); err != nil {
+		t.Fatal(err)
+	}
+	// Same inventory: no change, no error.
+	if err := runScanner([]string{"--out", t.TempDir(), "--diff", filepath.Join(out, "ai-subprocessors.json"), "--fail-on-added", fx}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestScannerOutDirExcluded: a previous report directory inside the repo
+// is never scanned, and a symlinked --out is refused.
+func TestScannerOutDirExcluded(t *testing.T) {
+	repo := t.TempDir()
+	os.WriteFile(filepath.Join(repo, "app.py"), []byte("import openai\nopenai.OpenAI()\n"), 0o644)
+	os.MkdirAll(filepath.Join(repo, "reports"), 0o755)
+	os.WriteFile(filepath.Join(repo, "reports", "old.py"), []byte("import xai_sdk\n"), 0o644)
+	var stdout bytes.Buffer
+	if err := runScanner([]string{repo, "--out", filepath.Join(repo, "reports")}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(stdout.Bytes(), []byte("xAI")) {
+		t.Fatalf("output dir was scanned:\n%s", stdout.String())
+	}
+	if !bytes.Contains(stdout.Bytes(), []byte("OpenAI")) {
+		t.Fatalf("missing OpenAI:\n%s", stdout.String())
+	}
+
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(repo, "linked")); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("symlinks need Developer Mode or admin on Windows: %v", err)
+		}
+		t.Fatal(err)
+	}
+	err := runScanner([]string{repo, "--out", filepath.Join(repo, "linked", "sub")}, &stdout)
+	if err == nil {
+		t.Fatal("wrote through a symlinked output path")
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatal("files written outside the repo")
+	}
+}
+
+// TestScannerV011: the v0.1.1 CLI fixes (--version, path errors,
+// backslash --ignore, column width and plurals, progress lines).
+func TestScannerV011(t *testing.T) {
+	var stdout bytes.Buffer
+	if err := runScanner([]string{"--version"}, &stdout); err != nil || !strings.HasPrefix(stdout.String(), "diasso-scan ") {
+		t.Fatalf("--version: %v %q", err, stdout.String())
+	}
+
+	repo := t.TempDir()
+	if err := runScanner([]string{filepath.Join(repo, "nope")}, &stdout); err == nil || !strings.Contains(err.Error(), "no such path") {
+		t.Fatalf("missing path: %v", err)
+	}
+	os.WriteFile(filepath.Join(repo, "f.py"), []byte("x = 1\n"), 0o644)
+	if err := runScanner([]string{filepath.Join(repo, "f.py")}, &stdout); err == nil || !strings.Contains(err.Error(), "not a directory") {
+		t.Fatalf("file path: %v", err)
+	}
+	if err := runScanner([]string{repo, "--out", t.TempDir(), "--ignore", "["}, &stdout); err == nil {
+		t.Fatal("bad --ignore pattern accepted")
+	}
+
+	// One long-named vendor under app/api: a Windows-style --ignore drops it.
+	os.MkdirAll(filepath.Join(repo, "app", "api"), 0o755)
+	os.WriteFile(filepath.Join(repo, "app", "api", "qwen.py"), []byte("import dashscope\ndashscope.Generation.call(model='qwen-max')\n"), 0o644)
+	stdout.Reset()
+	if err := runScanner([]string{repo, "--out", t.TempDir()}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "1 AI subprocessor,") || !strings.Contains(stdout.String(), "0 customer-key providers") {
+		t.Fatalf("plurals:\n%s", stdout.String())
+	}
+	// With a short-named vendor too, the refs column stays aligned.
+	os.WriteFile(filepath.Join(repo, "o.py"), []byte("import openai\nopenai.OpenAI().chat.completions.create(model='gpt-4o')\n"), 0o644)
+	stdout.Reset()
+	if err := runScanner([]string{repo, "--out", t.TempDir()}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(stdout.String(), "\n")
+	if len(lines) < 3 || !strings.Contains(lines[0], " refs") || strings.Index(lines[0], " refs") != strings.Index(lines[1], " refs") {
+		t.Fatalf("columns not aligned:\n%s", stdout.String())
+	}
+	os.Remove(filepath.Join(repo, "o.py"))
+	stdout.Reset()
+	if err := runScanner([]string{repo, "--out", t.TempDir(), "--ignore", `app\api\*`}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stdout.String(), "DashScope") || !strings.Contains(stdout.String(), "0 AI subprocessors") {
+		t.Fatalf("backslash --ignore not applied:\n%s", stdout.String())
+	}
+
+	var files atomic.Int64
+	files.Store(42)
+	var b bytes.Buffer
+	stop := progress(&b, 5*time.Millisecond, &files)
+	time.Sleep(30 * time.Millisecond)
+	stop()
+	if !strings.Contains(b.String(), "still scanning, 42 files read") {
+		t.Fatalf("progress: %q", b.String())
+	}
+}
+
+// QA-1219 L1, L2, M6: --fail-on-added needs --diff; a run without --diff
+// removes a stale changes file; the JSON records its versions, and against a
+// baseline from older rules a vendor whose evidence was already there is
+// reported as a scanner update, not a new subprocessor.
+func TestScannerQA1219(t *testing.T) {
+	fx := filepath.Join("internal", "scanner", "testdata", "python-app")
+	out := t.TempDir()
+	var stdout bytes.Buffer
+	if err := runScanner([]string{fx, "--out", out, "--fail-on-added"}, &stdout); err == nil || !strings.Contains(err.Error(), "--fail-on-added needs --diff") {
+		t.Fatalf("L1: got %v", err)
+	}
+	stale := filepath.Join(out, "ai-subprocessors-changes.md")
+	os.WriteFile(stale, []byte("Removed: Anthropic\n"), 0o644)
+	if err := runScanner([]string{fx, "--out", out}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Errorf("L2: stale changes file kept (%v)", err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(out, "ai-subprocessors.json"))
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	if m["tool_version"] == nil || m["rules_version"] == nil {
+		t.Fatalf("M6: versions missing: tool %v rules %v", m["tool_version"], m["rules_version"])
+	}
+	var kept []any
+	for _, p := range m["providers"].([]any) {
+		if p.(map[string]any)["id"] != "pinecone" {
+			kept = append(kept, p)
+		}
+	}
+	m["providers"] = kept
+	delete(m, "rules_version") // a v0.1.x baseline
+	prev := filepath.Join(t.TempDir(), "prev.json")
+	b, _ := json.Marshal(m)
+	os.WriteFile(prev, b, 0o644)
+	stdout.Reset()
+	if err := runScanner([]string{"--out", out, "--diff", prev, "--fail-on-added", fx}, &stdout); err != nil {
+		t.Fatalf("M6: reclassified vendor failed the gate: %v", err)
+	}
+	if !strings.Contains(stdout.String(), "added (scanner update): Pinecone") {
+		t.Errorf("M6: stdout = %q", stdout.String())
+	}
+}
+
+// TestScannerHelpAndBinaryCollision: --help names the command, and the
+// default --out falls back to diasso-scan-report when ./diasso-scan is a
+// file (the downloaded binary), instead of failing on mkdir.
+func TestScannerHelpAndBinaryCollision(t *testing.T) {
+	f, err := os.Create(filepath.Join(t.TempDir(), "help"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr := os.Stderr
+	os.Stderr = f // flag prints usage to os.Stderr
+	err = runScanner([]string{"--help"}, io.Discard)
+	os.Stderr = stderr
+	f.Close()
+	if !errors.Is(err, flag.ErrHelp) {
+		t.Fatalf("--help: %v", err)
+	}
+	help, _ := os.ReadFile(f.Name())
+	if want := "Usage: diasso-scan [PATH]"; !strings.HasPrefix(string(help), want) {
+		t.Fatalf("--help starts %q, want %q", help[:min(len(help), 40)], want)
+	}
+
+	fx, err := filepath.Abs(filepath.Join("internal", "scanner", "testdata", "python-app"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("diasso-scan", []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var stdout bytes.Buffer
+	if err := runScanner([]string{fx}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join("diasso-scan-report", "ai-subprocessors.json")); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "-> diasso-scan-report") {
+		t.Fatalf("summary does not name the fallback dir:\n%s", stdout.String())
+	}
+	// An explicit --out that is a file still fails.
+	if err := runScanner([]string{fx, "--out", "diasso-scan"}, &stdout); err == nil {
+		t.Fatal("explicit --out onto a file: want an error")
+	}
+}
+
+// TestScannerFeedbackHint: the "wrong or missing row" link is the last line
+// of a run on a terminal, and never reaches piped stdout, --version or the reports.
+func TestScannerFeedbackHint(t *testing.T) {
+	fx := filepath.Join("internal", "scanner", "testdata", "python-app")
+	out := t.TempDir()
+	var piped bytes.Buffer
+	if err := runScanner([]string{fx, "--out", out}, &piped); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(piped.String(), "issues/new") {
+		t.Fatalf("hint leaked into piped stdout:\n%s", piped.String())
+	}
+	files, _ := os.ReadDir(out)
+	for _, f := range files {
+		if b, _ := os.ReadFile(filepath.Join(out, f.Name())); bytes.Contains(b, []byte("issues/new")) {
+			t.Fatalf("hint leaked into %s", f.Name())
+		}
+	}
+
+	orig := onTerminal
+	onTerminal = func(io.Writer) bool { return true }
+	defer func() { onTerminal = orig }()
+	for _, args := range [][]string{
+		{fx, "--out", t.TempDir()},
+		{fx, "--out", t.TempDir(), "--diff", filepath.Join(out, "ai-subprocessors.json")},
+	} {
+		var tty bytes.Buffer
+		if err := runScanner(args, &tty); err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSpace(tty.String()), "\n")
+		if len(lines) < 2 || lines[len(lines)-1] != feedbackHint || strings.Count(tty.String(), feedbackHint) != 1 {
+			t.Fatalf("%v: want the hint once, as the last line:\n%s", args, tty.String())
+		}
+	}
+	var ver bytes.Buffer
+	if err := runScanner([]string{"--version"}, &ver); err != nil || strings.Contains(ver.String(), "issues/new") {
+		t.Fatalf("--version: %v %q", err, ver.String())
+	}
+}
+
+// --cyclonedx writes the AI-BOM with the commit and version; a run without it
+// removes the stale one.
+func TestScannerCycloneDX(t *testing.T) {
+	fx := filepath.Join("internal", "scanner", "testdata", "python-app")
+	out := t.TempDir()
+	if err := runScanner([]string{fx, "--out", out, "--commit", "abc123", "--cyclonedx"}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "ai-bom.cdx.json"))
+	if err != nil || !bytes.Contains(b, []byte(`"specVersion": "1.6"`)) || !bytes.Contains(b, []byte(`"value": "abc123"`)) {
+		t.Fatalf("ai-bom.cdx.json: err=%v\n%.400s", err, b)
+	}
+	if err := runScanner([]string{fx, "--out", out}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "ai-bom.cdx.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stale ai-bom.cdx.json kept: %v", err)
+	}
+}

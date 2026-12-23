@@ -52,4 +52,4 @@ jobs:
       # Run this repo's action on a test fixture, as a user's workflow would.
       - uses: ./
         with:
-          path: internal/aiinv/testdata/python-app
+          path: internal/scanner/testdata/python-app

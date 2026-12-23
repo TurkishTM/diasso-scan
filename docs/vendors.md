@@ -1,6 +1,6 @@
 # Vendors Diasso Scan knows
 
-This table is generated from the rule table in `internal/aiinv/rules.go`, and a test keeps the two in sync. Libraries and self-hosted runtimes are listed in the report but they aren't subprocessors: they run in your own infrastructure.
+This table is generated from the rule table in `internal/scanner/rules.go`, and a test keeps the two in sync. Libraries and self-hosted runtimes are listed in the report but they aren't subprocessors: they run in your own infrastructure.
 
 <!-- vendors:start -->
 | Category | Count | Vendors |
@@ -14,4 +14,4 @@ This table is generated from the rule table in `internal/aiinv/rules.go`, and a 
 | Self-hosted runtimes (listed, not subprocessors) | 6 | Hugging Face models run locally, llama.cpp (self-hosted), Local / self-hosted OpenAI-compatible server, Ollama (self-hosted), Text Generation Inference (self-hosted), vLLM (self-hosted) |
 <!-- vendors:end -->
 
-Missing one? Open an issue with the [wrong-row form](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml), or send a PR that adds an entry to `internal/aiinv/rules.go` with a test.
+Missing one? Open an issue with the [wrong-row form](https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml), or send a PR that adds an entry to `internal/scanner/rules.go` with a test.

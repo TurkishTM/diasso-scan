@@ -27,7 +27,7 @@ func (g *globList) Set(v string) error {
 }
 
 func main() {
-	err := runAIInventory(os.Args[1:], os.Stdout)
+	err := runScanner(os.Args[1:], os.Stdout)
 	switch {
 	case err == nil, errors.Is(err, flag.ErrHelp):
 	case errors.Is(err, errNewSubprocessor):

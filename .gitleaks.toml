@@ -6,7 +6,7 @@ useDefault = true
 [[allowlists]]
 description = "fake fixture values"
 regexes = [
-  '''^LANGCHAIN_TRACING_V2=true$''', # internal/aiinv/testdata/python-app/.env.example
-  '''s3cr3t-Passw0rd''',             # internal/aiinv/regress_test.go fake DB password
+  '''^LANGCHAIN_TRACING_V2=true$''', # internal/scanner/testdata/python-app/.env.example
+  '''s3cr3t-Passw0rd''',             # internal/scanner/regress_test.go fake DB password
   '''^synap402\.com\.$''',            # examples/fabric: a provider host name read as a generic key
 ]

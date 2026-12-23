@@ -14,7 +14,7 @@ Never paste API keys, `.env` values or private code into an issue. If a report l
 
 ## Add a vendor
 
-Vendors live in one table, `providers` in [`internal/aiinv/rules.go`](internal/aiinv/rules.go). A new vendor is one entry:
+Vendors live in one table, `providers` in [`internal/scanner/rules.go`](internal/scanner/rules.go). A new vendor is one entry:
 
 ```go
 {ID: "example", Name: "Example AI", Kind: "llm",
@@ -27,9 +27,9 @@ Vendors live in one table, `providers` in [`internal/aiinv/rules.go`](internal/a
 
 Kinds: `llm`, `web` (search and page-reading APIs), `vector-db`, `observability`, `framework` (libraries, not subprocessors) and `self-hosted`.
 
-The vendor table in the README is generated from this list. After adding a vendor, refresh it with `AIINV_UPDATE_README=1 go test ./internal/aiinv -run TestReadmeVendorTable`; CI fails while they differ.
+The vendor table in the README is generated from this list. After adding a vendor, refresh it with `SCANNER_UPDATE_README=1 go test ./internal/scanner -run TestReadmeVendorTable`; CI fails while they differ.
 
-Every rule needs a test. Copy a case from `internal/aiinv/regress5_test.go`: a few lines of fake source that call the vendor, and the tier you expect (`TierCalled` when product code builds a client or sends a request). Add a second case for a mention that must *not* count, if the vendor's name or host is easy to confuse. Use fake keys only.
+Every rule needs a test. Copy a case from `internal/scanner/regress5_test.go`: a few lines of fake source that call the vendor, and the tier you expect (`TierCalled` when product code builds a client or sends a request). Add a second case for a mention that must *not* count, if the vendor's name or host is easy to confuse. Use fake keys only.
 
 If the vendor's host is in `nonAIHostRe` in `scan.go` (search APIs are listed there so they are not reported as unknown AI endpoints), remove it from that list in the same change.
 

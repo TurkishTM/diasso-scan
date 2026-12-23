@@ -1,0 +1,294 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/diasso-dev/diasso-scan/internal/scanner"
+)
+
+// errNewSubprocessor is returned by --fail-on-added when the diff adds a provider.
+var errNewSubprocessor = errors.New("new AI subprocessor added since the previous inventory")
+
+// runScanner scans a repository for AI/LLM providers and writes
+// ai-subprocessors.json, AI-SUBPROCESSORS.md and ai-questionnaire-draft.md.
+// Local only: it reads files and writes the reports, nothing else.
+func runScanner(args []string, stdout io.Writer) error {
+	// ponytail: `mcp` as the first word is the MCP server; scan a folder named
+	// mcp as ./mcp.
+	if len(args) > 0 && args[0] == "mcp" {
+		return runMCP(args[1:], os.Stdin, stdout)
+	}
+	fset := flag.NewFlagSet("diasso-scan", flag.ContinueOnError)
+	version := fset.Bool("version", false, "print the version and exit")
+	out := fset.String("out", "diasso-scan", "directory to write the reports into")
+	repo := fset.String("repo", "", "repository name shown in the reports (default: the scanned directory name); github.com/owner/name with --commit links the evidence to GitHub")
+	commit := fset.String("commit", "", "commit sha recorded in the reports")
+	diff := fset.String("diff", "", "previous ai-subprocessors.json: also write ai-subprocessors-changes.md listing added/removed providers")
+	cyclonedx := fset.Bool("cyclonedx", false, "also write "+scanner.CycloneDXName+", a CycloneDX 1.6 AI-BOM (vendors as services, models, AI packages, with file:line evidence)")
+	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
+	fset.Usage = func() {
+		fmt.Fprintf(fset.Output(), "Usage: diasso-scan [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
+		fset.PrintDefaults()
+	}
+	var ignore globList
+	fset.Var(&ignore, "ignore", "skip paths whose repo-relative path matches this shell glob (path.Match; a matching directory skips its subtree); repeatable and comma-separated")
+	// Accept flags after the path too (`diasso-scan . --out x`).
+	var pos []string
+	for rest := args; ; {
+		if err := fset.Parse(rest); err != nil {
+			return err
+		}
+		if fset.NArg() == 0 {
+			break
+		}
+		pos = append(pos, fset.Arg(0))
+		rest = fset.Args()[1:]
+	}
+	toolVersion := buildVersion()
+	if *version {
+		fmt.Fprintf(stdout, "diasso-scan %s\n", toolVersion)
+		return nil
+	}
+	if *failOnAdded && *diff == "" {
+		return errors.New("--fail-on-added needs --diff PREVIOUS.json")
+	}
+	if len(pos) > 1 {
+		return fmt.Errorf("one path at most, got %d", len(pos))
+	}
+	root := "."
+	if len(pos) == 1 {
+		root = pos[0]
+	}
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	if st, err := os.Stat(abs); errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: no such path", root)
+	} else if err != nil {
+		return err
+	} else if !st.IsDir() {
+		return fmt.Errorf("%s: not a directory", root)
+	}
+	// Report paths are always slash paths, and path.Match reads `\` as an
+	// escape, so a Windows-style `app\api\*` would silently match nothing.
+	for i, g := range ignore {
+		ignore[i] = strings.ReplaceAll(g, `\`, "/")
+		if _, err := path.Match(ignore[i], ""); err != nil {
+			return fmt.Errorf("--ignore %q: %v", g, err)
+		}
+	}
+	var prev *scanner.Inventory
+	if *diff != "" { // read before writing: --diff may point into --out
+		if prev, err = scanner.ReadJSON(*diff); err != nil {
+			return err
+		}
+	}
+	// The default --out collides with the release binary when both sit in one
+	// folder (curl + tar, then `./diasso-scan .`): write next to it instead.
+	outSet := false
+	fset.Visit(func(f *flag.Flag) { outSet = outSet || f.Name == "out" })
+	if fi, err := os.Stat(*out); !outSet && err == nil && !fi.IsDir() {
+		*out = "diasso-scan-report"
+		fmt.Fprintf(os.Stderr, "diasso-scan: ./diasso-scan is a file (the binary?), so the reports go to ./%s\n", *out)
+	}
+	// Never inventory the report directory itself.
+	if outAbs, err := filepath.Abs(*out); err == nil {
+		if rel, err := filepath.Rel(abs, outAbs); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+			ignore = append(ignore, filepath.ToSlash(rel))
+		}
+	}
+	if home, _ := os.UserHomeDir(); abs == filepath.Dir(abs) || abs == home {
+		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %s is not a repository; scanning every file below it can take hours\n", abs)
+	}
+	var seen atomic.Int64
+	every := 30 * time.Second // off a terminal (CI, pipes) too, so a long scan never looks hung
+	if st, err := os.Stderr.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
+		every = 5 * time.Second // ponytail: char device = terminal (or /dev/null, where the lines are harmless)
+	}
+	stop := progress(os.Stderr, every, &seen)
+	inv, err := scanner.ScanProgress(abs, ignore, &seen)
+	stop()
+	if err != nil {
+		return err
+	}
+	inv.Repo, inv.Commit, inv.ToolVersion = *repo, *commit, toolVersion
+	if inv.Repo == "" {
+		inv.Repo = filepath.Base(abs)
+	}
+	if err := scanner.WriteAll(abs, *out, inv); err != nil {
+		return err
+	}
+	if *cyclonedx {
+		if err := scanner.WriteFile(*out, scanner.CycloneDXName, func(w io.Writer) error { return scanner.WriteCycloneDX(w, inv) }); err != nil {
+			return err
+		}
+	} else if fi, err := os.Lstat(filepath.Join(*out, scanner.CycloneDXName)); err == nil && fi.Mode().IsRegular() {
+		// an AI-BOM from an earlier run would contradict this report
+		if err := os.Remove(filepath.Join(*out, scanner.CycloneDXName)); err != nil {
+			return err
+		}
+	}
+	if onTerminal(stdout) { // people only: pipes, CI logs and the Action's parsed output stay as they were
+		defer fmt.Fprintln(stdout, feedbackHint)
+	}
+	subs, check, byok, width := 0, 0, 0, 32
+	for _, p := range inv.Providers {
+		if p.Subprocessor {
+			width = max(width, len(p.Name))
+		}
+	}
+	for _, p := range inv.Providers {
+		switch {
+		case p.Tier == scanner.TierCustomerKey:
+			byok++
+		case !p.Subprocessor && p.Tier != scanner.TierCalled && p.Kind != "framework" && p.Kind != "self-hosted" && !scanner.IsLocal(p.ID):
+			check++
+		}
+		if p.Subprocessor {
+			subs++
+			models := strings.Join(p.Models, ", ")
+			if models == "" {
+				models = "-"
+			}
+			fmt.Fprintf(stdout, "%-*s %4d refs  %s\n", width, p.Name, p.Evidence, models)
+		}
+	}
+	skipped := ""
+	if inv.SkippedByType > 0 {
+		skipped = fmt.Sprintf(" (%d skipped by type)", inv.SkippedByType)
+	}
+	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned%s -> %s\n",
+		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), skipped, *out)
+	if inv.SizeLimited > 0 {
+		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %d file(s) over the size limits were skipped or cut short, so AI use in them may be missing: %s (see truncated in ai-subprocessors.json)\n", inv.SizeLimited, strings.ReplaceAll(strings.Join(scanner.SizeSkipped(inv, 3), ", "), "`", ""))
+	}
+	if n := inv.SkippedBinary + inv.Unreadable; n > 0 {
+		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %d unreadable, %d skipped as binary content; AI use in them is not in the report (see truncated in ai-subprocessors.json)\n", inv.Unreadable, inv.SkippedBinary)
+	}
+	changes := filepath.Join(*out, "ai-subprocessors-changes.md")
+	if prev == nil { // a stale changes file would contradict this report (QA-1219 L2)
+		if fi, err := os.Lstat(changes); err == nil && fi.Mode().IsRegular() {
+			if err := os.Remove(changes); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if n := scanner.VersionNote(prev, inv); n != "" {
+		fmt.Fprintf(os.Stderr, "diasso-scan: note: %s\n", n)
+	}
+	ch := scanner.Diff(prev, inv)
+	if err := scanner.WriteFile(*out, "ai-subprocessors-changes.md", func(w io.Writer) error { return scanner.WriteChanges(w, prev, inv, ch) }); err != nil {
+		return err
+	}
+	added := false
+	for _, c := range ch {
+		fmt.Fprintf(stdout, "%s: %s %s\n", c.OpText(), c.Provider.Name, strings.Join(c.Models, " "))
+		added = added || strings.HasPrefix(c.Op, "added") && !c.Reclassified
+	}
+	if len(ch) == 0 {
+		fmt.Fprintln(stdout, "no AI subprocessor changes")
+	}
+	if added && *failOnAdded {
+		return errNewSubprocessor
+	}
+	return nil
+}
+
+// releaseVersion overrides the stamped version: scripts/regen_examples.sh
+// builds with -ldflags "-X main.releaseVersion=vX.Y.Z" so the example reports
+// carry the version they are released with.
+var releaseVersion string
+
+// buildVersion is the module version go install / the release build stamped.
+func buildVersion() string {
+	if releaseVersion != "" {
+		return releaseVersion
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
+		return bi.Main.Version
+	}
+	return "(devel)"
+}
+
+// runMCP serves the scanner as MCP tools on stdin/stdout. dirs are the
+// directories the tools may scan (default: the working directory); the
+// client's MCP roots are allowed too.
+func runMCP(dirs []string, stdin io.Reader, stdout io.Writer) error {
+	for _, d := range dirs {
+		if strings.HasPrefix(d, "-") {
+			fmt.Fprintf(os.Stderr, "Usage: diasso-scan mcp [DIR...]\n\nRuns an MCP server on stdio for coding agents (Claude Code, Cursor, VS Code).\nTools: scan_ai_vendors, ai_subprocessor_table, ai_questionnaire_draft.\nDIR: directories the tools may scan (default: the current directory). Read-only.\n")
+			if d == "-h" || d == "-help" || d == "--help" {
+				return nil
+			}
+			return fmt.Errorf("mcp: unknown flag %s", d)
+		}
+	}
+	if len(dirs) == 0 { // the working directory, unless the client started us in / or $HOME (then only its MCP roots)
+		wd, _ := os.Getwd()
+		if home, _ := os.UserHomeDir(); wd != "" && wd != filepath.Dir(wd) && wd != home {
+			dirs = []string{wd}
+		}
+	}
+	if onTerminal(os.Stdin) {
+		fmt.Fprintln(os.Stderr, "diasso-scan: MCP server on stdio, waiting for a client (Ctrl-D to quit). To scan a folder named mcp, run: diasso-scan ./mcp")
+	}
+	return scanner.ServeMCP(stdin, stdout, dirs, buildVersion())
+}
+
+// feedbackHint is the last stdout line of a scan run on a terminal.
+const feedbackHint = "Wrong or missing row? https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml"
+
+// onTerminal reports whether w is a terminal; a var so tests can fake one.
+// Same char-device check as the progress interval (main.go's isTTY is not in
+// the public export). ponytail: /dev/null counts too, where the line is harmless.
+var onTerminal = func(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
+// plural returns "1 file", "2 files".
+func plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
+}
+
+// progress prints a line to w every interval until the returned stop is
+// called, so a long scan on a big repo does not look hung.
+func progress(w io.Writer, every time.Duration, files *atomic.Int64) (stop func()) {
+	start := time.Now()
+	done := make(chan struct{})
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				fmt.Fprintf(w, "diasso-scan: still scanning, %d files read in %s\n", files.Load(), time.Since(start).Round(time.Second))
+			}
+		}
+	}()
+	return func() { close(done); <-finished }
+}
