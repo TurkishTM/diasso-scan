@@ -2,7 +2,17 @@
 
 This component adds a job that downloads a diasso-scan release, checks it against its `checksums.txt` and scans your checkout. Reports stay in your pipeline as a job artifact.
 
-Add this to `.gitlab-ci.yml`:
+It's in the [GitLab CI/CD Catalog](https://gitlab.com/explore/catalog/diasso-dev1/diasso-scan-ci). On GitLab.com, add this to `.gitlab-ci.yml`:
+
+```yaml
+include:
+  - component: gitlab.com/diasso-dev1/diasso-scan-ci/diasso-scan@0.5.10
+    inputs:
+      baseline: .gitlab/ai-subprocessors.json   # optional: a committed baseline
+      fail-on-added: true                       # optional: fail an MR that adds a vendor
+```
+
+Self-managed GitLab can't see that catalog, so use `remote:` there. It pulls the template from GitHub:
 
 ```yaml
 include:
