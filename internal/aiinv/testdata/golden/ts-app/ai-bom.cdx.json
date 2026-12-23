@@ -1,0 +1,495 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:24972e07-59e9-5081-880f-16fcadb72c51",
+  "version": 1,
+  "metadata": {
+    "timestamp": "1970-01-01T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "diasso-scan",
+          "externalReferences": [
+            {
+              "type": "vcs",
+              "url": "https://github.com/diasso-dev/diasso-scan"
+            }
+          ]
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "repo:fixture/ts-app",
+      "name": "fixture/ts-app"
+    },
+    "properties": [
+      {
+        "name": "diasso:rules-version",
+        "value": "13"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:google-gemini/gemini-2.5-flash",
+      "name": "gemini-2.5-flash",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/gemini.ts",
+            "line": 6,
+            "additionalContext": "call: generateContent"
+          },
+          {
+            "location": "src/gemini.ts",
+            "line": 7,
+            "additionalContext": "model: gemini-2.5-flash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "google-gemini"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:openai/gpt-4o",
+      "name": "gpt-4o",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/chat.ts",
+            "line": 7,
+            "additionalContext": "call: streamText"
+          },
+          {
+            "location": "src/chat.ts",
+            "line": 8,
+            "additionalContext": "model: gpt-4o"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:openrouter/meta-llama/llama-3.1-70b-instruct",
+      "name": "meta-llama/llama-3.1-70b-instruct",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/router.ts",
+            "line": 9,
+            "additionalContext": "call: chat.completions.create"
+          },
+          {
+            "location": "src/router.ts",
+            "line": 10,
+            "additionalContext": "model: meta-llama/llama-3.1-70b-instruct"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "openrouter"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40ai-sdk/openai",
+      "name": "@ai-sdk/openai",
+      "purl": "pkg:npm/%40ai-sdk/openai",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package.json",
+            "line": 5,
+            "additionalContext": "dependency: @ai-sdk/openai"
+          },
+          {
+            "location": "src/chat.ts",
+            "line": 2,
+            "additionalContext": "import: @ai-sdk/openai"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40google/genai",
+      "name": "@google/genai",
+      "purl": "pkg:npm/%40google/genai",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package.json",
+            "line": 7,
+            "additionalContext": "dependency: @google/genai"
+          },
+          {
+            "location": "src/gemini.ts",
+            "line": 1,
+            "additionalContext": "import: @google/genai"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "google-gemini"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40qdrant/js-client-rest",
+      "name": "@qdrant/js-client-rest",
+      "purl": "pkg:npm/%40qdrant/js-client-rest",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package.json",
+            "line": 8,
+            "additionalContext": "dependency: @qdrant/js-client-rest"
+          },
+          {
+            "location": "src/vectors.ts",
+            "line": 1,
+            "additionalContext": "import: @qdrant/js-client-rest"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "qdrant"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/ai",
+      "name": "ai",
+      "purl": "pkg:npm/ai",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package.json",
+            "line": 4,
+            "additionalContext": "dependency: ai"
+          },
+          {
+            "location": "src/chat.ts",
+            "line": 1,
+            "additionalContext": "import: ai"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "mentioned"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "vercel-ai-sdk"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/openai",
+      "name": "openai",
+      "purl": "pkg:npm/openai",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package.json",
+            "line": 6,
+            "additionalContext": "dependency: openai"
+          },
+          {
+            "location": "src/router.ts",
+            "line": 1,
+            "additionalContext": "import: openai"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "openrouter"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "bom-ref": "service:google-gemini",
+      "name": "Google Gemini API",
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "health information",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "images",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "llm"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "chat / text generation"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "file-or-image-input"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/gemini.ts:3 env: GEMINI_API_KEY"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/gemini.ts:3 vendor-call: GoogleGenAI()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/gemini.ts:6 call: generateContent"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:openai",
+      "name": "OpenAI",
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "email addresses",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "llm"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "chat / text generation"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "streaming"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "tool-calling"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/chat.ts:5 prompt-field: userEmail"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/chat.ts:7 call: streamText"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/chat.ts:8 vendor-call: openai()"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:openrouter",
+      "name": "OpenRouter",
+      "description": "Gateway: forwards prompts to the upstream model vendor it routes to.",
+      "endpoints": [
+        "openrouter.ai"
+      ],
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "llm"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "chat / text generation"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "zdr-requested"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/router.ts:3 vendor-call: OpenAI() base URL openrouter.ai"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/router.ts:4 endpoint: openrouter.ai"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/router.ts:5 env: OPENROUTER_API_KEY"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/router.ts:9 call: chat.completions.create"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/router.ts:12 flag: zdr-requested"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:qdrant",
+      "name": "Qdrant",
+      "description": "Can be self-hosted: a subprocessor only if you use Qdrant Cloud.",
+      "endpoints": [
+        "abc-123.eu-central.aws.cloud.qdrant.io"
+      ],
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "vector-db"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "retrieval"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/vectors.ts:3 endpoint: abc-123.eu-central.aws.cloud.qdrant.io"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/vectors.ts:3 vendor-call: QdrantClient()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "src/vectors.ts:6 call: search(\"docs\", { vector"
+        }
+      ]
+    }
+  ]
+}

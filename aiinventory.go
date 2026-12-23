@@ -35,6 +35,7 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	repo := fset.String("repo", "", "repository name shown in the reports (default: the scanned directory name); github.com/owner/name with --commit links the evidence to GitHub")
 	commit := fset.String("commit", "", "commit sha recorded in the reports")
 	diff := fset.String("diff", "", "previous ai-subprocessors.json: also write ai-subprocessors-changes.md listing added/removed providers")
+	cyclonedx := fset.Bool("cyclonedx", false, "also write "+aiinv.CycloneDXName+", a CycloneDX 1.6 AI-BOM (vendors as services, models, AI packages, with file:line evidence)")
 	failOnAdded := fset.Bool("fail-on-added", false, "with --diff, exit 3 when a provider was added, as a subprocessor, unlisted endpoint or customer-key provider (CI change-notice gate)")
 	fset.Usage = func() {
 		fmt.Fprintf(fset.Output(), "Usage: diasso-scan [PATH] [flags]\n\nScans PATH (default: the current directory) and writes the reports into --out.\n\nFlags:\n")
@@ -128,6 +129,16 @@ func runAIInventory(args []string, stdout io.Writer) error {
 	}
 	if err := aiinv.WriteAll(abs, *out, inv); err != nil {
 		return err
+	}
+	if *cyclonedx {
+		if err := aiinv.WriteFile(*out, aiinv.CycloneDXName, func(w io.Writer) error { return aiinv.WriteCycloneDX(w, inv) }); err != nil {
+			return err
+		}
+	} else if fi, err := os.Lstat(filepath.Join(*out, aiinv.CycloneDXName)); err == nil && fi.Mode().IsRegular() {
+		// an AI-BOM from an earlier run would contradict this report
+		if err := os.Remove(filepath.Join(*out, aiinv.CycloneDXName)); err != nil {
+			return err
+		}
 	}
 	if onTerminal(stdout) { // people only: pipes, CI logs and the Action's parsed output stay as they were
 		defer fmt.Fprintln(stdout, feedbackHint)

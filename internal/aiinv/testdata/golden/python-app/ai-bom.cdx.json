@@ -1,0 +1,647 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:f8cb622f-d33a-5323-ba89-ad685b02607b",
+  "version": 1,
+  "metadata": {
+    "timestamp": "1970-01-01T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "diasso-scan",
+          "externalReferences": [
+            {
+              "type": "vcs",
+              "url": "https://github.com/diasso-dev/diasso-scan"
+            }
+          ]
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "repo:fixture/python-app",
+      "name": "fixture/python-app"
+    },
+    "properties": [
+      {
+        "name": "diasso:rules-version",
+        "value": "13"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:bedrock/eu.anthropic.claude-3-haiku-20240307-v1:0",
+      "name": "eu.anthropic.claude-3-haiku-20240307-v1:0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/bedrock.py",
+            "line": 10,
+            "additionalContext": "call: invoke_model"
+          },
+          {
+            "location": "app/bedrock.py",
+            "line": 11,
+            "additionalContext": "model: eu.anthropic.claude-3-haiku-20240307-v1:0"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "bedrock"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:anthropic/claude-sonnet-4-5",
+      "name": "claude-sonnet-4-5",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/claude.py",
+            "line": 7,
+            "additionalContext": "call: messages.stream"
+          },
+          {
+            "location": "app/claude.py",
+            "line": 8,
+            "additionalContext": "model: claude-sonnet-4-5"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "anthropic"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:openai/gpt-4o-mini",
+      "name": "gpt-4o-mini",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/llm.py",
+            "line": 15,
+            "additionalContext": "call: chat.completions.create"
+          },
+          {
+            "location": "app/llm.py",
+            "line": 16,
+            "additionalContext": "model: gpt-4o-mini"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:openai/gpt-4o-mini-2024-07-18",
+      "name": "gpt-4o-mini-2024-07-18",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/finetune.py",
+            "line": 8,
+            "additionalContext": "call: fine_tuning.jobs.create"
+          },
+          {
+            "location": "app/finetune.py",
+            "line": 8,
+            "additionalContext": "model: gpt-4o-mini-2024-07-18"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:openai/text-embedding-3-small",
+      "name": "text-embedding-3-small",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/rag.py",
+            "line": 10,
+            "additionalContext": "call: embeddings.create"
+          },
+          {
+            "location": "app/rag.py",
+            "line": 10,
+            "additionalContext": "model: text-embedding-3-small"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        },
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/anthropic",
+      "name": "anthropic",
+      "purl": "pkg:pypi/anthropic",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "requirements.txt",
+            "line": 2,
+            "additionalContext": "dependency: anthropic"
+          },
+          {
+            "location": "app/claude.py",
+            "line": 1,
+            "additionalContext": "import: anthropic"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "anthropic"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/langchain",
+      "name": "langchain",
+      "purl": "pkg:pypi/langchain",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "requirements.txt",
+            "line": 5,
+            "additionalContext": "dependency: langchain"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "mentioned"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "langchain"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/langsmith",
+      "name": "langsmith",
+      "purl": "pkg:pypi/langsmith",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "requirements.txt",
+            "line": 6,
+            "additionalContext": "dependency: langsmith"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "mentioned"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "langsmith"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/openai",
+      "name": "openai",
+      "purl": "pkg:pypi/openai",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "requirements.txt",
+            "line": 1,
+            "additionalContext": "dependency: openai"
+          },
+          {
+            "location": "app/finetune.py",
+            "line": 1,
+            "additionalContext": "import: openai"
+          },
+          {
+            "location": "app/llm.py",
+            "line": 4,
+            "additionalContext": "import: openai"
+          },
+          {
+            "location": "app/rag.py",
+            "line": 1,
+            "additionalContext": "import: openai"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "openai"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pinecone",
+      "name": "pinecone",
+      "purl": "pkg:pypi/pinecone",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "requirements.txt",
+            "line": 4,
+            "additionalContext": "dependency: pinecone"
+          },
+          {
+            "location": "app/rag.py",
+            "line": 2,
+            "additionalContext": "import: pinecone"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:provider",
+          "value": "pinecone"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "bom-ref": "service:bedrock",
+      "name": "Amazon Bedrock",
+      "x-trust-boundary": true,
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "llm"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "chat / text generation"
+        },
+        {
+          "name": "diasso:region",
+          "value": "eu (cross-region inference profile)"
+        },
+        {
+          "name": "diasso:region",
+          "value": "eu-west-1"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/bedrock.py:5 region: eu-west-1"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/bedrock.py:5 vendor-call: client(\"bedrock-runtime\""
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/bedrock.py:10 call: invoke_model"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:anthropic",
+      "name": "Anthropic",
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "conversation history",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "llm"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "chat / text generation"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "end-user-id"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "streaming"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": ".env.example:3 env: ANTHROPIC_API_KEY"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/claude.py:3 vendor-call: Anthropic()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/claude.py:7 call: messages.stream"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:openai",
+      "name": "OpenAI",
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "customer business data",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "email addresses",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "support tickets",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        },
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "llm"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "chat / text generation"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "embeddings"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "file upload"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "fine-tuning"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "end-user-id"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "file-upload"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "file-upload:fine-tune"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "fine-tune-upload"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "store:false"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "tool-calling"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": ".env.example:2 env: OPENAI_API_KEY"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/finetune.py:3 vendor-call: OpenAI()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/finetune.py:7 call: files.create"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/finetune.py:8 call: fine_tuning.jobs.create"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/llm.py:7 env: OPENAI_API_KEY"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/llm.py:7 vendor-call: OpenAI()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/llm.py:13 prompt-field: ticket.body"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/llm.py:13 prompt-field: ticket.customer_email"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/llm.py:15 call: chat.completions.create"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/rag.py:4 vendor-call: OpenAI()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/rag.py:10 call: embeddings.create"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:pinecone",
+      "name": "Pinecone",
+      "x-trust-boundary": true,
+      "data": [
+        {
+          "flow": "inbound",
+          "classification": "user prompts / messages",
+          "description": "guessed from the names of fields the code sends to this vendor"
+        }
+      ],
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "called-in-code"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "true"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "vector-db"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "retrieval"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "vector storage"
+        },
+        {
+          "name": "diasso:flag",
+          "value": "tenant-scoped"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": ".env.example:4 env: PINECONE_API_KEY"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/rag.py:5 vendor-call: Pinecone()"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/rag.py:11 call: upsert"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": "app/rag.py:15 call: query(vector"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:langsmith",
+      "name": "LangSmith",
+      "description": "Tracing: receives prompts and model outputs when tracing is enabled.",
+      "x-trust-boundary": true,
+      "properties": [
+        {
+          "name": "diasso:tier",
+          "value": "mentioned"
+        },
+        {
+          "name": "diasso:subprocessor",
+          "value": "false"
+        },
+        {
+          "name": "diasso:kind",
+          "value": "observability"
+        },
+        {
+          "name": "diasso:reason",
+          "value": "declared dependencies, env template names only; no client call found in product code"
+        },
+        {
+          "name": "diasso:purpose",
+          "value": "LLM tracing / logging of prompts and outputs"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": ".env.example:5 env: LANGCHAIN_TRACING_V2"
+        },
+        {
+          "name": "diasso:evidence",
+          "value": ".env.example:6 env: LANGCHAIN_API_KEY"
+        }
+      ]
+    }
+  ]
+}

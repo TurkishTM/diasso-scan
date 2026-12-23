@@ -22,10 +22,16 @@ inputs:
   artifact-name:
     description: "Name of the uploaded artifact."
     default: "ai-subprocessors"
+  cyclonedx:
+    description: "Also write ai-bom.cdx.json, a CycloneDX 1.6 AI-BOM, into the reports and the artifact."
+    default: "false"
 outputs:
   badge:
     description: "Markdown for a README badge with the number of AI vendors called in code. Empty when the scan wrote no report."
     value: ${{ steps.inv.outputs.badge }}
+  cyclonedx:
+    description: "Path of ai-bom.cdx.json when the `cyclonedx` input is true and the scan wrote it. Empty otherwise."
+    value: ${{ steps.inv.outputs.cyclonedx }}
 runs:
   using: composite
   steps:
@@ -46,6 +52,7 @@ runs:
         IN_PREV: ${{ inputs.previous }}
         IN_FAIL: ${{ inputs.fail-on-added }}
         IN_REQUIRE: ${{ inputs.require-baseline }}
+        IN_CDX: ${{ inputs.cyclonedx }}
         GH_TOKEN: ${{ github.token }}
       run: |
         out="${IN_OUT:-$RUNNER_TEMP/diasso-scan}"
@@ -98,6 +105,7 @@ runs:
         fi
         if [ -n "$prev" ]; then args+=(--diff "$prev"); fi
         if [ "$IN_FAIL" = "true" ] && [ -n "$prev" ]; then args+=(--fail-on-added); fi
+        if [ "$IN_CDX" = "true" ]; then args+=(--cyclonedx); fi
         set +e
         "$RUNNER_TEMP/diasso-scan-cli" "${args[@]}" -- "$IN_PATH" > "$RUNNER_TEMP/diasso-scan.txt"
         rc=$?
@@ -111,6 +119,7 @@ runs:
         # Upload only reports diasso-scan wrote (0 = ok, 3 = subprocessor added).
         if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
           echo "out=$out" >> "$GITHUB_OUTPUT"
+          if [ "$IN_CDX" = "true" ] && [ -f "$out/ai-bom.cdx.json" ]; then echo "cyclonedx=$out/ai-bom.cdx.json" >> "$GITHUB_OUTPUT"; fi
           # README badge: a static shields.io line with the count of vendors called in code. It links to the
           # public scan of this repo; private repos and GitHub Enterprise link to the scanner instead.
           n="$(jq '[.providers[]? | select(.tier == "called-in-code")] | length' "$out/ai-subprocessors.json" 2>/dev/null)" || n=""

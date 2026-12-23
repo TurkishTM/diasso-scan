@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.4
+      - uses: diasso-dev/diasso-scan@v0.5.5
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -33,12 +33,14 @@ jobs:
 | `fail-on-added` | `false` | With `previous`: fail the job when a vendor is added. |
 | `require-baseline` | `false` | With `previous`: fail when the baseline file doesn't exist yet. |
 | `artifact-name` | `ai-subprocessors` | Name of the uploaded artifact. |
+| `cyclonedx` | `false` | Also write `ai-bom.cdx.json`, a CycloneDX 1.6 AI-BOM. It goes into the artifact with the other reports. |
 
 ## Outputs
 
 | Output | What it holds |
 |---|---|
 | `badge` | Markdown for a README badge with the number of AI vendors called in code. Empty when the scan wrote no report. |
+| `cyclonedx` | Path of `ai-bom.cdx.json` when `cyclonedx` is `true`. Empty otherwise. |
 
 ## What it does
 

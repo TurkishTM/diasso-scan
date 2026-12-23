@@ -6,7 +6,7 @@
   "files_scanned": 120,
   "code_files_analysed": 111,
   "files_skipped_by_type": 28,
-  "tool_version": "v0.5.4",
+  "tool_version": "v0.5.5",
   "rules_version": 13,
   "providers": [
     {

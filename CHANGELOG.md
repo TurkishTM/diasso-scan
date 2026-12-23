@@ -2,6 +2,17 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.5 (2026-12-23)
+
+This release adds a CycloneDX 1.6 AI-BOM as a fourth output. No rule changed, so rules stay at version 13 and a diff against a v0.5.4 baseline prints no rules note. Apart from the version in the header, the three reports match v0.5.4.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.5
+```
+
+- `--cyclonedx` also writes `ai-bom.cdx.json`, a CycloneDX 1.6 AI-BOM for SBOM tools such as Dependency-Track. Vendors are services, model ids are `machine-learning-model` components and AI packages are `library` components with a purl. Each entry keeps its file and line. The Action has a `cyclonedx` input and output for it. A test checks the file against the official 1.6 schema, and cyclonedx-cli 0.33.1 accepted the BOMs for our test apps and the three examples. See [usage](docs/usage.md#cyclonedx-ai-bom---cyclonedx).
+- The `diasso:tier` property keeps our split between a vendor the code calls and one it only mentions, so an SBOM tool can filter on it.
+
 ## v0.5.4 (2026-12-23)
 
 This release fixes 13 issues in what the scanner reads. @TurkishTM found two of them (#31, #32) by checking our MaxKB and NextChat reports line by line in #20. Thanks. We found the rest by scanning more open-source AI apps. Rules are at version 13, so a diff against a v0.5.3 baseline will say the rules changed.

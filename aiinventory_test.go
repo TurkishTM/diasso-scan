@@ -285,3 +285,23 @@ func TestAIInventoryFeedbackHint(t *testing.T) {
 		t.Fatalf("--version: %v %q", err, ver.String())
 	}
 }
+
+// --cyclonedx writes the AI-BOM with the commit and version; a run without it
+// removes the stale one.
+func TestAIInventoryCycloneDX(t *testing.T) {
+	fx := filepath.Join("internal", "aiinv", "testdata", "python-app")
+	out := t.TempDir()
+	if err := runAIInventory([]string{fx, "--out", out, "--commit", "abc123", "--cyclonedx"}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "ai-bom.cdx.json"))
+	if err != nil || !bytes.Contains(b, []byte(`"specVersion": "1.6"`)) || !bytes.Contains(b, []byte(`"value": "abc123"`)) {
+		t.Fatalf("ai-bom.cdx.json: err=%v\n%.400s", err, b)
+	}
+	if err := runAIInventory([]string{fx, "--out", out}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "ai-bom.cdx.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stale ai-bom.cdx.json kept: %v", err)
+	}
+}

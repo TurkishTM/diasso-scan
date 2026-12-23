@@ -1,0 +1,3 @@
+bom-1.6.schema.json is the CycloneDX 1.6 JSON schema, copied unchanged from
+https://github.com/CycloneDX/specification/blob/1.6/schema/bom-1.6.schema.json
+(Apache License 2.0, see LICENSE in this folder). Used only by cyclonedx_test.go.

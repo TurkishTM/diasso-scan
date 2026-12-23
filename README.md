@@ -55,7 +55,7 @@ It writes three files into `./diasso-scan/`:
 
 - `AI-SUBPROCESSORS.md` has one row per vendor with purpose, data sent, models, region and retention flags, then the evidence lines.
 - `ai-questionnaire-draft.md` has the draft answers. Each says whether the code answers it or a policy has to.
-- `ai-subprocessors.json` is the same thing for scripts ([schema](docs/usage.md#json-schema-diassoai-inventoryv1)). It isn't CycloneDX or SPDX.
+- `ai-subprocessors.json` is the same thing for scripts ([schema](docs/usage.md#json-schema-diassoai-inventoryv1)). It isn't CycloneDX or SPDX. For a CycloneDX 1.6 AI-BOM, add [`--cyclonedx`](docs/usage.md#cyclonedx-ai-bom---cyclonedx).
 
 Full, unedited reports for three public repos are in [`examples/`](examples/).
 
@@ -73,7 +73,7 @@ All flags are in [docs/usage.md](docs/usage.md).
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.5.4
+- uses: diasso-dev/diasso-scan@v0.5.5
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor

@@ -1,7 +1,7 @@
 # Usage
 
 ```
-diasso-scan [PATH] [--out DIR] [--repo NAME] [--commit SHA] [--ignore GLOB]
+diasso-scan [PATH] [--out DIR] [--repo NAME] [--commit SHA] [--ignore GLOB] [--cyclonedx]
              [--diff previous/ai-subprocessors.json [--fail-on-added]]
 diasso-scan mcp [DIR...]
 diasso-scan --version
@@ -16,6 +16,7 @@ PATH is a local checkout (default: the current directory), not a URL. Flags may 
 | `--commit SHA` | none | Commit recorded in the reports. |
 | `--ignore GLOB` | none | Skip repo-relative paths matching a shell glob (`path.Match`; a matching folder skips its subtree). Repeatable and comma-separated. Paths use `/`; a `\` is read as `/`, so `app\api\*` works too. |
 | `--diff FILE` | none | A previous `ai-subprocessors.json`. Also writes `ai-subprocessors-changes.md`. |
+| `--cyclonedx` | off | Also write `ai-bom.cdx.json`, a CycloneDX 1.6 AI-BOM (see below). A run without the flag deletes an old one from `--out`. |
 | `--fail-on-added` | off | With `--diff`: exit 3 when a vendor was added (as a subprocessor, unlisted endpoint or customer-key provider). |
 | `--version` | | Print the version and exit. |
 
@@ -54,6 +55,17 @@ Top level:
 `providers[]`: `id`, `name`, `kind` (`llm`, `web`, `vector-db`, `observability`, `framework`, `self-hosted`, `sandbox`), `subprocessor` (bool), `tier` (`called-in-code`, `unlisted-endpoint`, `customer-key`, `mentioned`), `reason` (why a mention is not confirmed), `note`, `purposes`, `models`, `regions`, `endpoints`, `data_categories`, `flags`, `files`, `evidence_count`.
 
 `findings[]`: `file`, `line`, `provider`, `kind` (`import`, `dependency`, `env`, `endpoint`, `host`, `vendor-call`, `call`, `model`, `region`, `flag`, `prompt-logging`), `match` (the matched token), `purpose`, `model`, `region`, `flags`, `data_categories`, `dev_only`.
+
+## CycloneDX AI-BOM (`--cyclonedx`)
+
+`ai-bom.cdx.json` holds the same inventory in CycloneDX 1.6 JSON. SBOM tools that read CycloneDX, such as Dependency-Track, can load it.
+
+- Each vendor is a `service`. Its `endpoints` are the hosts we found in code. A vendor from the scanner's table gets `x-trust-boundary: true` unless it runs on your own machines. We can't tell who runs an unlisted endpoint, so we leave the field out. `data` lists the data categories as `inbound` flows. They are a guess from field names. That's how the Markdown reports get them too.
+- Each model id is a `machine-learning-model` component.
+- Each AI package is a `library` component. It gets a purl when a manifest declares it and the scanner knows the ecosystem. Maven and Swift packages are the exception. The report drops their group, and a purl needs it.
+- Components keep file and line in `evidence.occurrences`. Services are different. CycloneDX gives them nowhere to put evidence, so each service lists `file:line kind: match` in its `diasso:evidence` properties.
+- `diasso:tier` is the tier from the JSON. From strongest to weakest: `called-in-code`, `customer-key`, `unlisted-endpoint`, `mentioned`. A library that reaches more than one vendor gets the strongest one. The rest of the `diasso:` properties copy the matching fields from the JSON. `metadata` has the scanner version, the rules version and the commit.
+- The `serialNumber` and `bom-ref` values come from the content. Scan the same code twice and you get the same file. Only `metadata.timestamp` changes, and `SOURCE_DATE_EPOCH` pins that too.
 
 ## Diffing across scanner versions
 

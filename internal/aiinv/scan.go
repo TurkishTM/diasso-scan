@@ -132,7 +132,7 @@ const disclaimer = clientConfirms + " Generated from source code. Code shows wha
 
 // OutputNames are the files Write produces; the walker skips them so a re-run
 // does not inventory its own report.
-var OutputNames = []string{"ai-subprocessors.json", "AI-SUBPROCESSORS.md", "ai-questionnaire-draft.md", "ai-subprocessors-changes.md"}
+var OutputNames = []string{"ai-subprocessors.json", "AI-SUBPROCESSORS.md", "ai-questionnaire-draft.md", "ai-subprocessors-changes.md", CycloneDXName}
 
 var skipDirs = map[string]bool{
 	".git": true, "node_modules": true, "vendor": true, "dist": true, "build": true, ".next": true, ".nuxt": true,

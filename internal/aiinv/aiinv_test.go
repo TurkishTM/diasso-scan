@@ -16,6 +16,7 @@ var update = flag.Bool("update", false, "rewrite golden files")
 // TestGolden scans each fixture repo (fake keys only, no values at all) and
 // compares the three outputs byte-for-byte with testdata/golden/<fixture>/.
 func TestGolden(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "0") // ai-bom.cdx.json timestamp
 	for _, fx := range []string{"python-app", "ts-app", "go-app", "gateway-app"} {
 		t.Run(fx, func(t *testing.T) {
 			inv, err := Scan(filepath.Join("testdata", fx), nil)
@@ -27,6 +28,7 @@ func TestGolden(t *testing.T) {
 				"ai-subprocessors.json":     WriteJSON,
 				"AI-SUBPROCESSORS.md":       WritePage,
 				"ai-questionnaire-draft.md": WriteQuestionnaire,
+				CycloneDXName:               WriteCycloneDX,
 			} {
 				var b bytes.Buffer
 				if err := fn(&b, inv); err != nil {

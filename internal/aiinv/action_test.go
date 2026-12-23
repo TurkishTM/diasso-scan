@@ -134,3 +134,22 @@ func TestActionBaseline404(t *testing.T) {
 		t.Errorf("require-baseline: err=%v out=%q", err, out)
 	}
 }
+
+// cyclonedx: true passes --cyclonedx and sets the output; off by default.
+func TestActionCycloneDX(t *testing.T) {
+	fake := `#!/bin/sh
+for a; do [ "$a" = --cyclonedx ] && cdx=1; done
+while [ "$1" != "--out" ]; do shift; done
+mkdir -p "$2"
+[ -n "$cdx" ] && echo '{}' > "$2/ai-bom.cdx.json"
+exit 0
+`
+	_, ghOut, err := runActionStep(t, map[string]string{"diasso": fake, "IN_CDX": "true"})
+	if err != nil || !strings.Contains(ghOut, "/ai-bom.cdx.json") {
+		t.Errorf("cyclonedx on: err=%v gh_output=%q", err, ghOut)
+	}
+	_, ghOut, err = runActionStep(t, map[string]string{"diasso": fake})
+	if err != nil || strings.Contains(ghOut, "cyclonedx=") {
+		t.Errorf("cyclonedx off: err=%v gh_output=%q", err, ghOut)
+	}
+}
