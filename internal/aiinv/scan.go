@@ -52,8 +52,10 @@ type Finding struct {
 	liteRoute bool     // model: a LiteLLM "provider/model" id in a repo that imports LiteLLM, which sends to that provider
 	text      bool     // model: inside a longer string or under a placeholder / example key (help text)
 	lcRoute   bool     // model: a LangChain "provider:model" id in a repo that calls init_chat_model, which sends to that provider
+	pydRoute  bool     // model: a Pydantic AI "provider:model" id in a repo that imports pydantic_ai, which sends to that provider (#40)
 	site      bool     // host: a vendor's login, console or docs host (auth.openai.com), not its API
 	lcKw      bool     // vendor-call: a model_provider="x" keyword outside an init_chat_model call (kept only in a repo that calls it)
+	cfgClass  bool     // vendor-call: a vendor-named provider class whose address and key come from admin config (#41, #48)
 	lcVal     bool     // model: a quoted code value (an argument, assignment or list item), not a lookup key or prose
 	named     bool     // call: a literal in the call itself names the vendor ("anthropic:claude-...")
 	fileOnly  bool     // call shape attributed only within its own file
@@ -98,14 +100,15 @@ type Inventory struct {
 	Disclaimer    string         `json:"disclaimer"`
 	FilesScanned  int            `json:"files_scanned"`
 	CodeFiles     int            `json:"code_files_analysed"`
-	SkippedByType int            `json:"files_skipped_by_type"`             // files not read because of their type (docs, images, other formats)
-	Unanalysed    map[string]int `json:"unanalysed_source_files,omitempty"` // language -> source files the scanner cannot read
-	SkippedBinary int            `json:"files_skipped_binary,omitempty"`    // source files skipped because their content looks binary (a NUL byte)
-	Unreadable    int            `json:"files_unreadable,omitempty"`        // files and directories the scan could not read (permissions)
-	SizeLimited   int            `json:"files_size_limited,omitempty"`      // files skipped or cut short by the size limits, all of them (truncated lists 100)
-	Truncated     []string       `json:"truncated,omitempty"`               // files skipped, unreadable or cut short by the size limits
-	ToolVersion   string         `json:"tool_version,omitempty"`            // scanner version that wrote this file (set by the CLI)
-	RulesVersion  int            `json:"rules_version,omitempty"`           // detection rules version (see RulesVersion); 0 = before v0.2.0
+	SkippedByType int            `json:"files_skipped_by_type"`                  // files not read because of their type (docs, images, other formats)
+	Unanalysed    map[string]int `json:"unanalysed_source_files,omitempty"`      // language -> source files the scanner cannot read
+	SkippedBinary int            `json:"files_skipped_binary,omitempty"`         // source files skipped because their content looks binary (a NUL byte)
+	Unreadable    int            `json:"files_unreadable,omitempty"`             // files and directories the scan could not read (permissions)
+	SizeLimited   int            `json:"files_size_limited,omitempty"`           // files skipped or cut short by the size limits, all of them (truncated lists 100)
+	Truncated     []string       `json:"truncated,omitempty"`                    // files skipped, unreadable or cut short by the size limits
+	ToolVersion   string         `json:"tool_version,omitempty"`                 // scanner version that wrote this file (set by the CLI)
+	RulesVersion  int            `json:"rules_version,omitempty"`                // detection rules version (see RulesVersion); 0 = before v0.2.0
+	ExternalAI    []string       `json:"ai_dependencies_outside_repo,omitempty"` // AI packages whose code is not in the repo (a local folder outside it, an LLM crate without rules)
 	Providers     []Provider     `json:"providers"`
 	Findings      []Finding      `json:"findings"`
 }
@@ -667,6 +670,15 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 	if len(unanalysed) > 0 {
 		inv.Unanalysed = unanalysed
 	}
+	kept := all[:0]
+	for _, f := range all {
+		if f.Kind == "external-ai" {
+			inv.ExternalAI = addU(inv.ExternalAI, f.File+":"+strconv.Itoa(f.Line)+" "+f.Match)
+		} else {
+			kept = append(kept, f)
+		}
+	}
+	all = kept
 	inv.Findings = resolve(scrub(springAuto(own.drop(all)), secrets))
 	inv.Providers = summarize(inv.Findings)
 	for i, p := range inv.Providers {
@@ -718,9 +730,10 @@ type ownSet struct {
 }
 
 var (
-	ownHomeRe = regexp.MustCompile(`(?im)^\s*["']?(?:homepage|website|home-page|url)["']?\s*[:=]\s*["'](https?://[^"'\s]+)`)
-	ownNameRe = regexp.MustCompile(`(?m)^\s*["']?name["']?\s*[:=]\s*["']@?([\w.-]+)(/[\w.-]+)?["']`)
-	alnumRe   = regexp.MustCompile(`[^a-z0-9]`)
+	ownAIHostRe = regexp.MustCompile(`^(?:ai|llms?|genai|inference)\.`)
+	ownHomeRe   = regexp.MustCompile(`(?im)^\s*["']?(?:homepage|website|home-page|url)["']?\s*[:=]\s*["'](https?://[^"'\s]+)`)
+	ownNameRe   = regexp.MustCompile(`(?m)^\s*["']?name["']?\s*[:=]\s*["']@?([\w.-]+)(/[\w.-]+)?["']`)
+	alnumRe     = regexp.MustCompile(`[^a-z0-9]`)
 	// hostingRe: shared hosts a homepage may sit on; they are nobody's own domain.
 	hostingRe = regexp.MustCompile(`^(?:github\.(?:com|io)|gitlab\.com|npmjs\.(?:com|org)|pypi\.org|readthedocs\.(?:io|org)|vercel\.app|netlify\.app|pages\.dev|huggingface\.co|google\.com|medium\.com)$`)
 )
@@ -808,7 +821,9 @@ func (o ownSet) drop(all []Finding) []Finding {
 		if f.Kind == "outbound-host" {
 			h, ok = f.Match, true
 		}
-		if ok && f.Provider != configEndpoint && o.has(h) {
+		// The project's own hosted AI service (Zammad's ai.zammad.com, #41) receives
+		// a self-hosting customer's data: an ai. / llm. host stays an unlisted endpoint.
+		if ok && f.Provider != configEndpoint && o.has(h) && !(f.Kind == "endpoint" && ownAIHostRe.MatchString(h)) {
 			continue
 		}
 		kept = append(kept, f)
@@ -1035,7 +1050,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	// url input is a request the engine sends (bench run 9 X18). ponytail:
 	// Camunda's template shape only; every vendor URL in a "value" counts.
 	camundaREST := kind == "config" && strings.HasSuffix(strings.ToLower(rel), ".json") && strings.Contains(strings.Join(raw, "\n"), `"io.camunda:http-json:`)
-	if localePath(rel) || kind == "config" && apiContract(raw) {
+	locale := localePath(rel)
+	if locale || kind == "config" && apiContract(raw) || kind == "py" && migrationPath(rel) {
 		canSend, jsonBase, camundaREST = false, false, false
 	}
 	section, inDeps := "", false // pyproject.toml: only dependency tables/arrays count
@@ -1055,7 +1071,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		liteFile = liteFile || kind == "py" && liteImportRe.MatchString(l)
 		if kind == "js" {
 			for _, m := range jsImportRe.FindAllStringSubmatch(l, -1) {
-				aiSDKFile = aiSDKFile || m[1] == "ai" || strings.HasPrefix(m[1], "ai/")
+				aiSDKFile = aiSDKFile || npmPkg(m[1]) == "ai"
 				aiFile = aiFile || aiModRe.MatchString(m[1])
 				agentsFile = agentsFile || npmIndex[npmPkg(m[1])] == "openai-agents"
 				piFile = piFile || piPkgRe.MatchString(m[1])
@@ -1069,7 +1085,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			bifrostFile = bifrostFile || m[1] == "github.com/maximhq/bifrost/core/schemas"
 		}
 	}
-	if aiFile {
+	provDir := code && aiProviderDir(rel)
+	if aiFile || provDir {
 		out = append(out, Finding{File: rel, Kind: "ai-file"}) // marks the file AI-related; never output
 	}
 	var own map[string]bool        // class names this file imports from the repo's own code
@@ -1190,6 +1207,10 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			if m := npmDepRe.FindStringSubmatch(line); m != nil && npmIndex[m[1]] != "" {
 				add(&out, f("dependency", npmIndex[m[1]], m[1]))
 			}
+			// An AI package from a folder outside the repo: its vendor calls are not scanned (#47).
+			if m := npmLocalDepRe.FindStringSubmatch(line); m != nil && !devPath(rel) && aiNameRe.MatchString(m[1]) && strings.HasPrefix(path.Join(path.Dir(rel), m[2])+"/", "../") {
+				add(&out, f("external-ai", "", m[1]+" ("+m[2]+")"))
+			}
 			if m := aiSDKOpenAIDepRe.FindStringSubmatch(line); m != nil {
 				if major, _ := strconv.Atoi(m[1]); major >= 2 {
 					add(&out, f("ai-sdk-responses", "", m[0])) // internal marker for resolve; never output
@@ -1197,11 +1218,26 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 		case "rb":
 			out = append(out, rubyFindings(line, rbLLMFile, f)...)
+			// A vendor-named provider class (Zammad's AI::Provider::Azure < AI::Provider,
+			// Discourse AI's Cohere < Base) in an AI provider folder: the app sends to
+			// that vendor at an address and key the admin configures (#41, #48).
+			if m := rbClassRe.FindStringSubmatch(line); provDir && m != nil {
+				if id := classVendor(m[1]); id != "" {
+					v := f("vendor-call", id, "class "+m[1]+" (AI provider class)")
+					v.byok, v.cfgClass = true, true
+					add(&out, v)
+				}
+			}
 		case "rs":
 			out = append(out, rustFindings(line, lines, i, rsUses, f)...)
 		case "cargo":
 			if id := crateID(line); id != "" {
 				add(&out, f("dependency", id, line))
+			} else if !devPath(rel) && strings.Contains(strings.ToLower(line), "llm") && aiNameRe.MatchString(line) && !strings.Contains(raw[i], "path") {
+				// An LLM crate the scanner has no rules for (llm_adapter, #47). ponytail:
+				// a path crate is skipped on its own line only; a member's
+				// `{ workspace = true }` line for an in-repo crate still counts.
+				add(&out, f("external-ai", "", line))
 			}
 			continue
 		case "gem", "nuget", "mix", "swiftpm":
@@ -1344,7 +1380,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				// site carries an AI payload or path (bench bug 1): a weather,
 				// Airtable or login request in an AI tool is another outbound host.
 				e.aiSig = !e.aiOnly || aiHostRe.MatchString(h) || aiSigPathRe.MatchString(m[3]) || aiCallSite(lines, i)
-				if e.aiOnly && sent && !e.aiSig && !vend {
+				if e.aiOnly && sent && (!e.aiSig || shareHostRe.MatchString(h)) && !vend {
 					e.Kind, e.Provider = "outbound-host", ""
 				}
 				// A constant or setting that holds the vendor's model list (Sentry's
@@ -1366,6 +1402,10 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				}
 				if site {
 					e.Kind, e.site = "host", true
+				}
+				// A stub request with a placeholder key ('Token YOUR_API_KEY', big-AGI #45) sends nothing real.
+				if sent && placeholderKey(window(lines, i, mi[1])) {
+					e.Kind = "host"
 				}
 				if e.Kind == "endpoint" {
 					e.Region = region
@@ -1479,6 +1519,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				vseen[vc.id] = true
 				vmatch = append(vmatch, m)
 				v := f("vendor-call", vc.id, shorten(strings.TrimSpace(strings.TrimSuffix(m, "("))))
+				if locale { // help text in a translation file ("localhost:11434", mealie #38): a mention
+					v.Kind = "host"
+					add(&out, v)
+					continue
+				}
 				// A member call on an own import (Zero's env.AI.run, with env from
 				// its own ../env module) is a call on that object, not an own class.
 				ctor := strings.TrimPrefix(m, "new ")
@@ -1494,6 +1539,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					if localStore(vc.id, w) {
 						localIDs[vc.id] = localIDs[vc.id] || !envRefRe.MatchString(w) // an env URI with a Lite default may be cloud
 						continue
+					}
+					if _, _, set, _ := baseURL(w); !set && placeholderKey(w) {
+						continue // a stub client with a placeholder key (#45); with a base URL, W1 (sdkRedirect) decides
 					}
 					v.byok = keyPassedIn(w, lines)
 					if v.carrier == "" {
@@ -1527,7 +1575,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		if code {
 			for _, loc := range carrierCtorRe.FindAllStringSubmatchIndex(line, -1) {
 				name := line[loc[2]:loc[3]]
-				if own[name] {
+				if own[name] || strings.HasSuffix(name, "Provider") && sdk[name] == "" {
 					continue // import OpenAI from './models/openai': the app's own class
 				}
 				w := window(lines, i, loc[1]-1)
@@ -1549,6 +1597,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				}
 				if !set && (name == "OpenAILike" || name == "createOpenAICompatible") {
 					set = true // always custom: no default host
+				}
+				if !set && placeholderKey(w) {
+					continue // OpenAI({ apiKey: 'unused' }) with no base URL: a stub (#45); with one, W1 redirects it
 				}
 				byok := keyPassedIn(w, lines)
 				if optional && name != "OpenAILike" && name != "createOpenAICompatible" {
@@ -1616,6 +1667,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 						localIDs[id] = true
 					}
 					continue
+				}
+				if _, _, set, _ := baseURL(w); !set && placeholderKey(w) {
+					continue // a stub client with a placeholder key (#45); with a base URL, W1 (sdkRedirect) decides
 				}
 				vseen[id] = true
 				v := f("vendor-call", id, shorten(chain)+"()")
@@ -1818,7 +1872,7 @@ var (
 func aiSDKOpenAI(lines []string) bool {
 	for _, l := range lines {
 		for _, m := range jsImportRe.FindAllStringSubmatch(l, -1) {
-			if m[1] == "@ai-sdk/openai" {
+			if npmPkg(m[1]) == "@ai-sdk/openai" {
 				return true
 			}
 		}
@@ -1944,7 +1998,7 @@ func settleSent(out []Finding, lines []string) []Finding {
 					continue
 				}
 				f.Kind, f.Region = "host", ""
-			} else if unlisted && !f.aiSig && !aiCallSite(lines, j) {
+			} else if unlisted && (!f.aiSig && !aiCallSite(lines, j) || shareHostRe.MatchString(f.Match)) {
 				f.Kind, f.Provider, f.Region = "outbound-host", "", "" // sent, but not with an AI payload (bench bug 1)
 			} else {
 				sentHost[f.Match] = true
@@ -2399,7 +2453,29 @@ func sentAt(lines []string, i int, line string, col int, loose bool) bool {
 	if inLiteral(pre) { // 'LLM_DEEPSEEK_BASE_URL=https://...' in a help-text string: the "key" is text (report-50)
 		return false
 	}
-	return sentPre(ctxPrefix(lines, i, pre), loose)
+	return sentPre(settingDefault(ctxPrefix(lines, i, pre)), loose)
+}
+
+// settingDefaultRe: a value that is a settings field's default: pydantic
+// `DS_URL: str = Field(default=`, envalid `DEEPSEEK_CHAT_URL: str({ default: `,
+// `getattr(settings, "ALI_URL", ` (group 1). The field is then read in another
+// file as settings.DS_URL, so the value is judged by the field's name, as a
+// plain module constant `DS_URL = "..."` is (#21). ponytail: the field's name
+// only, no cross-file data flow; a URL-named field nobody reads counts too,
+// as the plain constant does.
+var settingDefaultRe = regexp.MustCompile(`(?:\bField\(\s*(?:\.\.\.\s*,\s*)?default\s*=|\b\w+\(\s*\{\s*default\s*:|\bgetattr\(\s*[\w.]+\s*,\s*["'](\w+)["']\s*,)\s*$`)
+
+// settingDefault rewrites a settings default's prefix to the field's own
+// assignment ("DS_URL: str = Field(default=" -> "DS_URL: str = ").
+func settingDefault(pre string) string {
+	m := settingDefaultRe.FindStringSubmatchIndex(pre)
+	if m == nil {
+		return pre
+	}
+	if m[2] >= 0 {
+		return pre[:m[0]] + pre[m[2]:m[3]] + " = "
+	}
+	return pre[:m[0]]
 }
 
 // inLiteral: pre (the code before a value) ends inside an open string
@@ -2492,6 +2568,58 @@ func placeholderHost(h string) bool {
 		}
 	}
 	return strings.Contains(h, "your") && (strings.Contains(h, "domain") || strings.Contains(h, "-resource") || strings.Contains(h, "-instance") || strings.Contains(h, "company"))
+}
+
+// shareHostRe: chat-sharing services. A POST of the conversation returns a
+// share link (NextChat's share to sharegpt.com, #32): the transcript leaves,
+// but to a paste service, not a model, so it is another outbound host, not an
+// unlisted AI endpoint, whatever the payload looks like. ponytail: a list.
+var shareHostRe = regexp.MustCompile(`^(?:www\.)?sharegpt\.com$`)
+
+// aiProviderDir: a file in an AI provider folder (lib/ai/provider/,
+// discourse-ai/lib/completions/endpoints/): a provider or endpoint folder
+// below an ai / llm / completions / *-ai folder. Its code is AI-related.
+func aiProviderDir(rel string) bool {
+	dirs := strings.Split(strings.ToLower(path.Dir(rel)), "/")
+	n := len(dirs)
+	if n < 2 || !map[string]bool{"provider": true, "providers": true, "endpoint": true, "endpoints": true}[dirs[n-1]] {
+		return false
+	}
+	for _, d := range dirs[:n-1] {
+		if aiDirRe.MatchString(d) {
+			return true
+		}
+	}
+	return false
+}
+
+var (
+	aiDirRe   = regexp.MustCompile(`^(?:ai|llms?|completions)$|[_-]ai$`)
+	rbClassRe = regexp.MustCompile(`^\s*class\s+(?:\w+::)*(\w+)\s*<\s*[\w:]+`)
+)
+
+// classVendor: the vendor a provider class is named for (Azure, OpenAi,
+// SambaNova, HuggingFace). ponytail: the class name only, against the
+// table's ids and classProvider's names, case and separators ignored.
+func classVendor(cls string) string {
+	n := alnumRe.ReplaceAllString(strings.ToLower(cls), "")
+	if id := map[string]string{"azure": "azure-openai", "azureopenai": "azure-openai", "gemini": "google-gemini", "googlegemini": "google-gemini",
+		"vertex": "google-vertex", "vertexai": "google-vertex", "googlevertexai": "google-vertex", "awsbedrock": "bedrock", "mistralai": "mistral"}[n]; id != "" {
+		return id
+	}
+	for _, p := range providers {
+		if (p.Kind == "llm" || p.Kind == "self-hosted") && alnumRe.ReplaceAllString(p.ID, "") == n {
+			return p.ID
+		}
+	}
+	return ""
+}
+
+// migrationPath: a database migration (Django's app/migrations/*.py). Its
+// strings are rows written to the database (MaxKB's function templates hold
+// request code as text, #31), so a vendor URL there is a mention, never sent.
+func migrationPath(rel string) bool {
+	return strings.Contains("/"+strings.ToLower(path.Dir(rel))+"/", "/migrations/")
 }
 
 // localePath: translation files name vendor hosts as placeholder text.
@@ -2718,6 +2846,7 @@ var redirectCtor = map[string]bool{
 	"AzureOpenAI": true, "AsyncAzureOpenAI": true, "AzureChatOpenAI": true, "AzureOpenAIEmbeddings": true,
 	"AnthropicBedrock": true, "AsyncAnthropicBedrock": true, "AnthropicVertex": true, "AsyncAnthropicVertex": true,
 	"NewClientWithConfig": true, "DefaultAzureConfig": true, // go-openai: the config decides (DefaultConfig vs DefaultAzureConfig)
+	"OpenAIProvider": true, "AnthropicProvider": true, // Pydantic AI: base_url decides (carrierCtorRe)
 }
 
 var (
@@ -2852,13 +2981,18 @@ func joinJSImports(lines []string) []string {
 	return out
 }
 
-var jsOpenImportRe = regexp.MustCompile(`^\s*import\s+(?:\w+\s*,\s*)?\{[^}]*$`)
+var (
+	jsOpenImportRe = regexp.MustCompile(`^\s*import\s+(?:\w+\s*,\s*)?\{[^}]*$`)
+	sdkHelperRe    = regexp.MustCompile(`_tool$|Context$`)
+)
 
 func sdkNames(kind string, lines []string) map[string]string {
 	out := map[string]string{}
 	bind := func(name, id string) {
-		// _create_usage_metadata: an SDK's private helper, not a client (report-50)
-		if identRe.MatchString(name) && !strings.HasPrefix(name, "_") && id != "" && kindOf(id) != "framework" {
+		// _create_usage_metadata: an SDK's private helper, not a client (report-50).
+		// A tool-definition decorator or a call-context object (beta_async_tool,
+		// BetaToolsetCallContext) makes no request (Skyvern, #44).
+		if identRe.MatchString(name) && !strings.HasPrefix(name, "_") && !sdkHelperRe.MatchString(name) && id != "" && kindOf(id) != "framework" {
 			out[name] = id
 		}
 	}
@@ -2874,7 +3008,7 @@ func sdkNames(kind string, lines []string) map[string]string {
 			}
 			if m[1] != "" { // from mod import a, b as c
 				id := longestPrefix(pyIndex, m[1], '.')
-				if id == "" || strings.Contains(m[1], ".types") {
+				if id == "" || strings.Contains(m[1], ".types") || strings.Contains(m[1], ".tools") || strings.Contains(m[1], "._") { // anthropic.tools.computer, anthropic._utils: helpers (#44)
 					continue
 				}
 				_, rest, _ := strings.Cut(line, " import ")
@@ -2917,7 +3051,7 @@ func sdkNames(kind string, lines []string) map[string]string {
 				if len(fs) == 0 || fs[0] == "type" {
 					continue
 				}
-				if m[2] == "ai" && (fs[0] == "gateway" || fs[0] == "createGateway") {
+				if npmPkg(m[2]) == "ai" && (fs[0] == "gateway" || fs[0] == "createGateway") {
 					bind(fs[len(fs)-1], "vercel-ai-gateway") // the AI SDK's own gateway provider
 					continue
 				}
@@ -3069,11 +3203,14 @@ func baseURL(w string) (host, port string, set, optional bool) {
 var (
 	// optionalRe: a base-URL value that may be unset. os.environ["X"] and a
 	// plain variable are not: the vendor stays "not determined".
-	shortBaseRe       = regexp.MustCompile(`[{,]\s*base(?:URL|Url)\s*[,}]`)
-	optionalRe        = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
-	spreadIfRe        = regexp.MustCompile(`(?:&&|\?)\s*\{\s*$`)
-	azureVarRe        = regexp.MustCompile(`(?i)\bazure_openai_\w`)
-	azureDeployPathRe = regexp.MustCompile(`["'/]openai/deployments/[^/"'\s]+/(?:chat/)?completions\b`)
+	shortBaseRe = regexp.MustCompile(`[{,]\s*base(?:URL|Url)\s*[,}]`)
+	optionalRe  = regexp.MustCompile(`^(?:(?:process\.env|import\.meta\.env)\.\w+|process\.env\[[^\]]+\]|(?:os\.environ\.get|os\.getenv|getenv|os\.Getenv)\([^,()]*\))\s*$|(?:\?\?|\|\|)\s*(?:undefined|null)\s*$|\bor\s+None\s*$`)
+	spreadIfRe  = regexp.MustCompile(`(?:&&|\?)\s*\{\s*$`)
+	azureVarRe  = regexp.MustCompile(`(?i)\bazure_openai_\w`)
+	// azureDeployPathRe: the deployment path, also without the /openai prefix
+	// when the configured URL carries it but with Azure's ?api-version= query
+	// (NextChat: `deployments/${deployName}/chat/completions?api-version=`, #32).
+	azureDeployPathRe = regexp.MustCompile("[\"'/]openai/deployments/[^/\"'\\s]+/(?:chat/)?completions\\b|[\"'`/]deployments/[^/\"'\\s]+/(?:chat/)?completions\\?api-version=")
 	azureHintRe       = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
 	ollamaVarRe       = regexp.MustCompile(`(?i)\bollama_\w`)
 	// ownBaseVarRe: a base-URL value read from the carrier vendor's own override
@@ -3188,6 +3325,16 @@ var (
 )
 
 // vendorKey: the client gets a key that is not a literal (”, 'no-key') or null.
+// placeholderKeyRe: a key or Authorization argument whose value is a literal
+// placeholder ('Token YOUR_API_KEY_FROM_FRONTEND', apiKey: 'unused',
+// apiKey: 'd', "sk-...", "<your key>"). A request or client built with one
+// is a stub, a mention at most (big-AGI, windmill, lightdash; #45).
+// ponytail: a word list; a placeholder spelled another way still counts.
+var placeholderKeyRe = regexp.MustCompile("(?i)[\"']?\\b(?:authorization|x-api-key|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|token)\\b[\"']?\\s*(?:=>|[:=])\\s*[\"'`]" +
+	"(?:(?:bearer|token|basic)\\s+)?(?:your[\\w-]*|<[^>\"'`]*>|unused|dummy[\\w-]*|placeholder[\\w-]*|x{3,}|\\*{3,}|\\.{3}|not[_-]?needed|no[_-]?key[\\w-]*|d|sk-(?:\\.{3}|x+|[\\w-]*(?:dummy|placeholder|no-key|not-needed)[\\w-]*))[\"'`]")
+
+func placeholderKey(w string) bool { return placeholderKeyRe.MatchString(w) }
+
 func vendorKey(w string) bool {
 	m := keyArgRe.FindStringSubmatchIndex(w)
 	if m == nil {
@@ -3250,12 +3397,20 @@ func shorten(s string) string {
 	return s
 }
 
+// npmPkg: the package name of an import specifier. A Deno npm: specifier
+// (Supabase Edge Functions: "npm:@ai-sdk/groq@1", "npm:openai@4/resources")
+// loses its prefix and version (#27). jsr: specifiers are left alone.
 func npmPkg(spec string) string {
+	spec, deno := strings.CutPrefix(spec, "npm:")
 	parts := strings.Split(spec, "/")
+	name := parts[0]
 	if strings.HasPrefix(spec, "@") && len(parts) > 1 {
-		return parts[0] + "/" + parts[1]
+		name += "/" + parts[1]
 	}
-	return parts[0]
+	if at := strings.LastIndexByte(name, '@'); deno && at > 0 {
+		name = name[:at]
+	}
+	return name
 }
 
 func matchHost(h string) (id, region string) {
@@ -3340,9 +3495,12 @@ func classifyModel(lit string) (Finding, bool) {
 		return model, true
 	}
 	// LangChain init_chat_model ids: "google_genai:gemini-2.5-flash".
-	if pre, rest, ok := strings.Cut(lit, ":"); ok && lcPrefix[pre] != "" && !strings.Contains(rest, "/") {
+	if pre, rest, ok := strings.Cut(lit, ":"); ok && lcPrefix[pre]+pydPrefix[pre] != "" && !strings.Contains(rest, "/") {
 		if _, bare := classifyBare(rest); bare || looksRouted(rest) {
 			model.Provider = lcPrefix[pre]
+			if model.Provider == "" { // Pydantic AI: "google-gla:gemini-2.5-pro", "grok:grok-4"
+				model.Provider = pydPrefix[pre]
+			}
 			return model, true
 		}
 	}
@@ -3772,8 +3930,9 @@ func resolve(all []Finding) []Finding {
 		return ""
 	}
 
-	liteRepo, lcRepo, lcSplit := false, false, false
+	liteRepo, lcRepo, lcSplit, pydRepo := false, false, false, false
 	for _, f := range all {
+		pydRepo = pydRepo || f.Kind == "import" && !f.Dev && strings.HasPrefix(f.Match, "pydantic_ai")
 		liteRepo = liteRepo || f.Kind == "import" && f.Provider == "litellm" && !f.Dev
 		lcRepo = lcRepo || f.Kind == "call" && !f.Dev && (f.Match == "init_chat_model" || f.Match == "initChatModel")
 		lcSplit = lcSplit || f.Kind == "lc-split" && !f.Dev
@@ -3810,6 +3969,11 @@ func resolve(all []Finding) []Finding {
 			if id := lcVendor(f.Match, lcSplit); lcRepo && id != "" && !f.liteRoute && !f.Dev && !f.text && f.lcVal &&
 				(f.Provider == "" || f.Provider == id) {
 				f.Provider, f.lcRoute = id, true
+			}
+			// Pydantic AI takes the same "provider:model" ids (Agent("anthropic:claude-...")).
+			if id := pydVendor(f.Match); pydRepo && id != "" && !f.liteRoute && !f.lcRoute && !f.Dev && !f.text && f.lcVal &&
+				(f.Provider == "" || f.Provider == id) {
+				f.Provider, f.pydRoute = id, true
 			}
 			if f.Provider == "" {
 				f.Provider = resolveModel(f.File, f.family, repoAny)
@@ -3950,7 +4114,7 @@ func isAnchor(f Finding) bool {
 	case "vendor-call", "endpoint", "call":
 		return true
 	case "model":
-		return f.liteRoute || f.lcRoute
+		return f.liteRoute || f.lcRoute || f.pydRoute
 	case "env":
 		return kindOf(f.Provider) == "observability" && !f.tmpl
 	}
@@ -3984,6 +4148,7 @@ func summarize(fs []Finding) []Provider {
 	// reads the vendor's env key, a request to its host) keeps it a
 	// subprocessor: that is the default.
 	keyStore, ctor, ownUse := false, map[string]bool{}, map[string]bool{}
+	cfgOnly := map[string]bool{} // every product client of the vendor is a config-addressed provider class
 	for _, f := range fs {
 		if f.Provider != "" {
 			anchored[f.Provider] = anchored[f.Provider] || isAnchor(f)
@@ -3993,11 +4158,15 @@ func summarize(fs []Finding) []Provider {
 		if f.Dev || f.Provider == "" {
 			continue
 		}
+		if f.Kind == "vendor-call" {
+			cfgOnly[f.Provider] = f.cfgClass && (!ctor[f.Provider] || cfgOnly[f.Provider])
+		}
 		ctor[f.Provider] = ctor[f.Provider] || f.Kind == "vendor-call"
 		if f.Kind == "env" && f.envRead || f.Kind == "vendor-call" && !f.byok || f.Kind == "endpoint" {
 			ownUse[f.Provider] = true
 		}
 	}
+	devFile := map[string]bool{}
 	for _, f := range fs {
 		if f.Provider == "" {
 			continue
@@ -4010,6 +4179,7 @@ func summarize(fs []Finding) []Provider {
 		seen[f.Provider] = addU(seen[f.Provider], evidenceWord(f))
 		p.Evidence++
 		p.Files = addU(p.Files, f.File)
+		devFile[f.File] = devFile[f.File] || f.Dev
 		if f.Dev && prod[f.Provider] {
 			continue // details come from product code when there is any
 		}
@@ -4044,6 +4214,9 @@ func summarize(fs []Finding) []Provider {
 		case anchored[id] && keyStore && kindOf(id) == "llm" && ctor[id] && !ownUse[id]:
 			p.Tier = TierCustomerKey
 			p.Reason = "client built only with a key passed in at run time, and the code stores per-customer LLM keys"
+		case anchored[id] && cfgOnly[id] && kindOf(id) == "llm" && !ownUse[id]:
+			p.Tier = TierCustomerKey
+			p.Reason = "a provider class named for this vendor, with the address and key from admin configuration: the customer's own account"
 		case anchored[id] && strings.HasPrefix(id, "endpoint:"):
 			p.Tier = TierUnlisted
 		case anchored[id]:
@@ -4069,6 +4242,7 @@ func summarize(fs []Finding) []Provider {
 			}
 			sort.Strings(*s)
 		}
+		sort.SliceStable(p.Files, func(a, b int) bool { return !devFile[p.Files[a]] && devFile[p.Files[b]] }) // product files first (#46)
 		out = append(out, *p)
 	}
 	sort.Slice(out, func(a, b int) bool {

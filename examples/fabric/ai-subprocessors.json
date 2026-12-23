@@ -10,8 +10,8 @@
   "truncated": [
     "scripts/pattern_descriptions/pattern_extracts.json: skipped, data file larger than 256 KB"
   ],
-  "tool_version": "v0.5.3",
-  "rules_version": 12,
+  "tool_version": "v0.5.4",
+  "rules_version": 13,
   "providers": [
     {
       "id": "aimlapi",
@@ -140,12 +140,12 @@
       ],
       "files": [
         "cmd/generate_changelog/internal/changelog/summarize.go",
-        "docs/examples/fact-checked-brief.yaml",
         "go.mod",
         "internal/plugins/ai/anthropic/anthropic.go",
         "internal/plugins/ai/vertexai/vertexai.go",
         "internal/server/configuration.go",
-        "internal/server/provider_error.go"
+        "internal/server/provider_error.go",
+        "docs/examples/fact-checked-brief.yaml"
       ],
       "evidence_count": 72
     },
@@ -533,7 +533,6 @@
         "streaming"
       ],
       "files": [
-        "docs/notification-config.yaml",
         "go.mod",
         "internal/cli/listing.go",
         "internal/plugins/ai/azure/azure.go",
@@ -548,7 +547,8 @@
         "internal/plugins/ai/openai/openai_image.go",
         "internal/plugins/ai/perplexity/perplexity.go",
         "internal/server/configuration.go",
-        "internal/server/provider_error.go"
+        "internal/server/provider_error.go",
+        "docs/notification-config.yaml"
       ],
       "evidence_count": 108
     },

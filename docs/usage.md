@@ -47,6 +47,7 @@ Top level:
 | `files_skipped_binary`, `files_unreadable` | int | Files skipped as binary content or unreadable. |
 | `files_size_limited` | int | Files skipped or cut short by the size limits: files over 512 KB, JSON and YAML data files over 256 KB, files with too many findings. Counts all of them; `truncated` lists the first 100. |
 | `truncated` | array | Files skipped, unreadable or cut short by the size limits. Check this list. |
+| `ai_dependencies_outside_repo` | array | AI packages whose code is not in the repo, as `file:line name`: a `file:` / `link:` npm dependency on a folder outside the repo, or an LLM crate the scanner has no rules for. The vendors they call are not in the report. Omitted when empty. |
 | `providers` | array | One entry per vendor (below). |
 | `findings` | array | Every matched signal (below). |
 

@@ -318,6 +318,9 @@ func describe(f Finding) string {
 		if f.lcRoute {
 			return "model `" + f.Match + "` (LangChain sends to this provider)"
 		}
+		if f.pydRoute {
+			return "model `" + f.Match + "` (Pydantic AI sends to this provider)"
+		}
 		return "model `" + f.Match + "`"
 	case "region":
 		return "region `" + f.Match + "`"
@@ -433,6 +436,9 @@ func header(w *strings.Builder, inv *Inventory, what string) {
 			more = fmt.Sprintf(" and %d more", n-len(paths))
 		}
 		fmt.Fprintf(w, ">\n> **Not read:** %d file(s) or folder(s) could not be read or look binary, so AI use in them is not in this report: %s%s. Check them by hand.\n", n, strings.Join(paths, ", "), more)
+	}
+	if len(inv.ExternalAI) > 0 {
+		fmt.Fprintf(w, ">\n> **AI code outside this repo:** LLM requests may go through a dependency whose code is not in this repository (%s). The vendors it calls are not in this report: check that package.\n", mdPaths(inv.ExternalAI))
 	}
 	if n := llmSubprocessors(inv); n >= selectableAt {
 		fmt.Fprintf(w, ">\n> **%d LLM vendors are called in code.** An app that lets an admin or user pick the provider lists every provider it supports. This is what the code can send data to, not what one deployment uses: keep the ones your deployment enables.\n", n)
@@ -727,7 +733,7 @@ func evRank(f Finding) int {
 	switch {
 	case f.Dev:
 		return 4
-	case f.Kind == "vendor-call" || f.Kind == "call" || f.liteRoute || f.lcRoute: // a routed model id is the call's evidence
+	case f.Kind == "vendor-call" || f.Kind == "call" || f.liteRoute || f.lcRoute || f.pydRoute: // a routed model id is the call's evidence
 		return 0
 	case f.Kind == "endpoint":
 		return 1

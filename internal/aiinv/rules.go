@@ -29,9 +29,9 @@ type provider struct {
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
 // 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1, 11 = v0.5.2,
-// 12 = v0.5.3
+// 12 = v0.5.3, 13 = v0.5.4
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 12
+const RulesVersion = 13
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -449,6 +449,9 @@ var providers = []provider{
 	{ID: "dspy", Name: "DSPy", Kind: "framework", Py: []string{"dspy"}},
 	{ID: "crewai", Name: "CrewAI", Kind: "framework", Py: []string{"crewai"}},
 	{ID: "mastra", Name: "Mastra", Kind: "framework", NPM: []string{"@mastra/core", "@mastra/mcp"}},
+	// pydantic_ai.models.<vendor> / pydantic_ai.providers.<vendor> name the vendor
+	// (pydanticAIMods); "<vendor>:<model>" ids count in a repo that imports it (#40).
+	{ID: "pydantic-ai", Name: "Pydantic AI", Kind: "framework", Py: []string{"pydantic_ai"}, Pip: []string{"pydantic-ai-slim"}},
 	// laravel/ai is a facade over several vendors: the package names no vendor,
 	// config/ai.php picks one. A library, never a subprocessor.
 	{ID: "laravel-ai", Name: "Laravel AI SDK", Kind: "framework",
@@ -463,6 +466,10 @@ var providers = []provider{
 		Py: []string{"ollama", "langchain_ollama"}, NPM: []string{"ollama", "@langchain/ollama", "ollama-ai-provider"},
 		Go: []string{"github.com/ollama/ollama/api"}, Env: []string{"OLLAMA_HOST", "OLLAMA_BASE_URL"},
 		Calls: []string{`\bChatOllama\(`, `\bOllamaEmbeddings\(`, `\bOllama\(`, `\bollama\.(?:chat|generate|embed|embeddings)\(`, `\bollama/ollama\b`, `(?:localhost|127\.0\.0\.1|ollama):11434\b`}},
+	// Ollama's own cloud (#30): ollama.com/api/chat with an OLLAMA_API_KEY, and the
+	// Python client's web_search / web_fetch, which always call ollama.com.
+	{ID: "ollama-cloud", Name: "Ollama Cloud (ollama.com)", Kind: "llm", Env: []string{"OLLAMA_API_KEY"}, Hosts: []string{`ollama\.com`},
+		Calls: []string{`\bollama\.web_(?:search|fetch)\(`}},
 	{ID: "vllm", Name: "vLLM (self-hosted)", Kind: "self-hosted", Py: []string{"vllm"}, Calls: []string{`\bvllm/vllm-openai\b`}}, // LLM(model=) counts only when imported from vllm (sdkNames)
 	{ID: "tgi", Name: "Text Generation Inference (self-hosted)", Kind: "self-hosted", Calls: []string{`\bhuggingface/text-generation-inference\b`}},
 	{ID: "llamacpp", Name: "llama.cpp (self-hosted)", Kind: "self-hosted", Py: []string{"llama_cpp"}, Pip: []string{"llama-cpp-python"}, NPM: []string{"node-llama-cpp"},
@@ -628,6 +635,9 @@ func init() {
 		for _, c := range p.Calls {
 			vendorCalls = append(vendorCalls, vendorCall{regexp.MustCompile(c), p.ID, hintOf(c)})
 		}
+	}
+	for mod, id := range pydanticAIMods { // longer than "pydantic_ai": the vendor wins (longestPrefix)
+		pyIndex["pydantic_ai.models."+mod], pyIndex["pydantic_ai.providers."+mod] = id, id
 	}
 	envRe = regexp.MustCompile(`\b(` + strings.Join(envs, "|") + `)\b`)
 	envUpperUnderscore = true
@@ -836,11 +846,15 @@ var liteImportRe = regexp.MustCompile(`^\s*(?:from|import)\s+(?:litellm|crewai|d
 
 // Line-level patterns.
 var (
-	pyImportRe  = regexp.MustCompile(`^\s*(?:from\s+([\w.]+)\s+import\b|import\s+([\w.]+(?:\s*,\s*[\w.]+)*))`)
-	jsImportRe  = regexp.MustCompile(`(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)["']([^"'\s]+)["']`)
-	goImportRe  = regexp.MustCompile(`^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w.-]+\.[\w-]+(?:/[\w.@-]+)+)"\s*(?://.*)?$`)
-	goModRe     = regexp.MustCompile(`^\s*(?:require\s+)?([\w.-]+\.[\w-]+(?:/[\w.-]+)+)\s+v\d`)
-	npmDepRe    = regexp.MustCompile(`^\s*"(@?[\w.-]+(?:/[\w.-]+)?)"\s*:\s*"[^"]*"`)
+	pyImportRe = regexp.MustCompile(`^\s*(?:from\s+([\w.]+)\s+import\b|import\s+([\w.]+(?:\s*,\s*[\w.]+)*))`)
+	jsImportRe = regexp.MustCompile(`(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)["']([^"'\s]+)["']`)
+	goImportRe = regexp.MustCompile(`^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w.-]+\.[\w-]+(?:/[\w.@-]+)+)"\s*(?://.*)?$`)
+	goModRe    = regexp.MustCompile(`^\s*(?:require\s+)?([\w.-]+\.[\w-]+(?:/[\w.-]+)+)\s+v\d`)
+	npmDepRe   = regexp.MustCompile(`^\s*"(@?[\w.-]+(?:/[\w.-]+)?)"\s*:\s*"[^"]*"`)
+	// npmLocalDepRe: a dependency on a local folder ("file:../jsbrains/smart-chat-model").
+	npmLocalDepRe = regexp.MustCompile(`^\s*"(@?[\w.-]+(?:/[\w.-]+)?)"\s*:\s*"(?:file|link):([^"]+)"`)
+	// aiNameRe: a package name that says it is AI code (smart-chat-model, llm_adapter).
+	aiNameRe    = regexp.MustCompile(`(?i)(?:^|[-_./@])(?:llms?|ai|gpt|chat|models?|embeddings?|copilot|agents?)(?:$|[-_.])`)
 	reqLineRe   = regexp.MustCompile(`^\s*([A-Za-z][\w.-]*)`)
 	pyprojDepRe = regexp.MustCompile(`["']([A-Za-z][\w.-]*)\s*(?:\[[^\]]*\])?\s*(?:[<>=!~;"']|$)|^\s*([A-Za-z][\w.-]*)\s*=`)
 	urlRe       = regexp.MustCompile(`(?i)\b(https?|wss?)://([a-z0-9][a-z0-9.-]*\.[a-z]{2,})([^\s"'\x60]*)`)
@@ -935,7 +949,9 @@ var (
 	importNamesRe = regexp.MustCompile(`\bimport\s+\(?\s*([\w\s,]+)`)
 	// carrierCtorRe: SDK clients that default to their own vendor but take a
 	// base URL. Group 1 is the constructor name.
-	carrierCtorRe = regexp.MustCompile(`\b(?:new\s+)?(?:Async)?(OpenAI|Anthropic|ChatOpenAI|OpenAIEmbeddings|ChatAnthropic|createOpenAI|createAnthropic|OpenAILike|createOpenAICompatible)(?:\(|::Client\.new\b\(?)`)
+	// OpenAIProvider / AnthropicProvider: Pydantic AI's, only when imported from
+	// pydantic_ai (a repo's own OpenAIProvider class is common; #40).
+	carrierCtorRe = regexp.MustCompile(`\b(?:new\s+)?(?:Async)?(OpenAI|Anthropic|ChatOpenAI|OpenAIEmbeddings|ChatAnthropic|createOpenAI|createAnthropic|OpenAILike|createOpenAICompatible|OpenAIProvider|AnthropicProvider)(?:\(|::Client\.new\b\(?)`)
 	// openaiModBaseRe: module-level redirect of the legacy openai client.
 	openaiModBaseRe = regexp.MustCompile(`\bopenai\.(?:api_base|base_url)\s*=\s*`)
 	modelProviderRe = regexp.MustCompile(`\bmodel_provider\s*=\s*["'](\w+)["']`)
@@ -952,6 +968,35 @@ var lcPrefix = map[string]string{
 	"google_anthropic_vertex": "google-vertex", "bedrock": "bedrock", "bedrock_converse": "bedrock", "azure_openai": "azure-openai",
 	"groq": "groq", "mistralai": "mistral", "fireworks": "fireworks", "together": "together", "ollama": "ollama",
 	"deepseek": "deepseek", "xai": "xai", "perplexity": "perplexity", "cohere": "cohere", "huggingface": "huggingface",
+}
+
+// pydanticAIMods: Pydantic AI's per-vendor model and provider modules
+// (pydantic_ai.providers.anthropic -> AnthropicProvider). Its "google" module
+// serves both Google APIs; vertexai=True drops the Gemini API call (vertexRedirRe).
+var pydanticAIMods = map[string]string{
+	"openai": "openai", "anthropic": "anthropic", "groq": "groq", "mistral": "mistral", "cohere": "cohere", "bedrock": "bedrock",
+	"deepseek": "deepseek", "openrouter": "openrouter", "together": "together", "fireworks": "fireworks", "grok": "xai", "xai": "xai",
+	"azure": "azure-openai", "huggingface": "huggingface", "cerebras": "cerebras", "ollama": "ollama", "moonshotai": "moonshot",
+	"google": "google-gemini", "google_gla": "google-gemini", "gemini": "google-gemini", "google_vertex": "google-vertex",
+}
+
+// pydPrefix: Pydantic AI "provider:model" ids (Agent("anthropic:claude-sonnet-4-5")).
+var pydPrefix = map[string]string{
+	"openai": "openai", "openai-chat": "openai", "openai-responses": "openai", "anthropic": "anthropic", "google-gla": "google-gemini",
+	"google-vertex": "google-vertex", "groq": "groq", "mistral": "mistral", "cohere": "cohere", "bedrock": "bedrock",
+	"deepseek": "deepseek", "grok": "xai", "huggingface": "huggingface", "cerebras": "cerebras", "moonshotai": "moonshot",
+}
+
+// pydVendor: the vendor of a Pydantic AI "provider:model" id; "" when it is not one.
+func pydVendor(lit string) string {
+	pre, rest, ok := strings.Cut(lit, ":")
+	if !ok || pydPrefix[pre] == "" || strings.Contains(rest, "/") {
+		return ""
+	}
+	if _, bare := classifyBare(rest); bare || looksRouted(rest) {
+		return pydPrefix[pre]
+	}
+	return ""
 }
 
 // lcSplitRe: a model loader that passes a provider variable to init_chat_model

@@ -2,6 +2,30 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.4 (2026-12-23)
+
+This release fixes 13 issues in what the scanner reads. @TurkishTM found two of them (#31, #32) by checking our MaxKB and NextChat reports line by line in #20. Thanks. We found the rest by scanning more open-source AI apps. Rules are at version 13, so a diff against a v0.5.3 baseline will say the rules changed.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.4
+```
+
+- Deno `npm:` imports like `npm:openai@4` and `npm:@ai-sdk/groq@1` resolve to the same package as a plain import, so SDK clients in Supabase Edge Functions show up. #27
+- A vendor URL set as the default of a settings field (pydantic `Field(default=...)`, envalid's `{ default: ... }`, `getattr(settings, "X", "https://...")`) counts like a plain constant. A request in another file that reads it is a call to that vendor. #21
+- Ollama Cloud is its own vendor. Requests to `ollama.com` and calls to `ollama.web_search()` or `ollama.web_fetch()` show up as Ollama Cloud. A local Ollama on `localhost:11434` stays self-hosted and isn't listed as a subprocessor. #30
+- Vendor URLs inside Django migration files are mentions, not calls. MaxKB had Bocha and Google Programmable Search as called because one data migration stores their URLs. Found by @TurkishTM. #31
+- NextChat's Azure path (`deployments/{name}/chat/completions?api-version=...`) reads as an Azure OpenAI call. `sharegpt.com` is listed as an outbound host, not an AI vendor. Found by @TurkishTM. #32
+- Strings in translation and locale files (`lang/`, `locales/`, `i18n/`, `translation.toml`) are mentions. mealie's 43 language files no longer make Ollama "called". #38
+- The scanner reads Pydantic AI now. Imports from `pydantic_ai.models` and `pydantic_ai.providers`, and model strings like `"google-gla:gemini-2.5-pro"`, point at their vendor. Pydantic AI itself is listed as a library. Stirling-PDF now shows Anthropic and OpenAI as called. #40
+- A provider class named for a vendor in an AI provider folder (`AI::Provider::Azure` in Zammad) is read as that vendor. If the URL and key come from admin config, the row is marked as the customer's own key. The project's own `ai.` host (`ai.zammad.com`) is listed as an unlisted AI endpoint instead of being dropped as the project's own domain. #41
+- The same rule covers Discourse AI's endpoint classes. Cohere, Mistral, SambaNova and Hugging Face show up there as customer-key rows, not as Discourse's subprocessors. #48
+- Tool helpers and context types from a vendor SDK (`BetaToolsetCallContext`, `@beta_async_tool`) and the SDK's private modules don't count as calls. Skyvern still shows Anthropic as called, from its `Anthropic()` client. #44
+- A request or client whose key is a literal placeholder (`YOUR_API_KEY`, `unused`, `d`, `sk-...`, `<your-key>`) is a mention. big-AGI's Deepgram stub no longer counts as a call. A placeholder used only as an env default still counts. So does a dummy key next to a base URL, since the request goes to that URL. #45
+- In each vendor's file list (the JSON `files` array and the "client call in ..." lines), product files come before dev-only ones like `.github/workflows`, `ai_evals`, `.agents` and `scripts`. #46
+- If an AI package's code isn't in the repo, the report header says so. That covers an npm dependency on a folder outside the repo (`file:../`, `link:`) and an LLM crate the scanner has no rules for (`llm_adapter`). The JSON lists them in a new field, `ai_dependencies_outside_repo`. AFFiNE and obsidian-smart-connections both get the note. #47
+
+We ran v0.5.3 and v0.5.4 on the 50 apps in our report, at the same commits. 21 rows changed. Called rows went from 1046 to 1053, and Ollama Cloud and NextChat's Azure are among the new ones. We checked every changed row by hand.
+
 ## v0.5.3 (2026-12-23)
 
 Three of the scanner changes in this release are pull requests from people outside the team. Thanks @haseemajaz and @TurkishTM. Rules are at version 12, so a diff against a v0.5.2 baseline will say the rules changed.

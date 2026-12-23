@@ -6,8 +6,8 @@
   "files_scanned": 120,
   "code_files_analysed": 111,
   "files_skipped_by_type": 28,
-  "tool_version": "v0.5.3",
-  "rules_version": 12,
+  "tool_version": "v0.5.4",
+  "rules_version": 13,
   "providers": [
     {
       "id": "anthropic",
@@ -30,9 +30,9 @@
       "flags": [],
       "files": [
         ".env.example",
-        ".github/workflows/deploy-production.yml",
         "src/agent/config.py",
-        "src/prompts/docs_agent_prompt.py"
+        "src/prompts/docs_agent_prompt.py",
+        ".github/workflows/deploy-production.yml"
       ],
       "evidence_count": 10
     },
@@ -52,9 +52,9 @@
       "flags": [],
       "files": [
         ".env.example",
+        "src/agent/config.py",
         ".github/workflows/deploy-production.yml",
-        ".github/workflows/unit-tests.yml",
-        "src/agent/config.py"
+        ".github/workflows/unit-tests.yml"
       ],
       "evidence_count": 11
     },
@@ -104,7 +104,6 @@
       ],
       "files": [
         ".env.example",
-        ".github/workflows/deploy-production.yml",
         "frontend/.env.local.example",
         "frontend/app/api/langsmith/capabilities/[capabilityId]/route.ts",
         "frontend/components/auth/AuthModal.tsx",
@@ -114,15 +113,16 @@
         "frontend/lib/server/langsmith-capability.ts",
         "frontend/lib/server/langsmith-client.ts",
         "frontend/package.json",
-        "scripts/push_docs_agent_prompt.py",
-        "scripts/push_guardrails_prompt.py",
         "src/middleware/guardrails_middleware.py",
         "src/middleware/ingress_guards_middleware.py",
         "src/middleware/legal_handoff_middleware.py",
         "src/middleware/model_experiment_middleware.py",
         "src/middleware/tool_name_repair_middleware.py",
         "src/prompts/docs_agent_prompt.py",
-        "src/utils/prompt_provenance.py"
+        "src/utils/prompt_provenance.py",
+        ".github/workflows/deploy-production.yml",
+        "scripts/push_docs_agent_prompt.py",
+        "scripts/push_guardrails_prompt.py"
       ],
       "evidence_count": 48
     },
@@ -145,9 +145,9 @@
       "flags": [],
       "files": [
         ".env.example",
+        "src/agent/config.py",
         ".github/workflows/deploy-production.yml",
-        ".github/workflows/unit-tests.yml",
-        "src/agent/config.py"
+        ".github/workflows/unit-tests.yml"
       ],
       "evidence_count": 10
     },
@@ -168,8 +168,6 @@
       "flags": [],
       "files": [
         "pyproject.toml",
-        "scripts/push_docs_agent_prompt.py",
-        "scripts/push_guardrails_prompt.py",
         "src/agent/config.py",
         "src/middleware/guardrails_middleware.py",
         "src/middleware/ingress_guards_middleware.py",
@@ -185,7 +183,9 @@
         "src/middleware/tool_retry_middleware.py",
         "src/tools/integration_tools.py",
         "src/tools/link_check_tools.py",
-        "src/tools/pylon_tools.py"
+        "src/tools/pylon_tools.py",
+        "scripts/push_docs_agent_prompt.py",
+        "scripts/push_guardrails_prompt.py"
       ],
       "evidence_count": 54
     }
