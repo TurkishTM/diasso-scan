@@ -322,3 +322,31 @@ func TestStampedVersion(t *testing.T) {
 		}
 	}
 }
+
+// The star line shows only on a terminal, outside CI, without DIASSO_NO_STAR,
+// and only after a scan that found an AI vendor.
+func TestStarHint(t *testing.T) {
+	orig := onTerminal
+	defer func() { onTerminal = orig }()
+	for _, c := range []struct {
+		tty     bool
+		ci, off string
+		vendors int
+		want    bool
+	}{
+		{true, "", "", 1, true},
+		{false, "", "", 1, false}, // piped
+		{true, "true", "", 1, false},
+		{true, "", "1", 1, false},
+		{true, "", "", 0, false},
+	} {
+		onTerminal = func(io.Writer) bool { return c.tty }
+		t.Setenv("CI", c.ci)
+		t.Setenv("DIASSO_NO_STAR", c.off)
+		var w bytes.Buffer
+		starHint(&w, c.vendors)
+		if got := w.String() == starText+"\n"; got != c.want || (!c.want && w.Len() > 0) {
+			t.Errorf("%+v: got %q", c, w.String())
+		}
+	}
+}

@@ -116,6 +116,23 @@ echo '{"providers":[{"tier":"called-in-code"},{"tier":"called-in-code"},{"tier":
 	}
 }
 
+// The job summary ends with one star line when a vendor was found, never with none.
+func TestActionStarLine(t *testing.T) {
+	for n, want := range map[string]bool{`{"tier":"called-in-code"}`: true, `{"tier":"mentioned"}`: false} {
+		fake := "#!/bin/sh\nwhile [ \"$1\" != \"--out\" ]; do shift; done\nmkdir -p \"$2\"\necho '{\"providers\":[" + n + "]}' > \"$2/ai-subprocessors.json\"\n"
+		sum := filepath.Join(t.TempDir(), "summary")
+		if _, _, err := runActionStep(t, map[string]string{"diasso": fake, "GITHUB_STEP_SUMMARY": sum}); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := os.ReadFile(sum)
+		lines := strings.Split(strings.TrimSpace(string(b)), "\n")
+		got := strings.Contains(lines[len(lines)-1], "a star on [diasso-dev/diasso-scan](https://github.com/diasso-dev/diasso-scan)")
+		if got != want || strings.Count(string(b), "a star on") > 1 {
+			t.Errorf("%s: want star line last=%v, summary:\n%s", n, want, b)
+		}
+	}
+}
+
 // M7: a 404 on the baseline is a first run only when the base branch is
 // readable; a 404 on the branch too (no permission, bad ref) fails closed.
 func TestActionBaseline404(t *testing.T) {

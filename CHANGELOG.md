@@ -2,6 +2,19 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.10 (2026-12-23)
+
+Package registries were showing up as unlisted AI endpoints. That's fixed. Rules are at version 16, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.10
+```
+
+- A file that used a model and also searched `registry.npmjs.org` got the registry listed as an unlisted AI endpoint. That was wrong. Package registry hosts such as npm and PyPI now never count as AI endpoints. The full host list is in #53.
+- @TurkishTM fixed this in #53 (issue #39). Thank you.
+- A scan run in a terminal that finds at least one AI vendor now prints one line to stderr asking for a star on this repo. It isn't printed when stderr is piped, when `CI` is set, or when `DIASSO_NO_STAR` is set. The GitHub Action adds the same line at the end of the job summary when it finds a vendor. The PR comment doesn't get it.
+- We reran the 50 apps of our 50-app report at their pinned commits. The rows and findings match v0.5.9 for all 50, so none of them had a registry row.
+
 ## v0.5.9 (2026-12-23)
 
 This release adds `diasso-scan push drata`. It sends the results of an earlier scan to a Drata Custom Connection. Detection didn't change, so rules stay at version 15.

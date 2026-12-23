@@ -148,6 +148,10 @@ runs:
             echo "README badge: $badge"
             echo "badge=$badge" >> "$GITHUB_OUTPUT"
             { echo; echo "README badge ($n AI vendors called in code):"; echo '```markdown'; echo "$badge"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            # One star ask, last in the job summary only (never in the PR comment), and only when a vendor was found.
+            if [ "$n" -gt 0 ]; then
+              { echo; echo "<sub>If this was useful, a star on [diasso-dev/diasso-scan](https://github.com/diasso-dev/diasso-scan) helps other people find it.</sub>"; } >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
         fi
         exit "$rc"

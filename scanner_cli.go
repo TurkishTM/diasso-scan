@@ -177,6 +177,7 @@ func runScanner(args []string, stdout io.Writer) error {
 	}
 	fmt.Fprintf(stdout, "%s, %d more to confirm, %s (see AI-SUBPROCESSORS.md), %s scanned%s -> %s\n",
 		plural(subs, "AI subprocessor"), check, plural(byok, "customer-key provider"), plural(inv.FilesScanned, "file"), skipped, *out)
+	starHint(os.Stderr, subs)
 	if inv.SizeLimited > 0 {
 		fmt.Fprintf(os.Stderr, "diasso-scan: warning: %d file(s) over the size limits were skipped or cut short, so AI use in them may be missing: %s (see truncated in ai-subprocessors.json)\n", inv.SizeLimited, strings.ReplaceAll(strings.Join(scanner.SizeSkipped(inv, 3), ", "), "`", ""))
 	}
@@ -222,7 +223,7 @@ var releaseVersion string
 // the checklist in scripts/build_scanner_export.sh). pre-commit builds the
 // hook from a tagless shallow clone, so Go stamps a pseudo-version
 // (v0.0.0-20261223075945-1b2c34060b76); the header shows this instead.
-const lastRelease = "v0.5.9"
+const lastRelease = "v0.5.10"
 
 // pseudoRe: a Go pseudo-version (vX.Y.Z-[pre.]yyyymmddhhmmss-<12 hex>).
 var pseudoRe = regexp.MustCompile(`^v\d+\.\d+\.\d+-(?:[\w.]+\.)?(?:0\.)?\d{14}-[0-9a-f]{12}(?:\+dirty)?$`)
@@ -273,6 +274,19 @@ func runMCP(dirs []string, stdin io.Reader, stdout io.Writer) error {
 
 // feedbackHint is the last stdout line of a scan run on a terminal.
 const feedbackHint = "Wrong or missing row? https://github.com/diasso-dev/diasso-scan/issues/new?template=wrong-row.yml"
+
+// starText is the one star ask, on stderr after the summary of a scan that
+// found an AI vendor.
+const starText = "If this was useful, a star helps other people find it: https://github.com/diasso-dev/diasso-scan"
+
+// starHint prints starText to w for a person at a terminal: never when the
+// scan found no AI vendor, in CI, piped, or with DIASSO_NO_STAR set. The MCP
+// server and push drata never reach it. No network, no state file.
+func starHint(w io.Writer, vendors int) {
+	if vendors > 0 && os.Getenv("CI") == "" && os.Getenv("DIASSO_NO_STAR") == "" && onTerminal(w) {
+		fmt.Fprintln(w, starText)
+	}
+}
 
 // onTerminal reports whether w is a terminal; a var so tests can fake one.
 // Same char-device check as the progress interval (main.go's isTTY is not in
