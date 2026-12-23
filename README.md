@@ -82,13 +82,15 @@ All flags are in [docs/usage.md](docs/usage.md).
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: diasso-dev/diasso-scan@v0.5.6
+- uses: diasso-dev/diasso-scan@v0.5.7
   with:
     previous: .github/ai-subprocessors.json   # optional baseline
     fail-on-added: "true"                     # fail a PR that adds a vendor
 ```
 
 On pull requests it reads the baseline from the base branch, so a PR can't add a vendor and update the baseline in one go.
+
+Set `comment: "true"` to get a PR comment too. It needs `pull-requests: write`. The comment lists each new vendor with its file:line, and each push edits it, so there is just one.
 
 After each scan it also prints a README badge with the number of AI vendors your code calls. Copy it from the log, the step summary or the `badge` output:
 
@@ -129,7 +131,7 @@ Each vendor lands in one of four tiers:
 - Customer key means the vendor is only reached with a key your customer brings.
 - Mentioned covers a model id or env var, or code under `examples/` or `scripts/` (and `eval*/`). Confirm it or drop it.
 
-Python, JS/TS, Go, Ruby and Rust get a full read. So do notebooks and the script part of Svelte, Vue and Astro files. For Java, C# and the rest it only reads build and config files. Expect gaps there. The vendor list is in [docs/vendors.md](docs/vendors.md).
+Python, JS/TS, Go, Ruby and Rust get a full read. So do notebooks and the script part of Svelte, Vue and Astro files. Java, Kotlin, C#, PHP and Swift get the line rules: vendor hosts and base URLs, env var names, model ids and known SDK client calls. Imports aren't tracked in those five, so expect more gaps. For Scala, Elixir, Dart and C++ it only reads build and config files. The vendor list is in [docs/vendors.md](docs/vendors.md).
 
 ## Limits
 
@@ -152,3 +154,5 @@ Security issues: please report them privately, see [SECURITY.md](SECURITY.md).
 ## License
 
 [MIT](LICENSE). Made by [Diasso](https://diasso.dev). We also answer whole security questionnaires, policy rows included, if you need that.
+
+The host names that label unlisted AI endpoints come from [models.dev](https://github.com/anomalyco/models.dev) (MIT). Its license is in [NOTICE](NOTICE).

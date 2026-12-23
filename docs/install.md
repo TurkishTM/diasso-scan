@@ -38,7 +38,7 @@ To run the scan from [pre-commit](https://pre-commit.com), add this to `.pre-com
 ```yaml
 repos:
   - repo: https://github.com/diasso-dev/diasso-scan
-    rev: v0.5.6
+    rev: v0.5.7
     hooks:
       - id: diasso-scan
         args: [--diff, .ai-subprocessors.json, --fail-on-added]   # optional: fail a commit that adds a vendor

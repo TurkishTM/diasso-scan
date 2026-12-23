@@ -162,16 +162,21 @@ func TestGate3AzureViaOpenAISDK(t *testing.T) {
 	wantTiers(t, inv, map[string]string{"azure-openai": TierCalled})
 }
 
-// M2: PHP / Java source is counted and the reports say it was not analysed
-// (Ruby is read since leads QA C1).
+// M2: source in a language the scanner does not read (Scala, Elixir, C++) is
+// counted and the reports say it was not analysed. PHP, Java, Kotlin, C# and
+// Swift are read with the line rules since v0.5.7, so they are not counted.
 func TestGate3UnanalysedLanguages(t *testing.T) {
 	inv, out := scanTree(t, map[string]string{"app/models/ApiService.php": "<?php $URL_OPEN_AI = \"https://api.openai.com/\";\n",
-		"app/models/A.php": "x\n", "lib/B.php": "y\n", "config/x.yml": "a: b\n"})
-	if inv.Unanalysed["PHP"] != 3 || strings.Contains(out, "No AI provider was found") || !strings.Contains(out, "3 PHP file(s) were not analysed") {
+		"app/models/A.php": "x\n", "src/Main.java": "class Main {}\n", "config/x.yml": "a: b\n"})
+	if len(inv.Unanalysed) != 0 || strings.Contains(out, "not analysed") || tierOf(inv, "openai") == "" {
+		t.Errorf("PHP / Java read as unanalysed: %v, openai %q", inv.Unanalysed, tierOf(inv, "openai"))
+	}
+	inv, out = scanTree(t, map[string]string{"app/A.scala": "object A\n", "lib/B.ex": "x\n", "lib/C.ex": "y\n", "config/x.yml": "a: b\n"})
+	if inv.Unanalysed["Elixir"] != 2 || inv.Unanalysed["Scala"] != 1 || strings.Contains(out, "No AI provider was found") || !strings.Contains(out, "2 Elixir file(s)") {
 		t.Errorf("unanalysed = %v", inv.Unanalysed)
 	}
 	if !strings.Contains(out, notDetermined) {
-		t.Error("questionnaire answers 'not detected' for a mostly-Ruby repo")
+		t.Error("questionnaire answers 'not detected' for a mostly-Elixir repo")
 	}
 }
 

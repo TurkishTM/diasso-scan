@@ -447,7 +447,7 @@ func header(w *strings.Builder, inv *Inventory, what string) {
 		fmt.Fprintf(w, ">\n> %s\n", s)
 	}
 	if u := unanalysedText(inv); u != "" {
-		fmt.Fprintf(w, ">\n> **Incomplete:** %s were not analysed (the scanner reads Python and Jupyter notebooks, JavaScript / TypeScript with Svelte, Vue and Astro components, Go, Ruby and Rust). AI vendors called from those files are not in this report.\n", u)
+		fmt.Fprintf(w, ">\n> **Incomplete:** %s were not analysed (the scanner reads Python and Jupyter notebooks, JavaScript / TypeScript with Svelte, Vue and Astro components, Go, Ruby, Rust, Java, Kotlin, C#, PHP and Swift). AI vendors called from those files are not in this report.\n", u)
 	}
 	w.WriteString("\n")
 }
@@ -657,7 +657,7 @@ func WritePage(out io.Writer, inv *Inventory) error {
 	w.WriteString("## AI subprocessors found in code\n\n")
 	switch {
 	case len(subs) == 0 && inv.Unanalysed != nil:
-		fmt.Fprintf(&w, "No AI provider is called in the Python, JavaScript / TypeScript or Go code. %s were not analysed, so this list is incomplete.\n\n", unanalysedText(inv))
+		fmt.Fprintf(&w, "No AI provider is called in the code the scanner reads. %s were not analysed, so this list is incomplete.\n\n", unanalysedText(inv))
 	case len(subs) == 0:
 		w.WriteString("No AI provider was found in the scanned code.\n\n")
 	default:

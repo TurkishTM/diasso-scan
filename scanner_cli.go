@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"sync/atomic"
@@ -212,15 +213,32 @@ func runScanner(args []string, stdout io.Writer) error {
 // carry the version they are released with.
 var releaseVersion string
 
+// lastRelease is the newest released version; bump it in every release (see
+// the checklist in scripts/build_scanner_export.sh). pre-commit builds the
+// hook from a tagless shallow clone, so Go stamps a pseudo-version
+// (v0.0.0-20261223075945-1b2c34060b76); the header shows this instead.
+const lastRelease = "v0.5.7"
+
+// pseudoRe: a Go pseudo-version (vX.Y.Z-[pre.]yyyymmddhhmmss-<12 hex>).
+var pseudoRe = regexp.MustCompile(`^v\d+\.\d+\.\d+-(?:[\w.]+\.)?(?:0\.)?\d{14}-[0-9a-f]{12}(?:\+dirty)?$`)
+
 // buildVersion is the module version go install / the release build stamped.
 func buildVersion() string {
 	if releaseVersion != "" {
 		return releaseVersion
 	}
 	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
-		return bi.Main.Version
+		return stampedVersion(bi.Main.Version)
 	}
 	return "(devel)"
+}
+
+// stampedVersion maps a pseudo-version to lastRelease and keeps a tag as is.
+func stampedVersion(v string) string {
+	if pseudoRe.MatchString(v) {
+		return lastRelease
+	}
+	return v
 }
 
 // runMCP serves the scanner as MCP tools on stdin/stdout. dirs are the

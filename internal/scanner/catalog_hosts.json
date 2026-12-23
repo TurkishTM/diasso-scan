@@ -1,0 +1,1142 @@
+{
+"adzukiai.com": {
+"id": "adzuki",
+"name": "Adzuki AI"
+},
+"agentrouter.org": {
+"id": "agentrouter",
+"name": "AgentRouter"
+},
+"ai-gateway.helicone.ai": {
+"id": "helicone",
+"name": "Helicone"
+},
+"ai.zenifra.com": {
+"id": "zenifra",
+"name": "Zenifra"
+},
+"aigrow.gg": {
+"id": "aigrow",
+"name": "AIGROW"
+},
+"aistupidlevel.info": {
+"id": "aistupidlevel",
+"name": "AI Stupid Level"
+},
+"aki.io": {
+"id": "aki-io",
+"name": "AKI.IO"
+},
+"api-gateway.merge.dev": {
+"id": "merge-gateway",
+"name": "Merge Gateway"
+},
+"api-gw.klok.ipaas.se": {
+"id": "klokintegration",
+"name": "klokintegration.se"
+},
+"api-inference.modelscope.cn": {
+"id": "modelscope",
+"name": "ModelScope"
+},
+"api-sherlock.cloudferro.com": {
+"id": "cloudferro-sherlock",
+"name": "CloudFerro Sherlock"
+},
+"api.302.ai": {
+"id": "302ai",
+"name": "302.AI"
+},
+"api.abliteratedllm.dev": {
+"id": "abliteratedllm",
+"name": "AbliteratedLLM"
+},
+"api.abliteration.ai": {
+"id": "abliteration-ai",
+"name": "abliteration.ai"
+},
+"api.above.dev": {
+"id": "above",
+"name": "above.dev"
+},
+"api.ai-router.dev": {
+"id": "ai-router",
+"name": "AI-ROUTER"
+},
+"api.ai.50x.energy": {
+"id": "fiftyx",
+"name": "50X"
+},
+"api.aiand.com": {
+"id": "aiand",
+"name": "ai&"
+},
+"api.aimlapi.com": {
+"id": "aimlapi",
+"name": "AI/ML API"
+},
+"api.aipowergrid.io": {
+"id": "aipg",
+"name": "AI Power Grid"
+},
+"api.aixy-gateway.com": {
+"id": "aixy",
+"name": "Aixy"
+},
+"api.ambient.xyz": {
+"id": "ambient",
+"name": "Ambient"
+},
+"api.anonrouter.ai": {
+"id": "anonrouter",
+"name": "AnonRouter"
+},
+"api.ant-ling.com": {
+"id": "bailing",
+"name": "Bailing"
+},
+"api.anyapi.ai": {
+"id": "anyapi",
+"name": "AnyAPI"
+},
+"api.apiko.app": {
+"id": "apiko",
+"name": "APIKO"
+},
+"api.arcee.ai": {
+"id": "arcee",
+"name": "Arcee"
+},
+"api.augureai.ca": {
+"id": "augure",
+"name": "Augure"
+},
+"api.auriko.ai": {
+"id": "auriko",
+"name": "Auriko"
+},
+"api.autarcho.com": {
+"id": "autarcho",
+"name": "Autarcho"
+},
+"api.bee.heossi.com": {
+"id": "bee",
+"name": "Bee by HEOSSI"
+},
+"api.berget.ai": {
+"id": "berget",
+"name": "Berget.AI"
+},
+"api.cedarllm.com": {
+"id": "cedarllm",
+"name": "CedarLLM"
+},
+"api.cheapaimodel.ai": {
+"id": "cheapaimodel",
+"name": "cheapaimodel"
+},
+"api.cheapest-token.com": {
+"id": "cheapest-token",
+"name": "CheapestToken"
+},
+"api.claudin.io": {
+"id": "claudinio",
+"name": "Claudinio"
+},
+"api.cline.bot": {
+"id": "cline-pass",
+"name": "ClinePass"
+},
+"api.cloudcode.one": {
+"id": "cloudcode",
+"name": "CloudCode.ONE"
+},
+"api.code.umans.ai": {
+"id": "umans-ai",
+"name": "Umans AI"
+},
+"api.commandcode.ai": {
+"id": "commandcode",
+"name": "CommandCode"
+},
+"api.concentrate.ai": {
+"id": "concentrate",
+"name": "Concentrate"
+},
+"api.confidential.ai": {
+"id": "confidential-ai",
+"name": "Confidential AI"
+},
+"api.cortecs.ai": {
+"id": "cortecs",
+"name": "Cortecs"
+},
+"api.crossmodel.ai": {
+"id": "crossmodel",
+"name": "CrossModel"
+},
+"api.deepseek.com": {
+"id": "deepseek",
+"name": "DeepSeek"
+},
+"api.dinference.com": {
+"id": "dinference",
+"name": "DInference"
+},
+"api.doubleword.ai": {
+"id": "doubleword",
+"name": "Doubleword"
+},
+"api.edenai.run": {
+"id": "edenai",
+"name": "Eden AI"
+},
+"api.empiriolabs.ai": {
+"id": "empiriolabs",
+"name": "EmpirioLabs AI"
+},
+"api.engy.ai": {
+"id": "engy",
+"name": "engy"
+},
+"api.entrim.ai": {
+"id": "entrim",
+"name": "Entrim"
+},
+"api.eu.munito.ai": {
+"id": "munito-eu",
+"name": "Munito AI (EU)"
+},
+"api.ezkielyna.store": {
+"id": "ezkielyna",
+"name": "Ezkielyna"
+},
+"api.fastino.ai": {
+"id": "pioneer",
+"name": "Pioneer"
+},
+"api.fireworks.ai": {
+"id": "fireworks-ai",
+"name": "Fireworks AI"
+},
+"api.fortytwo.network": {
+"id": "fortytwo",
+"name": "Fortytwo"
+},
+"api.friendli.ai": {
+"id": "friendli",
+"name": "Friendli"
+},
+"api.githubcopilot.com": {
+"id": "github-copilot",
+"name": "GitHub Copilot"
+},
+"api.gmi-serving.com": {
+"id": "gmicloud",
+"name": "GMI Cloud"
+},
+"api.greenpt.ai": {
+"id": "greenpt",
+"name": "GreenPT"
+},
+"api.hpc-ai.com": {
+"id": "hpc-ai",
+"name": "HPC-AI"
+},
+"api.hubris.pw": {
+"id": "hubris",
+"name": "Hubris"
+},
+"api.impossibl.com": {
+"id": "impossibl",
+"name": "Impossibl"
+},
+"api.inceptionlabs.ai": {
+"id": "inception",
+"name": "Inception"
+},
+"api.inceptron.io": {
+"id": "inceptron",
+"name": "Inceptron"
+},
+"api.inco.ai": {
+"id": "inco",
+"name": "Inco"
+},
+"api.inferall.ai": {
+"id": "inferall",
+"name": "InferAll"
+},
+"api.inference.boundless.network": {
+"id": "boundless",
+"name": "Boundless"
+},
+"api.inference.crusoecloud.com": {
+"id": "crusoe",
+"name": "Crusoe"
+},
+"api.inference.net": {
+"id": "inference",
+"name": "Inference"
+},
+"api.inference.wandb.ai": {
+"id": "wandb",
+"name": "CoreWeave"
+},
+"api.inferenceapis.com": {
+"id": "inferenceapis",
+"name": "Inference APIs"
+},
+"api.inferris.ai": {
+"id": "inferris",
+"name": "Inferris"
+},
+"api.infersia.com": {
+"id": "infersia",
+"name": "Infersia"
+},
+"api.intelligence.io.solutions": {
+"id": "io-net",
+"name": "IO.NET"
+},
+"api.isoquant.ai": {
+"id": "isoquant",
+"name": "Isoquant"
+},
+"api.iteracompute.com": {
+"id": "iteracompute",
+"name": "IteraCompute"
+},
+"api.jalapeno-cloud.ai": {
+"id": "jalapeno",
+"name": "Jalapeno Cloud"
+},
+"api.jiekou.ai": {
+"id": "jiekou",
+"name": "Jiekou.AI"
+},
+"api.keln.ai": {
+"id": "keln",
+"name": "Keln"
+},
+"api.kilo.ai": {
+"id": "kilo",
+"name": "Kilo Gateway"
+},
+"api.kimi.ai": {
+"id": "kimi-code-plan-global",
+"name": "Kimi For Coding (kimi.ai)"
+},
+"api.kimi.com": {
+"id": "kimi-code-plan-cn",
+"name": "Kimi For Coding (kimi.com)"
+},
+"api.kitani.ai": {
+"id": "kitani",
+"name": "Kitani"
+},
+"api.klavo.ru": {
+"id": "klavo",
+"name": "Klavo AI"
+},
+"api.koscompute.com": {
+"id": "kosmik",
+"name": "Kosmik Compute"
+},
+"api.kunavo.com": {
+"id": "kunavo",
+"name": "Kunavo"
+},
+"api.lab.vispark.in": {
+"id": "vispark",
+"name": "Vispark"
+},
+"api.lithosai.cloud": {
+"id": "lithosai",
+"name": "LithosAI"
+},
+"api.lkeap.cloud.tencent.com": {
+"id": "tencent-coding-plan",
+"name": "Tencent Coding Plan (China)"
+},
+"api.llmgateway.io": {
+"id": "llmgateway",
+"name": "DevPass (LLM Gateway)"
+},
+"api.logits.com": {
+"id": "logits",
+"name": "Logits"
+},
+"api.longcat.chat": {
+"id": "longcat",
+"name": "LongCat"
+},
+"api.lowrouter.ai": {
+"id": "lowrouter",
+"name": "LowRouter"
+},
+"api.lucidquery.com": {
+"id": "lucidquery",
+"name": "LucidQuery"
+},
+"api.lyceum.technology": {
+"id": "lyceum",
+"name": "Lyceum"
+},
+"api.mallardai.co.uk": {
+"id": "mallard",
+"name": "Mallard AI"
+},
+"api.meganova.ai": {
+"id": "meganova",
+"name": "Meganova"
+},
+"api.melious.ai": {
+"id": "melious",
+"name": "Melious"
+},
+"api.meta.ai": {
+"id": "meta",
+"name": "Meta"
+},
+"api.minimax.cn": {
+"id": "minimax-cn",
+"name": "MiniMax (minimax.cn)"
+},
+"api.minimax.io": {
+"id": "minimax",
+"name": "MiniMax (minimax.io)"
+},
+"api.modelarts-maas.com": {
+"id": "huawei-maas",
+"name": "Huawei Cloud MAAS"
+},
+"api.modeloracle.com": {
+"id": "model-oracle-ai",
+"name": "Model Oracle AI"
+},
+"api.modular.com": {
+"id": "modular",
+"name": "Modular"
+},
+"api.moneo.one": {
+"id": "moneo",
+"name": "Moneo"
+},
+"api.moonshot.ai": {
+"id": "moonshotai",
+"name": "Moonshot AI"
+},
+"api.moonshot.cn": {
+"id": "moonshotai-cn",
+"name": "Moonshot AI (China)"
+},
+"api.morphllm.com": {
+"id": "morph",
+"name": "Morph"
+},
+"api.munito.ai": {
+"id": "munito",
+"name": "Munito AI"
+},
+"api.nan.builders": {
+"id": "nan",
+"name": "NaN"
+},
+"api.neuralwatt.com": {
+"id": "neuralwatt",
+"name": "Neuralwatt"
+},
+"api.node.humainaic.com": {
+"id": "humain",
+"name": "HUMAIN"
+},
+"api.nodecode.ai": {
+"id": "nodecode",
+"name": "Nodecode"
+},
+"api.nova.amazon.com": {
+"id": "nova",
+"name": "Nova"
+},
+"api.novita.ai": {
+"id": "novita-ai",
+"name": "Novita AI"
+},
+"api.ofox.ai": {
+"id": "ofox",
+"name": "Ofox"
+},
+"api.openai-compat.model-serving.eu01.onstackit.cloud": {
+"id": "stackit",
+"name": "STACKIT"
+},
+"api.openreason.app": {
+"id": "openreason",
+"name": "OpenReason"
+},
+"api.opper.ai": {
+"id": "opper",
+"name": "Opper"
+},
+"api.orcarouter.ai": {
+"id": "orcarouter",
+"name": "OrcaRouter"
+},
+"api.outerlabs.ai": {
+"id": "outerlabs",
+"name": "Outer Labs"
+},
+"api.paretoinference.com": {
+"id": "pareto",
+"name": "Pareto Inference"
+},
+"api.pendra.ai": {
+"id": "pendra",
+"name": "Pendra"
+},
+"api.perplexity.ai": {
+"id": "perplexity-agent",
+"name": "Perplexity Agent"
+},
+"api.pinference.ai": {
+"id": "prime",
+"name": "Prime Inference"
+},
+"api.poe.com": {
+"id": "poe",
+"name": "Poe"
+},
+"api.powerspring.eu": {
+"id": "powerspring",
+"name": "Powerspring"
+},
+"api.primalabs.ai": {
+"id": "primalabs",
+"name": "PrimaLabs"
+},
+"api.privatedeskai.com": {
+"id": "sagg",
+"name": "SAGG"
+},
+"api.prod.adaptionlabs.ai": {
+"id": "adaption",
+"name": "Adaption"
+},
+"api.qhaigc.net": {
+"id": "qihang-ai",
+"name": "QiHang"
+},
+"api.qnaigc.com": {
+"id": "qiniu-ai",
+"name": "Qiniu"
+},
+"api.rayline.ai": {
+"id": "rayline",
+"name": "Rayline"
+},
+"api.reflection.ai": {
+"id": "reflection",
+"name": "Reflection"
+},
+"api.refuseless.com": {
+"id": "refuseless",
+"name": "Refuseless"
+},
+"api.regolo.ai": {
+"id": "regolo-ai",
+"name": "Regolo AI"
+},
+"api.routing.run": {
+"id": "routing-run",
+"name": "routing.run"
+},
+"api.runcrate.ai": {
+"id": "runcrate",
+"name": "Runcrate"
+},
+"api.runinfra.ai": {
+"id": "runinfra",
+"name": "RunInfra"
+},
+"api.sakana.ai": {
+"id": "sakana",
+"name": "Sakana AI"
+},
+"api.sambanova.ai": {
+"id": "sambanova",
+"name": "SambaNova"
+},
+"api.sandbase.ai": {
+"id": "sandbase",
+"name": "SandBase"
+},
+"api.sarvam.ai": {
+"id": "sarvam",
+"name": "Sarvam AI"
+},
+"api.saygm.com": {
+"id": "saygm",
+"name": "SayGM"
+},
+"api.scaleway.ai": {
+"id": "scaleway",
+"name": "Scaleway"
+},
+"api.scnet.cn": {
+"id": "scnet-token-plan",
+"name": "SCNet Token Plan"
+},
+"api.scx.ai": {
+"id": "scx-ai",
+"name": "SCX.ai"
+},
+"api.siliconflow.cn": {
+"id": "siliconflow-cn",
+"name": "SiliconFlow (China)"
+},
+"api.siliconflow.com": {
+"id": "siliconflow",
+"name": "SiliconFlow"
+},
+"api.sparrowcodes.com": {
+"id": "sparrowcodes",
+"name": "SparrowCodes"
+},
+"api.stdcmpt.com": {
+"id": "standardcompute",
+"name": "Standard Compute"
+},
+"api.steadyrouter.com": {
+"id": "steadyrouter",
+"name": "SteadyRouter"
+},
+"api.stepfun.ai": {
+"id": "stepfun-ai",
+"name": "StepFun (Global)"
+},
+"api.stepfun.com": {
+"id": "stepfun",
+"name": "StepFun (China)"
+},
+"api.subconscious.dev": {
+"id": "subconscious",
+"name": "Subconscious"
+},
+"api.subq.ai": {
+"id": "subq",
+"name": "SubQ"
+},
+"api.superbot.gg": {
+"id": "superbot-gg",
+"name": "superbot"
+},
+"api.synthetic.new": {
+"id": "synthetic",
+"name": "Synthetic"
+},
+"api.teamorouter.com": {
+"id": "teamorouter",
+"name": "TeamoRouter"
+},
+"api.teapotrouter.com": {
+"id": "teapot-router",
+"name": "Teapot Router"
+},
+"api.tensorx.ai": {
+"id": "tensorx",
+"name": "TensorX"
+},
+"api.thegrid.ai": {
+"id": "the-grid-ai",
+"name": "The Grid AI"
+},
+"api.therouter.ai": {
+"id": "therouter",
+"name": "TheRouter"
+},
+"api.tokenfactory.nebius.com": {
+"id": "nebius",
+"name": "Nebius Token Factory"
+},
+"api.tokengo.com": {
+"id": "tokengo",
+"name": "TokenGo"
+},
+"api.tokenify.dev": {
+"id": "tokenify",
+"name": "Tokenify"
+},
+"api.tokenlab.amd.com": {
+"id": "amd-tokenlab",
+"name": "AMD Token Lab (Global)"
+},
+"api.tokenlab.sh": {
+"id": "tokenlab",
+"name": "TokenLab"
+},
+"api.tokenrouter.com": {
+"id": "tokenrouter",
+"name": "TokenRouter"
+},
+"api.tokenwatt.io": {
+"id": "tokenwatt",
+"name": "TokenWatt"
+},
+"api.trustedrouter.com": {
+"id": "trustedrouter",
+"name": "TrustedRouter"
+},
+"api.trustedtokens.eu": {
+"id": "trustedtokens",
+"name": "TrustedTokens"
+},
+"api.unbiased.ai": {
+"id": "unbiased",
+"name": "Pareto by Unbiased"
+},
+"api.unorouter.com": {
+"id": "unorouter",
+"name": "UnoRouter"
+},
+"api.unrestricted.sh": {
+"id": "unrestricted",
+"name": "Unrestricted"
+},
+"api.uplinkswitch.com": {
+"id": "uplinkswitch",
+"name": "UplinkSwitch"
+},
+"api.upstage.ai": {
+"id": "upstage",
+"name": "Upstage"
+},
+"api.vachana.ai": {
+"id": "gnani",
+"name": "Gnani AI"
+},
+"api.vivgrid.com": {
+"id": "vivgrid",
+"name": "Vivgrid"
+},
+"api.vultrinference.com": {
+"id": "vultr",
+"name": "Vultr"
+},
+"api.wallabytoken.com": {
+"id": "wallaby",
+"name": "Wallaby"
+},
+"api.watt-cloud.com": {
+"id": "watt",
+"name": "Watt Cloud"
+},
+"api.withhopper.com": {
+"id": "hopper",
+"name": "Hopper"
+},
+"api.xiaomimimo.com": {
+"id": "xiaomi",
+"name": "Xiaomi"
+},
+"api.z.ai": {
+"id": "zai",
+"name": "Z.AI"
+},
+"api.zeldoc.ai": {
+"id": "zeldoc",
+"name": "Zeldoc"
+},
+"api.zerogpu.ai": {
+"id": "zerogpu",
+"name": "ZeroGPU"
+},
+"apihub.agnes-ai.com": {
+"id": "agnes",
+"name": "Agnes AI"
+},
+"app.frogbot.ai": {
+"id": "frogbot",
+"name": "FrogBot"
+},
+"ark.ap-southeast.bytepluses.com": {
+"id": "byteplus",
+"name": "BytePlus ModelArk"
+},
+"ark.cn-beijing.volces.com": {
+"id": "volcengine",
+"name": "Volcengine Ark"
+},
+"cc.freemodel.dev": {
+"id": "freemodel",
+"name": "FreeModel"
+},
+"chat.d.run": {
+"id": "drun",
+"name": "D.Run (China)"
+},
+"cheapllm.shop": {
+"id": "cheapllm",
+"name": "cheapllm.shop"
+},
+"cloud-api.near.ai": {
+"id": "nearai",
+"name": "NEAR AI Cloud"
+},
+"coding-intl.dashscope.aliyuncs.com": {
+"id": "alibaba-coding-plan",
+"name": "Alibaba Coding Plan"
+},
+"coding-plan-endpoint.kuaecloud.net": {
+"id": "kuae-cloud-coding-plan",
+"name": "KUAE Cloud Coding Plan"
+},
+"coding.dashscope.aliyuncs.com": {
+"id": "alibaba-coding-plan-cn",
+"name": "Alibaba Coding Plan (China)"
+},
+"console.tenstorrent.com": {
+"id": "tenstorrent",
+"name": "Tenstorrent"
+},
+"daoxe.com": {
+"id": "daoxe",
+"name": "DaoXE"
+},
+"dashscope-intl.aliyuncs.com": {
+"id": "alibaba",
+"name": "Alibaba"
+},
+"dashscope.aliyuncs.com": {
+"id": "alibaba-cn",
+"name": "Alibaba (China)"
+},
+"developer.amd.com.cn": {
+"id": "amd",
+"name": "AMD Token Factory (China)"
+},
+"echo.tracerml.ai": {
+"id": "echo",
+"name": "Echo"
+},
+"gate.joingonka.ai": {
+"id": "joingonka",
+"name": "JoinGonka"
+},
+"gateway.dothoosh.com": {
+"id": "dothoosh",
+"name": "DotHoosh"
+},
+"gateway.inference.coop": {
+"id": "inference-coop",
+"name": "Inference Cooperative"
+},
+"gateway.respan.ai": {
+"id": "respan",
+"name": "Respan"
+},
+"gisoo.pro": {
+"id": "gisoo",
+"name": "Gisoo"
+},
+"go.fastrouter.ai": {
+"id": "fastrouter",
+"name": "FastRouter"
+},
+"hyper.charm.land": {
+"id": "hyper",
+"name": "Charm Hyper"
+},
+"infer.flow7.org": {
+"id": "infer",
+"name": "Infer by Flow7"
+},
+"inference.baseten.co": {
+"id": "baseten",
+"name": "Baseten"
+},
+"inference.coralbricks.ai": {
+"id": "coralbricks",
+"name": "CoralBricks"
+},
+"inference.do-ai.run": {
+"id": "digitalocean",
+"name": "DigitalOcean"
+},
+"inference.generativeai.us-chicago-1.oci.oraclecloud.com": {
+"id": "oci",
+"name": "OCI Generative AI"
+},
+"inference.hetzner.com": {
+"id": "hetzner",
+"name": "Hetzner"
+},
+"inference.phala.com": {
+"id": "phala",
+"name": "Phala"
+},
+"inference.poolside.ai": {
+"id": "poolside",
+"name": "Poolside"
+},
+"inference.runanywhere.ai": {
+"id": "wally",
+"name": "Wally"
+},
+"inference.tinfoil.sh": {
+"id": "tinfoil",
+"name": "Tinfoil"
+},
+"inference.us-west.modal.direct": {
+"id": "modal",
+"name": "Modal"
+},
+"inference.verda.com": {
+"id": "verda",
+"name": "Verda"
+},
+"integrate.api.nvidia.com": {
+"id": "nvidia",
+"name": "Nvidia"
+},
+"jzstoken.com": {
+"id": "jzstoken",
+"name": "JZSTOKEN"
+},
+"kenari.id": {
+"id": "kenari",
+"name": "Kenari"
+},
+"korouter.ai": {
+"id": "korouter",
+"name": "KoRouter"
+},
+"llm.chutes.ai": {
+"id": "chutes",
+"name": "Chutes"
+},
+"llm.kimchi.dev": {
+"id": "kimchi",
+"name": "Kimchi Inference"
+},
+"llm.scalefrequency.com": {
+"id": "frequency",
+"name": "Frequency"
+},
+"llm.stoney-cloud.com": {
+"id": "stepping-stone",
+"name": "stepping stone AG"
+},
+"llm.submodel.ai": {
+"id": "submodel",
+"name": "submodel"
+},
+"llmtr.com": {
+"id": "llmtr",
+"name": "LLMTR"
+},
+"maas-api.ebcloud.com": {
+"id": "ebcloud",
+"name": "EBCloud"
+},
+"meragpt.com": {
+"id": "meragpt",
+"name": "meraGPT"
+},
+"microquickjs.com": {
+"id": "ainetcafe",
+"name": "ainetcafe"
+},
+"moark.com": {
+"id": "moark",
+"name": "Moark"
+},
+"model.graphn.ai": {
+"id": "graphn",
+"name": "GraphN"
+},
+"model.inferx.net": {
+"id": "inferx",
+"name": "InferX"
+},
+"modelishub.com": {
+"id": "modelis",
+"name": "Modelis"
+},
+"models.mixlayer.ai": {
+"id": "mixlayer",
+"name": "Mixlayer"
+},
+"models.think.evroc.com": {
+"id": "evroc",
+"name": "evroc"
+},
+"nano-gpt.com": {
+"id": "nano-gpt",
+"name": "NanoGPT"
+},
+"nokeep.ai": {
+"id": "nokeep",
+"name": "nokeep"
+},
+"oai.endpoints.kepler.ai.cloud.ovh.net": {
+"id": "ovhcloud",
+"name": "OVHcloud AI Endpoints"
+},
+"oathbreaker.ai": {
+"id": "oathbreaker",
+"name": "Oathbreaker AI"
+},
+"obscurify.ai": {
+"id": "obscurify",
+"name": "Obscurify.ai"
+},
+"ollama.com": {
+"id": "ollama-cloud",
+"name": "Ollama Cloud"
+},
+"open.bigmodel.cn": {
+"id": "zhipuai",
+"name": "Zhipu AI"
+},
+"openai.blueclaw.network": {
+"id": "blueclaw",
+"name": "Blue Claw"
+},
+"openai.bothub.ru": {
+"id": "bothub",
+"name": "Bothub"
+},
+"opencode.ai": {
+"id": "opencode",
+"name": "OpenCode"
+},
+"openrouter.ai": {
+"id": "openrouter",
+"name": "OpenRouter"
+},
+"paraloncloud.com": {
+"id": "paraloncloud",
+"name": "ParalonCloud"
+},
+"pass.wafer.ai": {
+"id": "wafer.ai",
+"name": "Wafer"
+},
+"proxystacks.com": {
+"id": "proxystacks",
+"name": "ProxyStacks Relay"
+},
+"routellm.abacus.ai": {
+"id": "abacus",
+"name": "Abacus"
+},
+"router.bumo.ai": {
+"id": "bumo",
+"name": "Bumo Router"
+},
+"router.hostinger.com": {
+"id": "hostinger-router",
+"name": "Hostinger Router"
+},
+"router.huggingface.co": {
+"id": "huggingface",
+"name": "Hugging Face"
+},
+"router.inference.ai.exchange": {
+"id": "liquid",
+"name": "Architect Inference"
+},
+"router.neosmith.ai": {
+"id": "neosmith",
+"name": "NeoSmith"
+},
+"router.phase.xyz": {
+"id": "phase",
+"name": "Phase Router"
+},
+"router.requesty.ai": {
+"id": "requesty",
+"name": "Requesty"
+},
+"router.sokkan.ch": {
+"id": "sokkan",
+"name": "SOKKAN Router"
+},
+"synthorai.io": {
+"id": "synthorai",
+"name": "Synthorai"
+},
+"tinker.thinkingmachines.dev": {
+"id": "thinkingmachines",
+"name": "Thinking Machines"
+},
+"toapis.com": {
+"id": "toapis",
+"name": "ToAPIs"
+},
+"token-plan-ams.xiaomimimo.com": {
+"id": "xiaomi-token-plan-ams",
+"name": "Xiaomi Token Plan (Europe)"
+},
+"token-plan-cn.xiaomimimo.com": {
+"id": "xiaomi-token-plan-cn",
+"name": "Xiaomi Token Plan (China)"
+},
+"token-plan-sgp.xiaomimimo.com": {
+"id": "xiaomi-token-plan-sgp",
+"name": "Xiaomi Token Plan (Singapore)"
+},
+"token-plan.maas.qianwenaiapi.com": {
+"id": "alibaba-token-plan-cn",
+"name": "Alibaba Token Plan (China)"
+},
+"token-plan.maas.qwencloudapi.com": {
+"id": "alibaba-token-plan",
+"name": "Alibaba Token Plan"
+},
+"token.sensenova.cn": {
+"id": "sensenova",
+"name": "SenseNova (China)"
+},
+"tokenharbor.ai": {
+"id": "tokenharbor",
+"name": "Token Harbor"
+},
+"tokenhub-intl.tencentcloudmaas.com": {
+"id": "tencent-token-plan-intl",
+"name": "Tencent Token Plan (International)"
+},
+"tokenhub.tencentmaas.com": {
+"id": "tencent-token-plan",
+"name": "Tencent Token Plan"
+},
+"uncensuredai.com": {
+"id": "uncensuredai",
+"name": "UncensuredAI"
+},
+"vancine.com": {
+"id": "vancine",
+"name": "Vancine"
+},
+"www.ruapi.ai": {
+"id": "ruapi",
+"name": "RuAPI"
+},
+"www.xpersona.co": {
+"id": "xpersona",
+"name": "Xpersona"
+},
+"xxapi.ai": {
+"id": "xxapi",
+"name": "xxapi"
+},
+"zenmux.ai": {
+"id": "zenmux",
+"name": "ZenMux"
+},
+"zro.moonmath.ai": {
+"id": "zro",
+"name": "Zro"
+}
+}

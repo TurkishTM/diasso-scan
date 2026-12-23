@@ -10,8 +10,8 @@
   "truncated": [
     "scripts/pattern_descriptions/pattern_extracts.json: skipped, data file larger than 256 KB"
   ],
-  "tool_version": "v0.5.6",
-  "rules_version": 13,
+  "tool_version": "v0.5.7",
+  "rules_version": 14,
   "providers": [
     {
       "id": "aimlapi",
@@ -911,6 +911,226 @@
       "evidence_count": 5
     },
     {
+      "id": "endpoint:aistupidlevel.info",
+      "name": "AI Stupid Level (aistupidlevel.info, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as AI Stupid Level. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "aistupidlevel.info"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:aigrow.gg",
+      "name": "AIGROW (aigrow.gg, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as AIGROW. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "aigrow.gg"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:routellm.abacus.ai",
+      "name": "Abacus (routellm.abacus.ai, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Abacus. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "routellm.abacus.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 2
+    },
+    {
+      "id": "endpoint:inference.do-ai.run",
+      "name": "DigitalOcean (inference.do-ai.run, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as DigitalOcean. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "inference.do-ai.run"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/digitalocean/digitalocean.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.empiriolabs.ai",
+      "name": "EmpirioLabs AI (api.empiriolabs.ai, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as EmpirioLabs AI. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.empiriolabs.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.inference.net",
+      "name": "Inference (api.inference.net, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Inference. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.inference.net"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:llmtr.com",
+      "name": "LLMTR (llmtr.com, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as LLMTR. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "llmtr.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.nodecode.ai",
+      "name": "Nodecode (api.nodecode.ai, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Nodecode. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.nodecode.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:oai.endpoints.kepler.ai.cloud.ovh.net",
+      "name": "OVHcloud AI Endpoints (oai.endpoints.kepler.ai.cloud.ovh.net, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as OVHcloud AI Endpoints. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "oai.endpoints.kepler.ai.cloud.ovh.net"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:obscurify.ai",
+      "name": "Obscurify.ai (obscurify.ai, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Obscurify.ai. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "obscurify.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
       "id": "ollama",
       "name": "Ollama (self-hosted)",
       "kind": "self-hosted",
@@ -930,19 +1150,19 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:aigrow.gg",
-      "name": "Unlisted AI endpoint aigrow.gg",
+      "id": "endpoint:api.opper.ai",
+      "name": "Opper (api.opper.ai, named from the models.dev catalog)",
       "kind": "llm",
       "subprocessor": false,
       "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Opper. Confirm the company.",
       "purposes": [
         "LLM API (purpose not determined from code)"
       ],
       "models": [],
       "regions": [],
       "endpoints": [
-        "aigrow.gg"
+        "api.opper.ai"
       ],
       "data_categories": [],
       "flags": [],
@@ -952,19 +1172,129 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:aistupidlevel.info",
-      "name": "Unlisted AI endpoint aistupidlevel.info",
+      "id": "endpoint:api.orcarouter.ai",
+      "name": "OrcaRouter (api.orcarouter.ai, named from the models.dev catalog)",
       "kind": "llm",
       "subprocessor": false,
       "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as OrcaRouter. Confirm the company.",
       "purposes": [
         "LLM API (purpose not determined from code)"
       ],
       "models": [],
       "regions": [],
       "endpoints": [
-        "aistupidlevel.info"
+        "api.orcarouter.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:www.ruapi.ai",
+      "name": "RuAPI (www.ruapi.ai, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as RuAPI. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "www.ruapi.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.runcrate.ai",
+      "name": "Runcrate (api.runcrate.ai, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Runcrate. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.runcrate.ai"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:synthorai.io",
+      "name": "Synthorai (synthorai.io, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as Synthorai. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "synthorai.io"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.teamorouter.com",
+      "name": "TeamoRouter (api.teamorouter.com, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as TeamoRouter. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.teamorouter.com"
+      ],
+      "data_categories": [],
+      "flags": [],
+      "files": [
+        "internal/plugins/ai/openai_compatible/providers_config.go"
+      ],
+      "evidence_count": 1
+    },
+    {
+      "id": "endpoint:api.trustedrouter.com",
+      "name": "TrustedRouter (api.trustedrouter.com, named from the models.dev catalog)",
+      "kind": "llm",
+      "subprocessor": false,
+      "tier": "unlisted-endpoint",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as TrustedRouter. Confirm the company.",
+      "purposes": [
+        "LLM API (purpose not determined from code)"
+      ],
+      "models": [],
+      "regions": [],
+      "endpoints": [
+        "api.trustedrouter.com"
       ],
       "data_categories": [],
       "flags": [],
@@ -1040,28 +1370,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:api.cheapaimodel.ai",
-      "name": "Unlisted AI endpoint api.cheapaimodel.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.cheapaimodel.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:api.cheaperinference.com",
       "name": "Unlisted AI endpoint api.cheaperinference.com",
       "kind": "llm",
@@ -1128,28 +1436,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:api.empiriolabs.ai",
-      "name": "Unlisted AI endpoint api.empiriolabs.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.empiriolabs.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:api.hopscotchlabs.ai",
       "name": "Unlisted AI endpoint api.hopscotchlabs.ai",
       "kind": "llm",
@@ -1163,28 +1449,6 @@
       "regions": [],
       "endpoints": [
         "api.hopscotchlabs.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:api.inference.net",
-      "name": "Unlisted AI endpoint api.inference.net",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.inference.net"
       ],
       "data_categories": [],
       "flags": [],
@@ -1304,28 +1568,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:api.nodecode.ai",
-      "name": "Unlisted AI endpoint api.nodecode.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.nodecode.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:api.notholy.com",
       "name": "Unlisted AI endpoint api.notholy.com",
       "kind": "llm",
@@ -1370,50 +1612,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:api.opper.ai",
-      "name": "Unlisted AI endpoint api.opper.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.opper.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:api.orcarouter.ai",
-      "name": "Unlisted AI endpoint api.orcarouter.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.orcarouter.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:api.pzero.studio",
       "name": "Unlisted AI endpoint api.pzero.studio",
       "kind": "llm",
@@ -1436,28 +1634,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:api.runcrate.ai",
-      "name": "Unlisted AI endpoint api.runcrate.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.runcrate.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:api.straitly.ai",
       "name": "Unlisted AI endpoint api.straitly.ai",
       "kind": "llm",
@@ -1471,28 +1647,6 @@
       "regions": [],
       "endpoints": [
         "api.straitly.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:api.teamorouter.com",
-      "name": "Unlisted AI endpoint api.teamorouter.com",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.teamorouter.com"
       ],
       "data_categories": [],
       "flags": [],
@@ -1537,28 +1691,6 @@
       "regions": [],
       "endpoints": [
         "api.totalgpt.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:api.trustedrouter.com",
-      "name": "Unlisted AI endpoint api.trustedrouter.com",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.trustedrouter.com"
       ],
       "data_categories": [],
       "flags": [],
@@ -1722,28 +1854,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:inference.do-ai.run",
-      "name": "Unlisted AI endpoint inference.do-ai.run",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "inference.do-ai.run"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/digitalocean/digitalocean.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:inference.trymorse.ai",
       "name": "Unlisted AI endpoint inference.trymorse.ai",
       "kind": "llm",
@@ -1788,28 +1898,6 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:llmtr.com",
-      "name": "Unlisted AI endpoint llmtr.com",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "llmtr.com"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
       "id": "endpoint:lowrefusal.com",
       "name": "Unlisted AI endpoint lowrefusal.com",
       "kind": "llm",
@@ -1823,94 +1911,6 @@
       "regions": [],
       "endpoints": [
         "lowrefusal.com"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:oai.endpoints.kepler.ai.cloud.ovh.net",
-      "name": "Unlisted AI endpoint oai.endpoints.kepler.ai.cloud.ovh.net",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "oai.endpoints.kepler.ai.cloud.ovh.net"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:obscurify.ai",
-      "name": "Unlisted AI endpoint obscurify.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "obscurify.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:routellm.abacus.ai",
-      "name": "Unlisted AI endpoint routellm.abacus.ai",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "routellm.abacus.ai"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 2
-    },
-    {
-      "id": "endpoint:synthorai.io",
-      "name": "Unlisted AI endpoint synthorai.io",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "synthorai.io"
       ],
       "data_categories": [],
       "flags": [],
@@ -1986,19 +1986,19 @@
       "evidence_count": 1
     },
     {
-      "id": "endpoint:www.ruapi.ai",
-      "name": "Unlisted AI endpoint www.ruapi.ai",
+      "id": "endpoint:api.cheapaimodel.ai",
+      "name": "cheapaimodel (api.cheapaimodel.ai, named from the models.dev catalog)",
       "kind": "llm",
       "subprocessor": false,
       "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
+      "note": "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as cheapaimodel. Confirm the company.",
       "purposes": [
         "LLM API (purpose not determined from code)"
       ],
       "models": [],
       "regions": [],
       "endpoints": [
-        "www.ruapi.ai"
+        "api.cheapaimodel.ai"
       ],
       "data_categories": [],
       "flags": [],

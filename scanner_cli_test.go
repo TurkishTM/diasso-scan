@@ -305,3 +305,20 @@ func TestScannerCycloneDX(t *testing.T) {
 		t.Errorf("stale ai-bom.cdx.json kept: %v", err)
 	}
 }
+
+// A pre-commit hook build (tagless shallow clone) stamps a pseudo-version; the
+// report header shows the last release instead. A tag stays as it is.
+func TestStampedVersion(t *testing.T) {
+	for in, want := range map[string]string{
+		"v0.0.0-20261223075945-1b2c34060b76":        lastRelease,
+		"v0.5.7-0.20261223075945-1b2c34060b76":      lastRelease,
+		"v0.5.7-rc.1.0.20261223075945-1b2c34060b76": lastRelease,
+		"v0.0.0-20261223075945-1b2c34060b76+dirty":  lastRelease,
+		"v0.5.6":     "v0.5.6",
+		"v0.5.6-rc1": "v0.5.6-rc1",
+	} {
+		if got := stampedVersion(in); got != want {
+			t.Errorf("stampedVersion(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -25,6 +25,9 @@ inputs:
   cyclonedx:
     description: "Also write ai-bom.cdx.json, a CycloneDX 1.6 AI-BOM, into the reports and the artifact."
     default: "false"
+  comment:
+    description: "With `previous`, on pull requests: post one PR comment that lists the AI vendors the PR adds, with file:line, and edit it on later pushes. Needs `pull-requests: write`. A fork PR gets a read-only token, so there it just warns."
+    default: "false"
 outputs:
   badge:
     description: "Markdown for a README badge with the number of AI vendors called in code. Empty when the scan wrote no report."
@@ -136,6 +139,58 @@ runs:
           fi
         fi
         exit "$rc"
+    - name: PR comment
+      # After the upload step would split the inv script the action test reads; this
+      # runs even when the fail gate failed the inv step, since that is when it matters.
+      if: always() && inputs.comment == 'true' && steps.inv.outputs.out != ''
+      shell: bash
+      env:
+        IN_PREV: ${{ inputs.previous }}
+        OUT_DIR: ${{ steps.inv.outputs.out }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # One sticky comment per PR, found by its marker and the job token's login.
+        # It lists the same "added:" lines the fail gate reads. Never fails the job.
+        ev="${GITHUB_EVENT_PATH:-/dev/null}"
+        pr="$(jq -r '.pull_request.number // empty' "$ev" 2>/dev/null)" || pr=""
+        if [ -z "$pr" ]; then echo "::notice::comment: not a pull request, no PR comment."; exit 0; fi
+        if [ -z "$IN_PREV" ]; then echo "::warning::comment needs the previous input (a baseline to compare with); no PR comment."; exit 0; fi
+        head="$(jq -r '.pull_request.head.sha // empty' "$ev" | cut -c1-7)"
+        marker='<!-- diasso-scan -->'
+        # File paths come from the PR: no backticks or control characters in the comment.
+        body="$(jq -Rnr --slurpfile inv "$OUT_DIR/ai-subprocessors.json" \
+            --arg m "$marker" --arg prev "$IN_PREV" --arg base "${GITHUB_BASE_REF:-the base branch}" --arg head "$head" '
+          [inputs | capture("^added(?<ck> \\(customer-key\\))?: (?<name>.*[^ ]) *$")] as $a
+          | select($a | length > 0)
+          | $inv[0] as $i
+          | [$a[] | .name as $n
+              | ([$i.providers[]? | select(.name == $n) | .id][0]) as $id
+              | ([$i.findings[]? | select(.provider == $id and $id != null) | "\(.file):\(.line)" | gsub("[[:cntrl:]`]"; "_")] | unique) as $ev
+              | "- **\($n)**\(if .ck then " (built only with a key passed in at run time)" else "" end): "
+                + ([$ev[:5][] | "`\(.)`"] | join(", "))
+                + (if ($ev | length) > 5 then ", and \(($ev | length) - 5) more" else "" end)
+            ] as $lines
+          | "\($m)\n### Diasso Scan: this PR adds \($a | length) AI vendor\(if ($a | length) > 1 then "s" else "" end)\n\n"
+            + "Compared with `\($prev)` on `\($base)`:\n\n" + ($lines | join("\n")) + "\n\n"
+            + "If you tell customers about new subprocessors, send that notice before this ships. After merging, update `\($prev)` too.\n\n"
+            + "<sub>Commit \($head). This comment is edited on each push.</sub>"
+        ' < "$RUNNER_TEMP/diasso-scan.txt")"
+        api="repos/$GITHUB_REPOSITORY/issues"
+        warn() { echo "::warning::comment: could not $1 the PR comment. Give the job pull-requests: write; on a fork PR the token is read-only. $(head -c 300 "$RUNNER_TEMP/gh-comment.err" | tr -d '\r\n')"; exit 0; }
+        ids="$(gh api --paginate "$api/$pr/comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" 2> "$RUNNER_TEMP/gh-comment.err")" || warn read
+        id="${ids%%$'\n'*}"
+        if [ -z "$body" ]; then
+          # Nothing new: post nothing, but fix an earlier comment so it isn't stale.
+          [ -n "$id" ] || exit 0
+          body="$(printf '%s\n### Diasso Scan: no new AI vendors\n\nAs of commit %s this PR adds no AI vendor beyond `%s` on `%s`.' "$marker" "$head" "$IN_PREV" "${GITHUB_BASE_REF:-the base branch}")"
+        fi
+        if [ -n "$id" ]; then
+          gh api -X PATCH "$api/comments/$id" -f body="$body" > /dev/null 2> "$RUNNER_TEMP/gh-comment.err" || warn update
+          echo "Updated PR comment $id."
+        else
+          gh api -X POST "$api/$pr/comments" -f body="$body" > /dev/null 2> "$RUNNER_TEMP/gh-comment.err" || warn post
+          echo "Posted a PR comment."
+        fi
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always() && steps.inv.outputs.out != ''
       with:

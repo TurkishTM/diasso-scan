@@ -56,3 +56,19 @@ func TestStaticCallRuleStaysOutOfText(t *testing.T) {
 		t.Errorf("milvus tier = %q for a comment alone, want no row", got)
 	}
 }
+
+// PostHog (v0.5.5/v0.5.6): a sent URL ending the line with short templates
+// (`${h}` -> x0tmpl) made window start past the end of the line and panic
+// with "slice bounds out of range".
+func TestWindowTemplatedURLAtLineEnd(t *testing.T) {
+	for _, src := range []string{
+		"fetch(`https://${h}.openai.azure.com/${p}`",
+		"r = requests.post(\"https://api.acme-llm.ai/%s/%s\"",
+	} {
+		scanFile("a.js", "js", []string{src})
+		scanFile("a.py", "py", []string{src})
+	}
+	if w := window([]string{"ab"}, 0, 5); w != "\n" {
+		t.Errorf("window past the line end = %q", w)
+	}
+}

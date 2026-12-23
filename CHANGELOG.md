@@ -2,6 +2,23 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.7 (2026-12-23)
+
+This release reads Java, Kotlin, C#, PHP and Swift source and fixes a crash on PostHog/posthog. Rules are at version 14, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.7
+```
+
+- Fixed a crash on PostHog/posthog: v0.5.5 and v0.5.6 stopped with "slice bounds out of range" on a request URL that ends its line after short `${...}` or `%s` placeholders. That line is now read like any other.
+- The Action can now comment on a PR. Set `comment: "true"` next to `previous` and it lists each AI vendor the PR adds, with file and line. Later pushes edit the same comment. It needs `pull-requests: write`. On a fork PR it only logs a warning. See [docs/github-action.md](docs/github-action.md#pr-comment).
+- Java, Kotlin, C#, PHP and Swift files are now read with the line rules the other languages use: vendor hosts and base URLs, env var names, model ids and known client calls. There is no parser for them, so imports aren't tracked. These files no longer count as "not analysed" in the report header. Scala, Elixir, Dart and C++ still do. On camunda/connectors the report now lists all 8 vendors the code calls (3 before). On Renset/macai, a Swift app, it lists 6 of 7 (0 before).
+- In Java and Kotlin, SDK client builders count as calls: `AnthropicOkHttpClient`, `OpenAIOkHttpClient`, `BedrockRuntimeClient`, and LangChain4j `*ChatModel.builder()` in a file that imports `dev.langchain4j`. An OpenAI or Anthropic client built for another vendor's API is listed under that vendor. The scanner sees this from a `.baseUrl(...)` in the builder chain or from the other vendor's host in the same file.
+- Test classes named `FooTest`, `FooTests` or `FooFixture` in those five languages are skipped like other tests. A type that only declares a vendor-like name, such as `public record ElasticsearchVectorStore(...)`, is no longer read as a call. A bare `converse(...)` (an app's own method) is no longer a Bedrock call; `client.converse(...)` still is.
+- An "Unlisted AI endpoint" row now names the company when its host is in the [models.dev](https://models.dev) catalog (MIT), for example "Regolo AI (api.regolo.ai, named from the models.dev catalog)". The tier stays the same. With this release the binary grows by 28 KB (3.71 MB to 3.74 MB, stripped linux/amd64). A weekly workflow opens a PR when the models.dev catalog changes. The license is in [NOTICE](NOTICE).
+- A build from the pre-commit hook (a checkout without tags) now shows the release version in the report header. Before, it showed a Go pseudo-version such as `v0.0.0-20261223075945-1b2c34060b76`.
+- Rules are at version 14. On the 60 pinned open-source AI apps of our 50-app report and set C, no row changed. Three large repos with no AI (bitwarden/server, jellyfin, spring-petclinic) still give 0 rows.
+
 ## v0.5.6 (2026-12-23)
 
 You can now run the scanner from GitLab CI or as a pre-commit hook. The scanner itself is the same as in v0.5.5. Rules stay at version 13, and apart from the version in the header the reports match v0.5.5.

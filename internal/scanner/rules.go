@@ -29,9 +29,9 @@ type provider struct {
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
 // 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1, 11 = v0.5.2,
-// 12 = v0.5.3, 13 = v0.5.4
+// 12 = v0.5.3, 13 = v0.5.4, 14 = v0.5.7
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 13
+const RulesVersion = 14
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -76,7 +76,7 @@ var providers = []provider{
 		Env: []string{"AWS_BEARER_TOKEN_BEDROCK"},
 		// x0tmpl: a templated region (`bedrock-runtime.${region}.amazonaws.com`).
 		Hosts: []string{`bedrock(?:-agent)?-runtime(?:-fips)?\.(?:([a-z]{2}(?:-[a-z]+)+-\d)|x0tmpl)\.amazonaws\.com`, `bedrock-mantle\.(?:([a-z]{2}(?:-[a-z]+)+-\d)|x0tmpl)\.api\.aws`},
-		Calls: []string{`\bclient\(\s*(?:service_name\s*=\s*)?["']bedrock(?:-runtime|-agent-runtime)?["']`, `\bChatBedrock(?:Converse)?\(`, `\bBedrockEmbeddings\(`, `\b(?:Async)?AnthropicBedrock\(`, `\bcreateAmazonBedrock\(`, `\bBedrockRuntimeClient\(`, `\bAws::Bedrock(?:Agent)?Runtime::Client\.new\b`, `\baws_sdk_bedrock(?:agent)?runtime::Client::(?:new|from_conf)\(`}},
+		Calls: []string{`\bclient\(\s*(?:service_name\s*=\s*)?["']bedrock(?:-runtime|-agent-runtime)?["']`, `\bChatBedrock(?:Converse)?\(`, `\bBedrockEmbeddings\(`, `\b(?:Async)?AnthropicBedrock\(`, `\bcreateAmazonBedrock\(`, `\bBedrockRuntimeClient\(`, `\bBedrock(?:Agent)?Runtime(?:Async)?Client\.(?:builder|create)\(`, `\bAws::Bedrock(?:Agent)?Runtime::Client\.new\b`, `\baws_sdk_bedrock(?:agent)?runtime::Client::(?:new|from_conf)\(`}},
 	{ID: "cohere", Name: "Cohere", Kind: "llm",
 		Py: []string{"cohere", "langchain_cohere"}, NPM: []string{"cohere-ai", "@langchain/cohere", "@ai-sdk/cohere"},
 		Go: []string{"github.com/cohere-ai/cohere-go"}, Env: []string{"COHERE_API_KEY", "CO_API_KEY"},
@@ -725,7 +725,7 @@ var genericCalls = []genericCall{
 	gc(`\.(?:generate_content|generateContent)(?:_stream|Stream)?\(|\.GenerateContent(?:Stream)?\(`, "chat / text generation", []string{"google-vertex", "google-gemini"}, ""),
 	{re: regexp.MustCompile(`\.(?:sendMessage|send_message)(?:Stream|_stream)?\(`), purpose: "chat / text generation", cands: []string{"google-vertex", "google-gemini"}, fileOnly: true},
 	gc(`\.(?:embed_content|embedContent)\(|\.EmbedContent\(`, "embeddings", []string{"google-vertex", "google-gemini"}, ""),
-	gc(`\binvoke_model(?:_with_response_stream)?\(|\bconverse(?:_stream)?\(|\bInvokeModel(?:WithResponseStream)?Command\b|\bConverse(?:Stream)?Command\b|\.InvokeModel(?:WithResponseStream)?\(|\.Converse(?:Stream)?\(`, "chat / text generation", []string{"bedrock"}, ""),
+	gc(`\binvoke_model(?:_with_response_stream)?\(|\.converse(?:_stream)?\(|\bInvokeModel(?:WithResponseStream)?Command\b|\bConverse(?:Stream)?Command\b|\.InvokeModel(?:WithResponseStream)?\(|\.Converse(?:Stream)?\(`, "chat / text generation", []string{"bedrock"}, ""),
 	gc(`\.chat\.(?:complete|complete_async|stream)\(`, "chat / text generation", []string{"mistral"}, ""),
 	gc(`\.rerank\(`, "reranking", []string{"cohere", "voyage"}, ""),
 	gc(`\breplicate\.(?:run|stream|async_run)\(`, "model inference", []string{"replicate"}, ""),

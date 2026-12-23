@@ -137,7 +137,7 @@ func TestV042S3S4S11(t *testing.T) {
 	if tierOf(inv, "endpoint:gov.chatgpt.com") != "" || tierOf(inv, "openai") == "" {
 		t.Errorf("gov.chatgpt.com: openai %q, unlisted %q", tierOf(inv, "openai"), tierOf(inv, "endpoint:gov.chatgpt.com"))
 	}
-	if !strings.Contains(out, "Ruby and Rust") {
+	if !strings.Contains(out, "Ruby, Rust, Java, Kotlin, C#, PHP and Swift") {
 		t.Errorf("Incomplete banner still lists only Python, JS/TS and Go")
 	}
 }

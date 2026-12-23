@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.6
+      - uses: diasso-dev/diasso-scan@v0.5.7
         with:
           previous: .github/ai-subprocessors.json   # optional: a committed baseline
           fail-on-added: "true"                     # optional: fail a PR that adds a vendor
@@ -34,6 +34,7 @@ jobs:
 | `require-baseline` | `false` | With `previous`: fail when the baseline file doesn't exist yet. |
 | `artifact-name` | `ai-subprocessors` | Name of the uploaded artifact. |
 | `cyclonedx` | `false` | Also write `ai-bom.cdx.json`, a CycloneDX 1.6 AI-BOM. It goes into the artifact with the other reports. |
+| `comment` | `false` | With `previous`, on a pull request: post one comment that lists each vendor the PR adds, with file and line. Later pushes edit it. Needs `pull-requests: write`. See [PR comment](#pr-comment). |
 
 ## Outputs
 
@@ -53,6 +54,30 @@ jobs:
 ```markdown
 [![AI vendors: 3](https://img.shields.io/badge/AI%20vendors-3-blue)](https://diasso.dev/scan/?repo=owner/repo&src=badge)
 ```
+
+## PR comment
+
+Set `comment: "true"` and the Action also puts the new vendors in a PR comment. Reviewers see them right next to the code. It needs a baseline in `previous` and the `pull-requests: write` permission. This came in v0.5.7.
+
+```yaml
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: diasso-dev/diasso-scan@v0.5.7
+        with:
+          previous: .github/ai-subprocessors.json
+          comment: "true"
+```
+
+- The comment lists each vendor the PR adds that the baseline on the base branch lacks. It shows up to five file:line places per vendor.
+- Each PR gets one comment. Every push edits it. The Action finds it again by a hidden `<!-- diasso-scan -->` line.
+- When the PR adds no vendor, the Action posts nothing. When a later push takes the new vendor out, it edits the comment to say so.
+- A PR from a fork gets a read-only token. So the Action just logs a warning and carries on, and the `fail-on-added` gate still runs.
+- It only uses `gh` and the job token.
 
 ## What the gate can't catch
 

@@ -147,12 +147,16 @@ var skipDirs = map[string]bool{
 // isTestFile: test sources, Storybook stories and model price / cost tables
 // are skipped like test directories: they name vendors and model ids without
 // sending anything to them.
-func isTestFile(name string) bool {
+func isTestFile(rel string) bool {
+	name := path.Base(rel)
 	low := strings.ToLower(name)
 	for _, suf := range []string{"_test.go", "_test.py", "_spec.rb", "_test.rb", "_test.rs", "_tests.rs"} {
 		if strings.HasSuffix(low, suf) {
 			return true
 		}
+	}
+	if classTestRe.MatchString(name) || classTestDirRe.MatchString(path.Dir(rel)) && classExtRe.MatchString(name) {
+		return true
 	}
 	// Rust: tests.rs / foo_tests.rs / test_cases_09.rs hold #[cfg(test)] modules
 	// (cloud run 9 Z2); test_data.py and
@@ -160,6 +164,26 @@ func isTestFile(name string) bool {
 	return testNameRe.MatchString(low) || catalogRe.MatchString(low) || strings.HasPrefix(low, "test_") && (strings.HasSuffix(low, ".py") || strings.HasSuffix(low, ".rs")) || low == "conftest.py" ||
 		low == "tests.rs" || low == "test.rs" || testDataRe.MatchString(low)
 }
+
+// declRe: text before a name that declares it rather than calls it (Java /
+// C# constructors and records, Kotlin and Swift classes). Go-kind files only:
+// a Python class that subclasses an SDK base is the app's own client and
+// keeps its row (DB-GPT's JinaEmbeddings posts to api.jina.ai).
+var declRe = regexp.MustCompile(`\b(?:record|class|struct|interface|enum|fun|func|public|private|protected|internal)\s+$`)
+
+// classTestRe: JUnit, Kotest, xUnit, PHPUnit and XCTest classes are named
+// FooTest / FooTests, and screenshot / UI-test data FooFixture(s) (openclaw's
+// ModelSignInFixture.swift). Case matters: Latest.java and Contest.php are
+// product code.
+var classTestRe = regexp.MustCompile(`(?:Tests?|Fixtures?)(?:\+\w+)?\.(?:java|kt|cs|php|swift)$`)
+
+// classTestDirRe: Xcode and .NET test targets (OpenClawUITests/,
+// Api.UnitTests/) hold the Swift / C# tests that classTestRe's file names miss
+// (openclaw's OpenClawSnapshotUITests+Chat.swift). Only for classExtRe files.
+var (
+	classTestDirRe = regexp.MustCompile(`(?:^|/)[\w.+-]*Tests(?:/|$)`)
+	classExtRe     = regexp.MustCompile(`\.(?:java|kts?|cs|php|swift)$`)
+)
 
 var manifestRe = regexp.MustCompile(`plugin|manifest|provider`)
 
@@ -433,6 +457,11 @@ func fileKind(rel string) string {
 		return "py"
 	case ".go":
 		return "go"
+	case ".java", ".kt", ".kts", ".cs", ".php", ".swift":
+		// ponytail: no parser for these; they get the language-neutral line
+		// rules (hosts, base URLs, env names, model ids, vendor calls) with Go's
+		// comment handling. The upgrade is a per-language import table.
+		return "go"
 	case ".rb":
 		return "rb"
 	case ".rs":
@@ -595,11 +624,11 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		}
 		kind := fileKind(rel)
 		isEnv, tmpl := envFile(d.Name())
-		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && kind != "jvm" && kind != "mix" && kind != "swiftpm" && d.Type().IsRegular() && !isTestFile(d.Name()) && !devPath(rel) {
+		if lang := otherLang[strings.ToLower(path.Ext(d.Name()))]; lang != "" && kind != "jvm" && kind != "mix" && kind != "swiftpm" && d.Type().IsRegular() && !isTestFile(rel) && !devPath(rel) {
 			unanalysed[lang]++
 		}
-		if (kind == "" && !isEnv) || isTestFile(d.Name()) || !d.Type().IsRegular() {
-			if kind == "" && !isEnv && d.Type().IsRegular() && !isTestFile(d.Name()) {
+		if (kind == "" && !isEnv) || isTestFile(rel) || !d.Type().IsRegular() {
+			if kind == "" && !isEnv && d.Type().IsRegular() && !isTestFile(rel) {
 				skipped++ // docs, images, unread formats: counted so the header can say so (bench item 7)
 			}
 			return nil
@@ -942,8 +971,7 @@ func binaryText(data []byte) bool {
 
 // otherLang: source languages the scanner does not analyse. They are counted
 // so the reports can say the result is incomplete.
-var otherLang = map[string]string{".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".scala": "Scala", ".cs": "C#",
-	".php": "PHP", ".swift": "Swift", ".ex": "Elixir", ".exs": "Elixir", ".dart": "Dart", ".cpp": "C++", ".cc": "C++"}
+var otherLang = map[string]string{".scala": "Scala", ".ex": "Elixir", ".exs": "Elixir", ".dart": "Dart", ".cpp": "C++", ".cc": "C++"}
 
 // repoFileKind flags files whose presence answers a question by itself:
 // lockfiles and dependency updaters (AI-39), CODEOWNERS (AI-72).
@@ -1404,7 +1432,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 					e.Kind, e.site = "host", true
 				}
 				// A stub request with a placeholder key ('Token YOUR_API_KEY', big-AGI #45) sends nothing real.
-				if sent && placeholderKey(window(lines, i, mi[1])) {
+				// mi indexes tline, where x0tmpl can make the line longer than lines[i]
+				// (PostHog: `${h}` -> x0tmpl panicked in window), so window reads tline.
+				if sent && placeholderKey(window(append([]string{tline}, lines[i+1:]...), 0, mi[1])) {
 					e.Kind = "host"
 				}
 				if e.Kind == "endpoint" {
@@ -1512,6 +1542,9 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				continue
 			}
 			if loc := vc.re.FindStringIndex(line); loc != nil && !vseen[vc.id] {
+				if kind == "go" && declRe.MatchString(line[:loc[0]]) {
+					continue // public record ElasticsearchVectorStore(...): the app declares its own type or method
+				}
 				m := line[loc[0]:loc[1]]
 				if jsonFile && strings.HasSuffix(m, "(") {
 					continue // a code call inside a JSON string is data (Cognee's conformance cases, young hunt 1219 #9)
@@ -1613,6 +1646,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				v := carrierCall(f, name, host, port, set)
 				v.byok = byok
 				add(&out, v)
+			}
+			if m := javaClientRe.FindStringSubmatch(line); m != nil {
+				if v, ok := javaClient(f, m, lines, i); ok && !vseen[v.Provider] {
+					vseen[v.Provider] = true
+					add(&out, v)
+				}
 			}
 			if loc := openaiModBaseRe.FindStringIndex(line); loc != nil {
 				host, port, set, _ := baseURL("base_url=" + line[loc[1]:])
@@ -3250,6 +3289,66 @@ func argValue(s string) string {
 	return strings.TrimSpace(s[:min(len(s), 300)])
 }
 
+var (
+	// javaClientRe: Java / Kotlin SDK clients built with a builder. Group 1:
+	// the official OpenAI / Anthropic Java SDKs; group 2: a LangChain4j model
+	// class (OpenAiChatModel, VertexAiGeminiChatModel, BedrockChatModel).
+	javaClientRe   = regexp.MustCompile(`\b(?:(OpenAI|Anthropic)OkHttpClient(?:Async)?\.(?:builder|fromEnv)|([A-Z]\w*?)(?:Streaming)?(?:Chat|Embedding|Language|Image|Scoring|Moderation)Model\.builder)\(`)
+	lc4jImportRe   = regexp.MustCompile(`^\s*import\s+dev\.langchain4j\.`)
+	baseURLCallRe  = regexp.MustCompile(`\.baseUrl\(`)
+	lc4jVendorName = map[string]string{"VertexAiGemini": "google-vertex", "GoogleAiGemini": "google-gemini", "VoyageAi": "voyage", "ZhipuAi": "zhipu", "Qwen": "dashscope", "QianFan": "baidu-qianfan", "GitHubModels": "github-models", "WorkersAi": "cloudflare-ai"}
+)
+
+// javaClient is the vendor-call for a Java SDK client builder. A .baseUrl(...)
+// in the builder chain (up to .build()) redirects it like any SDK base URL. An
+// OpenAI / Anthropic client in a file that also holds another AI vendor's host
+// is that vendor's compatible client (camunda's Mistral factory builds an
+// OpenAIOkHttpClient for api.mistral.ai), which the host rule already lists.
+// ponytail: one-file view; a builder handed to a helper that sets the base URL
+// in another file keeps the SDK's vendor.
+func javaClient(f func(kind, prov, match string) Finding, m []string, lines []string, i int) (Finding, bool) {
+	id := strings.ToLower(m[1])
+	if m[2] != "" {
+		lc4j := false
+		for _, l := range lines {
+			lc4j = lc4j || lc4jImportRe.MatchString(l)
+		}
+		if !lc4j {
+			return Finding{}, false
+		}
+		if id = lc4jVendorName[m[2]]; id == "" && strings.HasPrefix(m[2], "Bedrock") {
+			id = "bedrock" // BedrockAnthropicMessageChatModel
+		} else if id == "" {
+			id = classVendor(m[2])
+		}
+		if id == "" {
+			return Finding{}, false
+		}
+	}
+	v := f("vendor-call", id, strings.TrimSuffix(m[0], "("))
+	var chain strings.Builder
+	for j := i; j < len(lines) && j < i+30; j++ {
+		chain.WriteString(lines[j] + "\n")
+		if strings.Contains(lines[j], ".build()") || strings.HasSuffix(strings.TrimSpace(lines[j]), ";") {
+			break
+		}
+	}
+	if loc := baseURLCallRe.FindStringIndex(chain.String()); loc != nil {
+		sdkRedirect(&v, "baseUrl="+chain.String()[loc[1]:])
+		return v, true
+	}
+	if id == "openai" || id == "anthropic" {
+		for _, l := range lines {
+			for _, h := range hostPortRe.FindAllStringSubmatch(l, -1) {
+				if t := hostTarget(strings.ToLower(h[1]), h[2]); t != id && byID[t] != nil && byID[t].Kind == "llm" {
+					return Finding{}, false
+				}
+			}
+		}
+	}
+	return v, true
+}
+
 // carrierCall is the vendor-call finding for an OpenAI / Anthropic client.
 func carrierCall(f func(kind, prov, match string) Finding, name, host, port string, set bool) Finding {
 	sdk := "openai"
@@ -3571,7 +3670,7 @@ func window(lines []string, i, col int) string {
 	for j := i; j < len(lines) && j < i+30 && b.Len() < 2048; j++ {
 		s := lines[j]
 		if j == i {
-			s = s[col:]
+			s = s[min(col, len(s)):] // never past the line, whatever string col was taken from
 		}
 		for k, r := range s {
 			switch r {
@@ -4309,6 +4408,10 @@ func newProvider(id string) *Provider {
 	if id == configEndpoint {
 		return &Provider{ID: id, Name: "OpenAI-compatible endpoint set by configuration", Kind: "llm",
 			Note: "The client's base URL is set by configuration (a variable, setting or env var), so the code does not show which vendor receives the data. Name the vendor(s) it is set to in each environment."}
+	}
+	if c, ok := catalogHosts[host]; ok {
+		return &Provider{ID: id, Name: c.Name + " (" + host + ", named from the models.dev catalog)", Kind: "llm",
+			Note: "An AI client is pointed at this host. The scanner's own table does not list it; the public models.dev catalog names its operator as " + c.Name + ". Confirm the company."}
 	}
 	return &Provider{ID: id, Name: "Unlisted AI endpoint " + host, Kind: "llm",
 		Note: "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it."}
