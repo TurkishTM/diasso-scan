@@ -44,6 +44,8 @@ It covers LLM APIs like OpenAI and Anthropic, plus vector stores and tracing too
 
 It only reads files. It doesn't run your code or call any vendor, so nothing leaves your machine unless you run `diasso-scan push drata`, which sends the report to the Drata URL you set. To try it without installing, paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/); it runs the same scanner.
 
+How is this different from an SBOM or AI-BOM? Those list the AI packages you depend on. Diasso Scan reports the vendors your code actually calls, each with its file and line. Vendors it only sees named (an import, a model id, an env var) go in a separate list for you to confirm. That split is what a subprocessor list needs.
+
 ## Install
 
 ```sh
