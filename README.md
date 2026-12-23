@@ -11,24 +11,37 @@
 
 Lists the AI vendors and models a codebase calls, with the file and line for each.
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-diasso-dev-diasso-scan-98694d07/badge.svg)](https://www.tensorblock.co/mcp/servers/github-diasso-dev-diasso-scan-98694d07)
-
 [![CI](https://github.com/diasso-dev/diasso-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/diasso-dev/diasso-scan/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/diasso-dev/diasso-scan)](https://github.com/diasso-dev/diasso-scan/releases)
 [![Go Reference](https://pkg.go.dev/badge/github.com/diasso-dev/diasso-scan.svg)](https://pkg.go.dev/github.com/diasso-dev/diasso-scan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-diasso-dev-diasso-scan-98694d07/badge.svg)](https://www.tensorblock.co/mcp/servers/github-diasso-dev-diasso-scan-98694d07)
 
 </div>
 
-<p align="center">
-  <img src="docs/assets/demo.svg" alt="Diasso Scan run on notes-ai-demo: three AI vendors found, then questionnaire row AI-08 answered with file:line evidence" width="820">
-</p>
+```console
+$ go install github.com/diasso-dev/diasso-scan@latest
+$ git clone --depth 1 https://github.com/diasso-dev/notes-ai-demo
+$ diasso-scan notes-ai-demo
+Anthropic                           8 refs  claude-haiku-5-5
+Langfuse                           12 refs  -
+OpenAI                             14 refs  gpt-6-luna, text-embedding-3-small
+3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 25 files scanned (14 skipped by type) -> diasso-scan
+```
 
-`diasso-scan` reads a repo and lists the AI providers it calls, with the models and the file and line for each. That covers LLM APIs like OpenAI and Anthropic, plus vector stores and tracing tools ([full list](docs/vendors.md)). It also writes an AI subprocessor list and draft answers to 31 AI questionnaire rows, because that's what a customer's security review ends up asking for.
+Each count comes with the lines behind it. A few of the 14 OpenAI lines from `diasso-scan/AI-SUBPROCESSORS.md`:
 
-It only reads files. It doesn't run your code or call any vendor, so nothing leaves your machine.
+```markdown
+- `app/api/ask/route.ts:25` `responses.create` (chat / text generation); store=false requested; end-user id sent
+- `lib/search.ts:10` `embeddings.create` (embeddings)
+- `lib/ai/openai.ts:4` model `gpt-6-luna`
+```
 
-To try it without installing, paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/); it runs the same scanner.
+notes-ai-demo is a small app we keep public for this. Output is from v0.5.5. Unedited reports for three bigger public repos are in [`examples/`](examples/).
+
+It covers LLM APIs like OpenAI and Anthropic, plus vector stores and tracing tools ([full list](docs/vendors.md)). From the same scan it writes an AI subprocessor list and draft answers to 31 AI questionnaire rows. That's what a customer's security review ends up asking for.
+
+It only reads files. It doesn't run your code or call any vendor, so nothing leaves your machine. To try it without installing, paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/); it runs the same scanner.
 
 ## Install
 
@@ -40,16 +53,10 @@ You need Go 1.24 or later. If your shell can't find `diasso-scan` afterwards, ad
 
 ## Usage
 
-```console
-$ git clone --depth 1 https://github.com/diasso-dev/notes-ai-demo
-$ diasso-scan notes-ai-demo
-Anthropic                           8 refs  claude-haiku-5-5
-Langfuse                           12 refs  -
-OpenAI                             14 refs  gpt-6-luna, text-embedding-3-small
-3 AI subprocessors, 0 more to confirm, 0 customer-key providers (see AI-SUBPROCESSORS.md), 25 files scanned (13 skipped by type) -> diasso-scan
+```sh
+diasso-scan .            # scan the current repo
+diasso-scan path/to/repo --out reports
 ```
-
-notes-ai-demo is a small app we keep public for this. Output above is from v0.4.2.
 
 It writes three files into `./diasso-scan/`:
 
@@ -57,7 +64,9 @@ It writes three files into `./diasso-scan/`:
 - `ai-questionnaire-draft.md` has the draft answers. Each says whether the code answers it or a policy has to.
 - `ai-subprocessors.json` is the same thing for scripts ([schema](docs/usage.md#json-schema-diassoai-inventoryv1)). It isn't CycloneDX or SPDX. For a CycloneDX 1.6 AI-BOM, add [`--cyclonedx`](docs/usage.md#cyclonedx-ai-bom---cyclonedx).
 
-Full, unedited reports for three public repos are in [`examples/`](examples/).
+<p align="center">
+  <img src="docs/assets/demo.svg" alt="Diasso Scan run on notes-ai-demo: three AI vendors found, then questionnaire row AI-08 answered with file:line evidence" width="820">
+</p>
 
 To catch a pull request that adds a vendor, keep last run's JSON and diff against it:
 
