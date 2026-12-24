@@ -296,6 +296,8 @@ func TestBuildNamedPackageDirIsScanned(t *testing.T) {
 	write("build/generated.py", "import openai\n")
 	write("internal/build/handler.py", "import openai\n")
 	write("dist/bundle.js", "import openai from 'openai'\n")
+	write("packages/app/package.json", "{\"name\": \"app\"}\n")
+	write("packages/app/dist/index.js", "import openai from 'openai'\n")
 
 	inv, err := Scan(dir, nil)
 	if err != nil {
@@ -307,6 +309,9 @@ func TestBuildNamedPackageDirIsScanned(t *testing.T) {
 	}
 	if !seen["internal/build/handler.py"] {
 		t.Error("internal/build/handler.py must be scanned: it is a package, not build output")
+	}
+	if seen["packages/app/dist/index.js"] {
+		t.Error("packages/app/dist sits next to package.json: it is that package's build output and must be skipped")
 	}
 	if seen["build/generated.py"] || seen["dist/bundle.js"] {
 		t.Errorf("root build/ and dist/ are build output and must be skipped: %v", seen)

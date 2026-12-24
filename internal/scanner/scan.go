@@ -156,6 +156,19 @@ var rootSkipDirs = map[string]bool{
 	"dist": true, "build": true, "out": true, "coverage": true,
 }
 
+// isPackageRoot reports whether dir holds a package manifest. In a monorepo,
+// packages/app/dist sits next to packages/app/package.json and is that package's
+// build output, so it is skipped like a root dist; internal/build has no manifest
+// beside it and is scanned.
+func isPackageRoot(dir string) bool {
+	for _, m := range []string{"package.json", "pyproject.toml", "setup.py", "Cargo.toml", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json"} {
+		if _, err := os.Stat(filepath.Join(dir, m)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
 // isTestFile: test sources, Storybook stories and model price / cost tables
 // are skipped like test directories: they name vendors and model ids without
 // sending anything to them.
@@ -635,7 +648,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if d.IsDir() {
 			// testHelpers, Tests too (bench run 9 X17); only test-named folders match
 			// in any case, so a PascalCase product folder (components/Build) is scanned.
-			if low := strings.ToLower(d.Name()); rel != "." && (skipDirs[d.Name()] || strings.Contains(low, "test") && skipDirs[low] || path.Dir(rel) == "." && rootSkipDirs[d.Name()]) {
+			if low := strings.ToLower(d.Name()); rel != "." && (skipDirs[d.Name()] || strings.Contains(low, "test") && skipDirs[low] || rootSkipDirs[d.Name()] && (path.Dir(rel) == "." || isPackageRoot(filepath.Dir(p)))) {
 				return filepath.SkipDir
 			}
 			if d.Name() == "mod" && path.Base(path.Dir(rel)) == "pkg" { // a Go module cache (GOPATH/pkg/mod) is not product code
