@@ -137,13 +137,36 @@ const disclaimer = clientConfirms + " Generated from source code. Code shows wha
 var OutputNames = []string{"ai-subprocessors.json", "AI-SUBPROCESSORS.md", "ai-questionnaire-draft.md", "ai-subprocessors-changes.md", CycloneDXName}
 
 var skipDirs = map[string]bool{
-	".git": true, "node_modules": true, "vendor": true, "dist": true, "build": true, ".next": true, ".nuxt": true,
-	"out": true, "coverage": true, "__pycache__": true, ".venv": true, "venv": true, ".tox": true, "site-packages": true,
+	".git": true, "node_modules": true, "vendor": true, ".next": true, ".nuxt": true,
+	"__pycache__": true, ".venv": true, "venv": true, ".tox": true, "site-packages": true,
 	".mypy_cache": true, ".pytest_cache": true, ".terraform": true, "target": true, ".idea": true, ".vscode": true,
 	// Tests mock providers with fake model ids; they are not production data flows.
 	"test": true, "tests": true, "__tests__": true, "testdata": true, "fixtures": true, "__mocks__": true, "e2e": true,
 	"__e2e__": true, "__fixtures__": true, "mocks": true, "spec": true, "__snapshots__": true, "testutil": true, "testutils": true,
 	"testing": true, "test-utils": true, "test_utils": true, "test-helpers": true, "testhelpers": true,
+}
+
+// rootSkipDirs are build output at the repository root, and only there: build,
+// dist, out and coverage are output when they sit next to the project's own
+// source, but a package directory can carry the same name (internal/build,
+// pkg/out), and skipping that one drops real code from the inventory. target
+// stays in skipDirs at any depth: a Rust workspace member built on its own
+// writes to crates/foo/target, and a package called target is rare.
+var rootSkipDirs = map[string]bool{
+	"dist": true, "build": true, "out": true, "coverage": true,
+}
+
+// isPackageRoot reports whether dir holds a package manifest. In a monorepo,
+// packages/app/dist sits next to packages/app/package.json and is that package's
+// build output, so it is skipped like a root dist; internal/build has no manifest
+// beside it and is scanned.
+func isPackageRoot(dir string) bool {
+	for _, m := range []string{"package.json", "pyproject.toml", "setup.py", "Cargo.toml", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json"} {
+		if _, err := os.Stat(filepath.Join(dir, m)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // isTestFile: test sources, Storybook stories and model price / cost tables
@@ -625,7 +648,7 @@ func ScanProgress(root string, ignore []string, files *atomic.Int64) (*Inventory
 		if d.IsDir() {
 			// testHelpers, Tests too (bench run 9 X17); only test-named folders match
 			// in any case, so a PascalCase product folder (components/Build) is scanned.
-			if low := strings.ToLower(d.Name()); rel != "." && (skipDirs[d.Name()] || strings.Contains(low, "test") && skipDirs[low]) {
+			if low := strings.ToLower(d.Name()); rel != "." && (skipDirs[d.Name()] || strings.Contains(low, "test") && skipDirs[low] || rootSkipDirs[d.Name()] && (path.Dir(rel) == "." || isPackageRoot(filepath.Dir(p)))) {
 				return filepath.SkipDir
 			}
 			if d.Name() == "mod" && path.Base(path.Dir(rel)) == "pkg" { // a Go module cache (GOPATH/pkg/mod) is not product code

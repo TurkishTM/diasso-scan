@@ -278,3 +278,42 @@ func TestNoAIRepo(t *testing.T) {
 		t.Fatal("AI-03 claims API-called models on a no-AI repo")
 	}
 }
+
+// A directory named build is build output only at the repository root. Deeper
+// down it can be a package (internal/build), and skipping it drops real code
+// from the inventory: the report then says the repo calls no vendor at all.
+func TestBuildNamedPackageDirIsScanned(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, body string) {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("build/generated.py", "import openai\n")
+	write("internal/build/handler.py", "import openai\n")
+	write("dist/bundle.js", "import openai from 'openai'\n")
+	write("packages/app/package.json", "{\"name\": \"app\"}\n")
+	write("packages/app/dist/index.js", "import openai from 'openai'\n")
+
+	inv, err := Scan(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, f := range inv.Findings {
+		seen[f.File] = true
+	}
+	if !seen["internal/build/handler.py"] {
+		t.Error("internal/build/handler.py must be scanned: it is a package, not build output")
+	}
+	if seen["packages/app/dist/index.js"] {
+		t.Error("packages/app/dist sits next to package.json: it is that package's build output and must be skipped")
+	}
+	if seen["build/generated.py"] || seen["dist/bundle.js"] {
+		t.Errorf("root build/ and dist/ are build output and must be skipped: %v", seen)
+	}
+}

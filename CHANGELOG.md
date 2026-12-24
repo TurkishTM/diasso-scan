@@ -2,6 +2,10 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- A package directory named `build`, `dist`, `out` or `coverage` was skipped as build output at any depth, so a vendor called from `internal/build/` never reached the report. Those four names now skip only at the repository root; `target` still skips anywhere, because a Rust workspace member built on its own writes to `crates/foo/target`.
+
 ## v0.5.11 (2026-12-24)
 
 This release fixes wrong and missed vendors in apps built on LangChain4j, LiteLLM, Haystack, Mastra, LlamaIndex, Semantic Kernel and Pydantic AI. Rules are at version 17, so a diff against an older baseline prints a rules note.
