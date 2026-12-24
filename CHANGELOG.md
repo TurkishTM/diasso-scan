@@ -4,6 +4,7 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 ## Unreleased
 
+- An npm alias dependency (`"my-openai": "npm:openai@^4.0.0"`) was looked up by the alias name, so the package it installs was not reported. The alias now resolves to the package it names.
 - A package directory named `build`, `dist`, `out` or `coverage` was skipped as build output at any depth, so a vendor called from `internal/build/` never reached the report. Those four names now skip only at the repository root; `target` still skips anywhere, because a Rust workspace member built on its own writes to `crates/foo/target`.
 
 ## v0.5.11 (2026-12-24)

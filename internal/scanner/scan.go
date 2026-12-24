@@ -1305,7 +1305,17 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 						continue // text inside a script or a description
 					}
 					name, val := line[m[2]:m[3]], line[m[4]:m[5]]
-					if id := npmIndex[name]; id != "" {
+					declared := name
+					if strings.HasPrefix(val, "npm:") {
+						// An npm alias installs a package under another name:
+						// "my-anthropic": "npm:@anthropic-ai/sdk@^0.30.0". Look up the
+						// package it names, and keep the alias name when that package is
+						// not in the table, so a fork installed as "openai" still counts.
+						if pkg := npmPkg(val); npmIndex[pkg] != "" {
+							declared = pkg
+						}
+					}
+					if id := npmIndex[declared]; id != "" {
 						add(&out, f("dependency", id, name))
 					}
 					// An AI package from a folder outside the repo: its vendor calls are not scanned (#47).
