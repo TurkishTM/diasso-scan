@@ -29,9 +29,10 @@ type provider struct {
 // change. 1 = v0.2.0, 2 = v0.2.1, 3 = v0.3.0, 4 = v0.3.1,
 // 5 = v0.3.2,
 // 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1, 11 = v0.5.2,
-// 12 = v0.5.3, 13 = v0.5.4, 14 = v0.5.7, 15 = v0.5.8, 16 = v0.5.10, 17 = v0.5.11
+// 12 = v0.5.3, 13 = v0.5.4, 14 = v0.5.7, 15 = v0.5.8, 16 = v0.5.10, 17 = v0.5.11,
+// 18 = v0.5.12
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 17
+const RulesVersion = 18
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -503,7 +504,7 @@ var (
 )
 
 type hostRule struct {
-	re  *regexp.Regexp
+	re  lineRe
 	id  string
 	web bool
 }
@@ -524,9 +525,7 @@ type litHint struct {
 	ok   bool
 }
 
-// may reports whether line (lower: strings.ToLower(line)) can match.
-// ponytail: ASCII-safe; a (?i) rule matched only through a Unicode special
-// fold (U+017F for s) is skipped.
+// may reports whether line (lower: foldLine(line)) can match.
 func (h litHint) may(line, lower string) bool {
 	if !h.ok {
 		return true
@@ -542,6 +541,17 @@ func (h litHint) may(line, lower string) bool {
 	return false
 }
 
+// foldLine lowercases line for a (?i) hint. U+017F (long s) is the one
+// special fold onto an ASCII letter that ToLower keeps (it maps the Kelvin
+// sign to k), so it becomes s: a (?i) rule's ASCII literal is then in the
+// folded line whenever the rule can match.
+func foldLine(line string) string {
+	if strings.Contains(line, "ſ") {
+		line = strings.ReplaceAll(line, "ſ", "s")
+	}
+	return strings.ToLower(line)
+}
+
 func hintOf(pat string) litHint {
 	re, err := syntax.Parse(pat, syntax.Perl)
 	if err != nil {
@@ -549,15 +559,22 @@ func hintOf(pat string) litHint {
 	}
 	h := litHint{}
 	h.lits, h.ok = required(re.Simplify(), &h.fold)
-	if h.fold {
-		for i := range h.lits {
+	for i := range h.lits {
+		if h.fold {
 			h.lits[i] = strings.ToLower(h.lits[i])
+		}
+		for _, r := range h.lits[i] {
+			if h.fold && r >= 0x80 { // a non-ASCII (?i) literal: foldLine does not cover its folds
+				return litHint{}
+			}
 		}
 	}
 	return h
 }
 
-// required: literals one of which any match of re must contain.
+// required: literals one of which any match of re must contain. In a
+// concatenation every part's literals qualify; the part whose shortest
+// literal is longest is kept, as the rarest ("enabled" beats "ai").
 func required(re *syntax.Regexp, fold *bool) ([]string, bool) {
 	switch re.Op {
 	case syntax.OpLiteral:
@@ -570,11 +587,18 @@ func required(re *syntax.Regexp, fold *bool) ([]string, bool) {
 			return required(re.Sub[0], fold)
 		}
 	case syntax.OpConcat:
+		var best []string
+		bestFold, bestLen := false, 0
 		for _, sub := range re.Sub {
-			if l, ok := required(sub, fold); ok {
-				return l, true
+			f := false
+			if l, ok := required(sub, &f); ok {
+				if n := shortest(l); n > bestLen {
+					best, bestFold, bestLen = l, f, n
+				}
 			}
 		}
+		*fold = *fold || bestFold
+		return best, best != nil
 	case syntax.OpAlternate:
 		var all []string
 		for _, sub := range re.Sub {
@@ -587,6 +611,42 @@ func required(re *syntax.Regexp, fold *bool) ([]string, bool) {
 		return all, true
 	}
 	return nil, false
+}
+
+func shortest(l []string) int {
+	n := len(l[0])
+	for _, s := range l {
+		n = min(n, len(s))
+	}
+	return n
+}
+
+// lineRe is a line-level regex with its literal hint: in(line, low) is line,
+// or "" when line holds none of the literals, so the rule is not run on a
+// line it cannot match (hosted scan perf 12-25: ~75% of CPU was regexes).
+// A hinted rule needs a non-empty literal, so it never matches "".
+type lineRe struct {
+	*regexp.Regexp
+	hint litHint
+}
+
+func hinted(pat string) lineRe {
+	h := hintOf(pat)
+	if !h.ok {
+		panic("no literal hint: " + pat) // use regexp.MustCompile for such a rule
+	}
+	return lineRe{regexp.MustCompile(pat), h}
+}
+
+// in: low is foldLine(line); a rule without (?i) never reads it.
+func (r lineRe) in(line, low string) string {
+	if r.hint.fold && low == "" {
+		low = foldLine(line)
+	}
+	if r.hint.may(line, low) {
+		return line
+	}
+	return ""
 }
 
 // envUpperUnderscore: every env name in the table has an upper-case letter
@@ -632,10 +692,10 @@ func init() {
 			envs = append(envs, regexp.QuoteMeta(e))
 		}
 		for _, h := range p.Hosts {
-			hostRules = append(hostRules, hostRule{regexp.MustCompile(`^` + h + `$`), p.ID, false})
+			hostRules = append(hostRules, hostRule{hinted(`^` + h + `$`), p.ID, false})
 		}
 		for _, h := range p.Web {
-			hostRules = append(hostRules, hostRule{regexp.MustCompile(`^` + h + `$`), p.ID, true})
+			hostRules = append(hostRules, hostRule{hinted(`^` + h + `$`), p.ID, true})
 		}
 		for _, c := range p.Calls {
 			vendorCalls = append(vendorCalls, vendorCall{regexp.MustCompile(c), p.ID, hintOf(c)})
@@ -850,13 +910,13 @@ func liteVendor(lit string) string {
 	return ""
 }
 
-var liteImportRe = regexp.MustCompile(`^\s*(?:from|import)\s+(?:litellm|crewai|dspy)\b`)
+var liteImportRe = hinted(`^\s*(?:from|import)\s+(?:litellm|crewai|dspy)\b`)
 
 // Line-level patterns.
 var (
-	pyImportRe = regexp.MustCompile(`^\s*(?:from\s+([\w.]+)\s+import\b|import\s+([\w.]+(?:\s*,\s*[\w.]+)*))`)
-	jsImportRe = regexp.MustCompile(`(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)["']([^"'\s]+)["']`)
-	goImportRe = regexp.MustCompile(`^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w.-]+\.[\w-]+(?:/[\w.@-]+)+)"\s*(?://.*)?$`)
+	pyImportRe = hinted(`^\s*(?:from\s+([\w.]+)\s+import\b|import\s+([\w.]+(?:\s*,\s*[\w.]+)*))`)
+	jsImportRe = hinted(`(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)["']([^"'\s]+)["']`)
+	goImportRe = hinted(`^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w.-]+\.[\w-]+(?:/[\w.@-]+)+)"\s*(?://.*)?$`)
 	goModRe    = regexp.MustCompile(`^\s*(?:require\s+)?([\w.-]+\.[\w-]+(?:/[\w.-]+)+)\s+v\d`)
 	// npmDepRe: one "name": "value" pair anywhere on a line. A compact or
 	// minified package.json puts several on a line, so every pair counts; the
@@ -869,19 +929,19 @@ var (
 	aiNameRe    = regexp.MustCompile(`(?i)(?:^|[-_./@])(?:llms?|ai|gpt|chat|models?|embeddings?|copilot|agents?)(?:$|[-_.])`)
 	reqLineRe   = regexp.MustCompile(`^\s*([A-Za-z][\w.-]*)`)
 	pyprojDepRe = regexp.MustCompile(`["']([A-Za-z][\w.-]*)\s*(?:\[[^\]]*\])?\s*(?:[<>=!~;"']|$)|^\s*([A-Za-z][\w.-]*)\s*=`)
-	urlRe       = regexp.MustCompile(`(?i)\b(https?|wss?)://([a-z0-9][a-z0-9.-]*\.[a-z]{2,})([^\s"'\x60]*)`)
+	urlRe       = hinted(`(?i)\b(https?|wss?)://([a-z0-9][a-z0-9.-]*\.[a-z]{2,})([^\s"'\x60]*)`)
 	urlModelRe  = regexp.MustCompile(`/(?:models|deployments)/([\w.@-]+)`)
 	literalRe   = regexp.MustCompile("\"([^\"\\\\\\n]{2,160})\"|'([^'\\\\\\n]{2,160})'|`([^`\\\\\\n]{2,160})`")
 	cfgValueRe  = regexp.MustCompile(`[:=]\s*([\w./:@-]{2,160})\s*(?:#.*)?$`)
 	// regionRe: group 1 the key (AI_GATEWAY_BEDROCK_REGION), group 2 the region,
 	// also behind a default (z.string().default("us-east-1"), ?? "x", getenv("K", "x")).
-	regionRe    = regexp.MustCompile(`(?i)\b((?:\w+_)?(?:region(?:_?name)?|aws_?region|location))["']?\s*[:=]\s*(?:[^"'\n,;]{0,60}?(?:\.default\(|\?\?|\|\||\bor\b)\s*|[\w.$]*(?:getenv|Getenv|get)\(\s*["'][^"']*["']\s*,\s*)?["']([a-z]{2,}(?:-[a-z]+)+-?\d+)["']`)
-	zdrRe       = regexp.MustCompile(`(?i)data_collection["']?\s*[:=]\s*["']deny|\bzdr["']?\s*[:=]\s*true|(?:zero_?data_?retention|zeroDataRetention)["']?\s*[:=]\s*(?:true|True|1)\b`)
+	regionRe    = hinted(`(?i)\b((?:\w+_)?(?:region(?:_?name)?|aws_?region|location))["']?\s*[:=]\s*(?:[^"'\n,;]{0,60}?(?:\.default\(|\?\?|\|\||\bor\b)\s*|[\w.$]*(?:getenv|Getenv|get)\(\s*["'][^"']*["']\s*,\s*)?["']([a-z]{2,}(?:-[a-z]+)+-?\d+)["']`)
+	zdrRe       = hinted(`(?i)data_collection["']?\s*[:=]\s*["']deny|\bzdr["']?\s*[:=]\s*true|(?:zero_?data_?retention|zeroDataRetention)["']?\s*[:=]\s*(?:true|True|1)\b`)
 	filePurpose = regexp.MustCompile(`\bpurpose["']?\s*[:=]\s*["'](fine-tune|batch|assistants|vision|user_data|evals)["']`)
 	// traceAttrRe: prompts or outputs put on a trace span (Langfuse / OpenTelemetry
 	// GenAI attributes), or AI SDK / Sentry telemetry that records them (leads QA C4, T3).
-	traceAttrRe = regexp.MustCompile(`\blangfuse\.observation\.(?:input|output)\b|\bgen_ai\.(?:prompt|completion|input\.messages|output\.messages|request\.messages|response\.text|system_instructions)\b|\brecord(?:Inputs|Outputs)["']?\s*:\s*true\b|\binclude_prompts\s*=\s*True\b|\bexperimental_telemetry\s*:\s*\{\s*isEnabled\s*:\s*true\b`)
-	promptLogRe = regexp.MustCompile(`(?i)\b(?:logger|logging|log|console|slog|logrus|zap|fmt\.(?:print|fprint|sprint)\w*|log\.print\w*)(?:\.\w+)?\s*\((.*)`)
+	traceAttrRe = hinted(`\blangfuse\.observation\.(?:input|output)\b|\bgen_ai\.(?:prompt|completion|input\.messages|output\.messages|request\.messages|response\.text|system_instructions)\b|\brecord(?:Inputs|Outputs)["']?\s*:\s*true\b|\binclude_prompts\s*=\s*True\b|\bexperimental_telemetry\s*:\s*\{\s*isEnabled\s*:\s*true\b`)
+	promptLogRe = hinted(`(?i)\b(?:logger|logging|log|console|slog|logrus|zap|fmt\.(?:print|fprint|sprint)\w*|log\.print\w*)(?:\.\w+)?\s*\((.*)`)
 	promptVarRe = regexp.MustCompile(`(?i)(?:^|[^\w.])(prompt|prompts|messages|user_input|user_prompt|system_prompt|input_text|completion|response\.choices|response\.content|resp\.choices)\b`)
 	storeRe     = regexp.MustCompile(`(?i)["']?\bstore["']?\s*[:=]\s*(?:[\w.]*\()?(false|true)\b`)
 	userRe      = regexp.MustCompile(`(?i)["']?\b(?:user|user_id|userId|safety_identifier|safetyIdentifier|end_user_id)["']?\s*[:=]\s*[^\s,)]`)
@@ -891,9 +951,9 @@ var (
 	tenantRe    = regexp.MustCompile(`(?i)\b(?:tenant|org|organization|workspace|account|customer)_?id\b|\bnamespace["']?\s*[:=]|\b(?:tenant|org)Id\b`)
 	noApproval  = regexp.MustCompile(`(?i)require_?approval["']?\s*[:=]\s*["']never["']`)
 	// Provider-format API keys. Only the key TYPE is ever reported, never the value.
-	keyRe = regexp.MustCompile(`\b(?:sk-(?:proj-|ant-|svcacct-)?[A-Za-z0-9_-]{32,}|gsk_[A-Za-z0-9]{40,}|AIza[0-9A-Za-z_-]{35}|r8_[A-Za-z0-9]{30,}|hf_[A-Za-z0-9]{30,}|pcsk_[A-Za-z0-9_]{40,}|xai-[A-Za-z0-9]{40,})\b`)
+	keyRe = hinted(`\b(?:sk-(?:proj-|ant-|svcacct-)?[A-Za-z0-9_-]{32,}|gsk_[A-Za-z0-9]{40,}|AIza[0-9A-Za-z_-]{35}|r8_[A-Za-z0-9]{30,}|hf_[A-Za-z0-9]{30,}|pcsk_[A-Za-z0-9_]{40,}|xai-[A-Za-z0-9]{40,})\b`)
 	// Consumer (non-API) AI endpoints and unofficial clients: not covered by API terms.
-	consumerRe = regexp.MustCompile(`(?i)\b(?:chatgpt\.com/backend-api|chat\.openai\.com|claude\.ai/api|gemini\.google\.com|bard\.google\.com)|^\s*(?:from|import)\s+(?:g4f|revChatGPT|bardapi|gemini_webapi)\b`)
+	consumerRe = hinted(`(?i)\b(?:chatgpt\.com/backend-api|chat\.openai\.com|claude\.ai/api|gemini\.google\.com|bard\.google\.com)|^\s*(?:from|import)\s+(?:g4f|revChatGPT|bardapi|gemini_webapi)\b`)
 )
 
 // appSignal is an application-level fact (not a vendor): redaction, key
@@ -931,7 +991,7 @@ var appSignals = []appSignal{
 // promptFieldRe finds a prompt being built from a template; promptInterp pulls
 // the interpolated expressions out of it (AI-14).
 var (
-	promptAssignRe = regexp.MustCompile(`(?i)\b\w*(?:prompt|content|instructions?|system|query|template|message)\w*["']?\s*[:=]\s*(?:f["']|f"""|\x60)`)
+	promptAssignRe = hinted(`(?i)\b\w*(?:prompt|content|instructions?|system|query|template|message)\w*["']?\s*[:=]\s*(?:f["']|f"""|\x60)`)
 	pyInterpRe     = regexp.MustCompile(`\{([A-Za-z_][\w.]{0,60})[^{}]*\}`)
 	jsInterpRe     = regexp.MustCompile(`\$\{\s*([A-Za-z_$][\w.$]*)[^}]*\}`)
 )
@@ -963,10 +1023,10 @@ var (
 	// base URL. Group 1 is the constructor name.
 	// OpenAIProvider / AnthropicProvider: Pydantic AI's, only when imported from
 	// pydantic_ai (a repo's own OpenAIProvider class is common; #40).
-	carrierCtorRe = regexp.MustCompile(`\b(?:new\s+)?(?:Async)?(OpenAI|Anthropic|ChatOpenAI|OpenAIEmbeddings|ChatAnthropic|createOpenAI|createAnthropic|OpenAILike|createOpenAICompatible|OpenAIProvider|AnthropicProvider)(?:\(|::Client\.new\b\(?)`)
+	carrierCtorRe = hinted(`\b(?:new\s+)?(?:Async)?(OpenAI|Anthropic|ChatOpenAI|OpenAIEmbeddings|ChatAnthropic|createOpenAI|createAnthropic|OpenAILike|createOpenAICompatible|OpenAIProvider|AnthropicProvider)(?:\(|::Client\.new\b\(?)`)
 	// openaiModBaseRe: module-level redirect of the legacy openai client.
-	openaiModBaseRe = regexp.MustCompile(`\bopenai\.(?:api_base|base_url)\s*=\s*`)
-	modelProviderRe = regexp.MustCompile(`\bmodel_provider\s*=\s*["'](\w+)["']`)
+	openaiModBaseRe = hinted(`\bopenai\.(?:api_base|base_url)\s*=\s*`)
+	modelProviderRe = hinted(`\bmodel_provider\s*=\s*["'](\w+)["']`)
 	baseArgRe       = regexp.MustCompile(`(?i)\b(?:base_?url|openai_api_base|api_base|api_base_url|openai_base_url|anthropic_api_url|uri_base)\b["']?\s*(?:=>|[:=])\s*`)
 	hostPortRe      = regexp.MustCompile(`(?i)\b(?:https?|wss?)://([a-z0-9][a-z0-9.-]*)(?::(\d+))?`)
 	nullishRe       = regexp.MustCompile(`^(?:None|null|undefined|NOT_GIVEN|nil|\[\]|\{\})`)

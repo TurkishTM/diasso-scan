@@ -2,10 +2,21 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## v0.5.12 (2026-12-25)
 
-- An npm alias dependency (`"my-openai": "npm:openai@^4.0.0"`) was looked up by the alias name, so the package it installs was not reported. The alias now resolves to the package it names.
-- A package directory named `build`, `dist`, `out` or `coverage` was skipped as build output at any depth, so a vendor called from `internal/build/` never reached the report. Those four names now skip only at the repository root; `target` still skips anywhere, because a Rust workspace member built on its own writes to `crates/foo/target`.
+Scans now use about a third of the CPU time, and two fixes from @TurkishTM find vendors that v0.5.11 missed. Rules are at version 18, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.12
+```
+
+- A package folder named `build`, `dist`, `out` or `coverage` was skipped as build output wherever it sat, so a vendor called from `internal/build/` never reached the report. Those four names are now skipped only at the repository root or next to a package manifest (`packages/app/dist` beside `packages/app/package.json` is still build output). `target` is still skipped anywhere, because a Rust workspace member built on its own writes to `crates/foo/target`. @TurkishTM fixed this in #72.
+- An npm alias dependency (`"my-openai": "npm:openai@^4.0.0"`) was looked up under the alias name, so the package it installs wasn't reported. The alias now resolves to the package it names. @TurkishTM fixed this in #73.
+- Scans are about 3x faster. On one core, n8n went from 83 s to 26 s and openclaw from 260 s to 79 s. A line rule now runs only on files and lines that contain a word every match of that rule needs. On its own, this change leaves the reports byte-for-byte the same on n8n, openclaw, simonw/llm and the 104 pinned apps of our AI supply chain report.
+
+We reran those 104 apps at their pinned commits with v0.5.11 and v0.5.12. In 102 the vendor rows and findings are the same. Two apps gain findings from folders that are no longer skipped: AutoGPT's Next.js route folder `(platform)/build/` (a Vercel AI SDK import) and strix's `strix/tools/coverage/` package (an OpenAI Agents SDK import and its tools). No finding was dropped. In 19 apps the file counts in the report header go up for the same reason.
+
+Thanks to @TurkishTM for both fixes.
 
 ## v0.5.11 (2026-12-24)
 

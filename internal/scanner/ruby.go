@@ -21,7 +21,7 @@ var (
 	rbLLMFileRe  = regexp.MustCompile(`\bRubyLLM\b|\bAgents\.configure\b`)
 	rbProviderRe = regexp.MustCompile(`\bprovider:\s*:(\w+)`)
 	rbInterpRe   = regexp.MustCompile(`#\{\s*([A-Za-z_@][\w.@]*)[^}]*\}`)
-	rbPromptRe   = regexp.MustCompile(`(?i)\b\w*(?:prompt|content|instructions?|system|query|template|message)\w*\s*(?:[:=]|=>)\s*(?:"|<<[~-]?["']?[A-Z_]+)`)
+	rbPromptRe   = hinted(`(?i)\b\w*(?:prompt|content|instructions?|system|query|template|message)\w*\s*(?:[:=]|=>)\s*(?:"|<<[~-]?["']?[A-Z_]+)`)
 )
 
 // rbRequire maps require names that differ from the gem name.

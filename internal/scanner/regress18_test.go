@@ -280,6 +280,25 @@ func TestYoung13RuleHints(t *testing.T) {
 	for _, g := range genericCalls {
 		rules = append(rules, rule{g.re, g.hint})
 	}
+	// 12-25 perf: the line regexes behind lineRe.in and the host table.
+	for _, l := range []lineRe{liteImportRe, pyImportRe, jsImportRe, goImportRe, urlRe, regionRe, zdrRe, traceAttrRe, promptLogRe, keyRe,
+		consumerRe, promptAssignRe, rbPromptRe, carrierCtorRe, openaiModBaseRe, modelProviderRe, javaClientRe, azureDeployPathRe, tmplHostRe} {
+		rules = append(rules, rule{l.Regexp, l.hint})
+	}
+	for _, h := range hostRules {
+		rules = append(rules, rule{h.re.Regexp, h.re.hint})
+	}
+	for k, a := range appSignals { // fileSig: its literals must survive blanking the line's string literals
+		if a.kind == "llm-key-store" && strings.ContainsAny(strings.Join(appSignalHints[k].lits, ""), "\"'`") {
+			t.Errorf("llm-key-store hint holds a quote: %q", appSignalHints[k].lits)
+		}
+	}
+	if h := hintOf(`(?i)\b(?:ai|llm)_?(?:enabled|kill_?switch)\b`); strings.Join(h.lits, ",") != "enabled,switch" {
+		t.Errorf("concat keeps the rarest part: %+v", h)
+	}
+	if re := regexp.MustCompile(`(?i)class`); !re.MatchString("claſs") || !hintOf(re.String()).may("claſs", foldLine("claſs")) {
+		t.Error("long s: a (?i) rule's hint skips a line it matches")
+	}
 	for _, r := range rules {
 		if !r.h.ok {
 			t.Errorf("no literal hint for %s (always runs; fine, but slow)", r.re)
@@ -308,7 +327,7 @@ func TestYoung13RuleHints(t *testing.T) {
 			for _, r := range rules {
 				if r.re.MatchString(l) {
 					n++
-					if !r.h.may(l, strings.ToLower(l)) {
+					if !r.h.may(l, foldLine(l)) {
 						t.Errorf("%s: hint skips a matching line: %q", r.re, l)
 					}
 				}

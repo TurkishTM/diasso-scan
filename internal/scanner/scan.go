@@ -1160,21 +1160,25 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		rsUses = rustUses(lines)
 	}
 	for _, l := range lines {
-		liteFile = liteFile || kind == "py" && liteImportRe.MatchString(l)
+		liteFile = liteFile || kind == "py" && liteImportRe.MatchString(liteImportRe.in(l, ""))
 		if kind == "js" {
-			for _, m := range jsImportRe.FindAllStringSubmatch(l, -1) {
+			for _, m := range jsImportRe.FindAllStringSubmatch(jsImportRe.in(l, ""), -1) {
 				aiSDKFile = aiSDKFile || npmPkg(m[1]) == "ai"
 				aiFile = aiFile || aiModRe.MatchString(m[1])
 				agentsFile = agentsFile || npmIndex[npmPkg(m[1])] == "openai-agents"
 				piFile = piFile || piPkgRe.MatchString(m[1])
 			}
 		}
-		if m := pyImportRe.FindStringSubmatch(l); kind == "py" && m != nil {
-			aiFile = aiFile || aiModRe.MatchString(m[1]+" "+m[2])
+		if kind == "py" {
+			if m := pyImportRe.FindStringSubmatch(pyImportRe.in(l, "")); m != nil {
+				aiFile = aiFile || aiModRe.MatchString(m[1]+" "+m[2])
+			}
 		}
-		if m := goImportRe.FindStringSubmatch(l); kind == "go" && m != nil {
-			aiFile = aiFile || aiModRe.MatchString(m[1])
-			bifrostFile = bifrostFile || m[1] == "github.com/maximhq/bifrost/core/schemas"
+		if kind == "go" {
+			if m := goImportRe.FindStringSubmatch(goImportRe.in(l, "")); m != nil {
+				aiFile = aiFile || aiModRe.MatchString(m[1])
+				bifrostFile = bifrostFile || m[1] == "github.com/maximhq/bifrost/core/schemas"
+			}
 		}
 	}
 	provDir := code && aiProviderDir(rel)
@@ -1208,6 +1212,30 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			add(&out, Finding{File: rel, Line: k.line + 1, Kind: "config-key", Provider: k.id, Match: k.key})
 		}
 	}
+	// Only the rules whose literals occur somewhere in the file are tried on
+	// its lines: a line is part of the file, so a rule absent from the file
+	// matches none of them. (llm-key-store reads a line with its string
+	// literals blanked; its literals hold no quote, so they are in the line.)
+	joined := strings.Join(lines, "\n")
+	jlow := foldLine(joined)
+	var fileVC []vendorCall
+	for _, vc := range vendorCalls {
+		if vc.hint.may(joined, jlow) {
+			fileVC = append(fileVC, vc)
+		}
+	}
+	var fileSig []int
+	for k := range appSignals {
+		if appSignalHints[k].may(joined, jlow) {
+			fileSig = append(fileSig, k)
+		}
+	}
+	var fileGC []genericCall
+	for _, g := range genericCalls {
+		if g.hint.may(joined, jlow) {
+			fileGC = append(fileGC, g)
+		}
+	}
 	for i, line := range lines {
 		if len(out) >= maxPerFile || calls >= maxCallsPerFn {
 			cut = true
@@ -1220,13 +1248,14 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		f := func(kind, prov, match string) Finding {
 			return Finding{File: rel, Line: ln, Kind: kind, Provider: prov, Match: match}
 		}
-		for _, m := range keyRe.FindAllString(raw[i], -1) {
+		for _, m := range keyRe.FindAllString(keyRe.in(raw[i], ""), -1) {
 			add(&out, f("hardcoded-key", "", keyType(m))) // type only, never the value
 		}
 		// Comments are not evidence (commented-out code, docs, TODOs).
 		if t := strings.TrimSpace(line); t == "" || strings.HasPrefix(t, "#") || strings.HasPrefix(t, "//") || strings.HasPrefix(t, "/*") || strings.HasPrefix(t, "* ") {
 			continue
 		}
+		low := foldLine(line) // for the rules' literal hints (lineRe.in, litHint.may)
 		if c := keyColumn(rel, kind, line); c != "" {
 			add(&out, f("db-key-column", "", c))
 		}
@@ -1255,7 +1284,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		// Imports and declared dependencies.
 		switch kind {
 		case "py":
-			if m := pyImportRe.FindStringSubmatch(line); m != nil {
+			if m := pyImportRe.FindStringSubmatch(pyImportRe.in(line, low)); m != nil {
 				mods := []string{m[1]}
 				if m[1] == "" {
 					mods = strings.Split(m[2], ",")
@@ -1279,13 +1308,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				}
 			}
 		case "js":
-			for _, m := range jsImportRe.FindAllStringSubmatch(line, -1) {
+			for _, m := range jsImportRe.FindAllStringSubmatch(jsImportRe.in(line, low), -1) {
 				if id := npmIndex[npmPkg(m[1])]; id != "" {
 					add(&out, f("import", id, npmPkg(m[1])))
 				}
 			}
 		case "go":
-			if m := goImportRe.FindStringSubmatch(line); m != nil {
+			if m := goImportRe.FindStringSubmatch(goImportRe.in(line, low)); m != nil {
 				if id := longestPrefix(goIndex, m[1], '/'); id != "" {
 					add(&out, f("import", id, m[1]))
 				}
@@ -1429,8 +1458,12 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		// a base-URL setting, or a name that reaches one in this file. Anywhere
 		// else (a comparison, a host table) it is a "host" mention.
 		hosts := map[string]bool{}
-		tline := tmplHostRe.ReplaceAllString(line, "x0tmpl")
-		for _, mi := range urlRe.FindAllStringSubmatchIndex(tline, -1) {
+		tline, tlow := line, low
+		if tmplHostRe.in(line, low) != "" {
+			tline = tmplHostRe.ReplaceAllString(line, "x0tmpl")
+			tlow = foldLine(tline)
+		}
+		for _, mi := range urlRe.FindAllStringSubmatchIndex(urlRe.in(tline, tlow), -1) {
 			m := []string{tline[mi[0]:mi[1]], tline[mi[2]:mi[3]], tline[mi[4]:mi[5]], tline[mi[6]:mi[7]]}
 			h := strings.ReplaceAll(strings.ToLower(m[2]), "x0tmpl", "*")
 			id, region := matchHost(strings.ReplaceAll(h, "*", "x0tmpl"))
@@ -1542,18 +1575,21 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 		}
 
-		if m := consumerRe.FindString(line); m != "" {
+		if m := consumerRe.FindString(consumerRe.in(line, low)); m != "" {
 			add(&out, f("consumer-endpoint", "", strings.TrimSpace(m)))
 		}
-		low := strings.ToLower(line)
-		for k, sig := range appSignals {
+		for _, k := range fileSig {
+			sig := appSignals[k]
 			if sig.codeOnly && !code {
+				continue
+			}
+			if !appSignalHints[k].may(line, low) { // see fileSig
 				continue
 			}
 			text, lowText := line, low
 			if sig.kind == "llm-key-store" { // an identifier, never prose in a string
 				text = literalRe.ReplaceAllString(line, `""`)
-				lowText = strings.ToLower(text)
+				lowText = foldLine(text)
 			}
 			if !appSignalHints[k].may(text, lowText) {
 				continue
@@ -1564,7 +1600,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				add(&out, a)
 			}
 		}
-		if code && (promptAssignRe.MatchString(line) || kind == "rb" && rbPromptRe.MatchString(line)) {
+		if code && (promptAssignRe.MatchString(promptAssignRe.in(line, low)) || kind == "rb" && rbPromptRe.MatchString(rbPromptRe.in(line, low))) {
 			re := pyInterpRe
 			switch kind {
 			case "rb":
@@ -1580,7 +1616,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		}
 
 		// Model ids in string literals (and bare config values).
-		lits, litAt := literals(line), literalStarts(line)
+		lits, litAt := literalsAt(line)
 		if !code {
 			if m := cfgValueRe.FindStringSubmatchIndex(line); m != nil {
 				lits, litAt = append(lits, line[m[2]:m[3]]), append(litAt, m[2])
@@ -1626,7 +1662,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		// Vendor-specific constructors (one finding per provider per line).
 		vseen := map[string]bool{}
 		var vmatch []string // vendor-call texts on this line
-		for _, vc := range vendorCalls {
+		for _, vc := range fileVC {
 			if !vc.hint.may(line, low) {
 				continue
 			}
@@ -1681,7 +1717,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		// Azure OpenAI's deployment path exists only on Azure: appended to an
 		// endpoint from config it is Azure OpenAI whatever the host (cloud run 9 Z7).
 		if code && !vseen["azure-openai"] && !strings.Contains(line, "://") { // a full URL goes through the host table
-			if m := azureDeployPathRe.FindString(line); m != "" {
+			if m := azureDeployPathRe.FindString(azureDeployPathRe.in(line, low)); m != "" {
 				vseen["azure-openai"] = true
 				add(&out, f("vendor-call", "azure-openai", m))
 			}
@@ -1700,7 +1736,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		// points them elsewhere: a known host is that vendor, any other host or a
 		// base URL from config is an unlisted endpoint.
 		if code {
-			for _, loc := range carrierCtorRe.FindAllStringSubmatchIndex(line, -1) {
+			for _, loc := range carrierCtorRe.FindAllStringSubmatchIndex(carrierCtorRe.in(line, low), -1) {
 				name := line[loc[2]:loc[3]]
 				if own[name] || strings.HasSuffix(name, "Provider") && sdk[name] == "" {
 					continue // import OpenAI from './models/openai': the app's own class
@@ -1741,13 +1777,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				v.byok = byok
 				add(&out, v)
 			}
-			if m := javaClientRe.FindStringSubmatch(line); m != nil {
+			if m := javaClientRe.FindStringSubmatch(javaClientRe.in(line, low)); m != nil {
 				if v, ok := javaClient(f, m, lines, i); ok && !vseen[v.Provider] {
 					vseen[v.Provider] = true
 					add(&out, v)
 				}
 			}
-			if loc := openaiModBaseRe.FindStringIndex(line); loc != nil {
+			if loc := openaiModBaseRe.FindStringIndex(openaiModBaseRe.in(line, low)); loc != nil {
 				host, port, set, _ := baseURL("base_url=" + line[loc[1]:])
 				if set {
 					add(&out, carrierCall(f, "openai.base_url", host, port, set))
@@ -1766,7 +1802,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		}
 
 		// Line-level flags.
-		if m := regionRe.FindStringSubmatch(line); m != nil {
+		if m := regionRe.FindStringSubmatch(regionRe.in(line, low)); m != nil {
 			r := f("region", "", m[2])
 			r.Region, r.cands = m[2], []string{"bedrock", "google-vertex", "azure-openai"}
 			for _, c := range r.cands { // the key names the vendor: AI_GATEWAY_BEDROCK_REGION
@@ -1776,13 +1812,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 			add(&out, r)
 		}
-		if zdrRe.MatchString(line) {
+		if zdrRe.MatchString(zdrRe.in(line, low)) {
 			add(&out, f("flag", "", "zdr-requested"))
 		}
 
 		// Generic SDK call shapes never run on import lines: an import of
 		// llama_index.vector_stores is not a call to a vendor's vector store.
-		if !code || pyImportRe.MatchString(line) || jsImportRe.MatchString(line) || goImportRe.MatchString(line) {
+		if !code || pyImportRe.MatchString(pyImportRe.in(line, low)) || jsImportRe.MatchString(jsImportRe.in(line, low)) || goImportRe.MatchString(goImportRe.in(line, low)) {
 			continue
 		}
 		// A call on a name imported from a vendor SDK (google("gemini-2.5-pro"),
@@ -1856,7 +1892,7 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			}
 		}
 		// Generic SDK call shapes: read the call's argument window for flags.
-		for _, g := range genericCalls {
+		for _, g := range fileGC {
 			if g.lite && !liteFile || g.aiSDK && !aiSDKFile || !g.hint.may(line, low) {
 				continue
 			}
@@ -1925,18 +1961,18 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		}
 		// model_provider="fireworks" handed to a wrapper that forwards it to
 		// init_chat_model (**kwargs): kept only in a repo that calls it (resolve).
-		if m := modelProviderRe.FindStringSubmatch(line); code && kind == "py" && m != nil && lcPrefix[m[1]] != "" && !lcCallRe.MatchString(line) {
+		if m := modelProviderRe.FindStringSubmatch(modelProviderRe.in(line, low)); code && kind == "py" && m != nil && lcPrefix[m[1]] != "" && !lcCallRe.MatchString(line) {
 			kw := f("vendor-call", lcPrefix[m[1]], m[0])
 			kw.lcKw = true
 			add(&out, kw)
 		}
-		if m := traceAttrRe.FindString(line); code && m != "" {
+		if m := traceAttrRe.FindString(traceAttrRe.in(line, low)); code && m != "" {
 			tr := f("prompt-logging", "", m)
 			tr.Flags = []string{"trace"}
 			add(&out, tr)
 			add(&out, Finding{File: rel, Kind: "ai-file"}) // the attribute names are AI-specific by themselves
 		}
-		if m := promptLogRe.FindStringSubmatch(line); m != nil {
+		if m := promptLogRe.FindStringSubmatch(promptLogRe.in(line, low)); m != nil {
 			if v := promptVarRe.FindStringSubmatch(logLitRe.ReplaceAllString(m[1], `""`)); v != nil && !strings.Contains(m[1], "len("+v[1]) && !strings.Contains(m[1], v[1]+".length") {
 				add(&out, f("prompt-logging", "", v[1]))
 			}
@@ -2536,7 +2572,7 @@ func vendorHost(h string) (id string, site bool) {
 // webHost: a vendor's consumer / web-app host (chatgpt.com, chatglm.cn).
 func webHost(h string) bool {
 	for _, r := range hostRules {
-		if r.web && r.re.MatchString(h) {
+		if r.web && r.re.MatchString(r.re.in(h, "")) {
 			return true
 		}
 	}
@@ -3000,7 +3036,7 @@ var (
 	// /mcp, /v1 path), not a docs or console page.
 	mcpPathRe  = regexp.MustCompile(`^/mcp(?:/|$)`)
 	apiURLRe   = regexp.MustCompile(`(?i)^(?:api|mcp|inference)[.-]|/(?:api|mcp|v\d+)(?:/|$)`)
-	tmplHostRe = regexp.MustCompile(`\$?\{[^{}\s"'\x60]{1,60}\}|%[sv]`) // ${region}, {region}, Go %s
+	tmplHostRe = hinted(`\$?\{[^{}\s"'\x60]{1,60}\}|%[sv]`) // ${region}, {region}, Go %s
 )
 
 var (
@@ -3355,7 +3391,7 @@ var (
 	// azureDeployPathRe: the deployment path, also without the /openai prefix
 	// when the configured URL carries it but with Azure's ?api-version= query
 	// (NextChat: `deployments/${deployName}/chat/completions?api-version=`, #32).
-	azureDeployPathRe = regexp.MustCompile("[\"'/]openai/deployments/[^/\"'\\s]+/(?:chat/)?completions\\b|[\"'`/]deployments/[^/\"'\\s]+/(?:chat/)?completions\\?api-version=")
+	azureDeployPathRe = hinted("[\"'/]openai/deployments/[^/\"'\\s]+/(?:chat/)?completions\\b|[\"'`/]deployments/[^/\"'\\s]+/(?:chat/)?completions\\?api-version=")
 	azureHintRe       = regexp.MustCompile(`(?i)\bname["']?\s*:\s*["']azure|["']api-key["']\s*:`)
 	ollamaVarRe       = regexp.MustCompile(`(?i)\bollama_\w`)
 	// ownBaseVarRe: a base-URL value read from the carrier vendor's own override
@@ -3400,7 +3436,7 @@ var (
 	// the official OpenAI / Anthropic Java SDKs; group 2: a LangChain4j model
 	// class (OpenAiChatModel, VertexAiGeminiChatModel, BedrockChatModel);
 	// group 3: a LangChain4j embedding store or web search engine (#62).
-	javaClientRe   = regexp.MustCompile(`\b(?:(OpenAI|Anthropic)OkHttpClient(?:Async)?\.(?:builder|fromEnv)|([A-Z]\w*?)(?:Streaming)?(?:Chat|Embedding|Language|Image|Scoring|Moderation)Model\.builder|([A-Z]\w*?)(?:EmbeddingStore|WebSearchEngine)\.builder)\(`)
+	javaClientRe   = hinted(`\b(?:(OpenAI|Anthropic)OkHttpClient(?:Async)?\.(?:builder|fromEnv)|([A-Z]\w*?)(?:Streaming)?(?:Chat|Embedding|Language|Image|Scoring|Moderation)Model\.builder|([A-Z]\w*?)(?:EmbeddingStore|WebSearchEngine)\.builder)\(`)
 	lc4jImportRe   = regexp.MustCompile(`^\s*import\s+dev\.langchain4j\.`)
 	baseURLCallRe  = regexp.MustCompile(`\.baseUrl\(`)
 	lc4jVendorName = map[string]string{"VertexAiGemini": "google-vertex", "GoogleAiGemini": "google-gemini", "VoyageAi": "voyage", "ZhipuAi": "zhipu", "Qwen": "dashscope", "QianFan": "baidu-qianfan", "GitHubModels": "github-models", "WorkersAi": "cloudflare-ai", "Watsonx": "ibm-watsonx"}
@@ -3633,7 +3669,7 @@ func matchHost(h string) (id, region string) {
 		h = t
 	}
 	for _, r := range hostRules {
-		if m := r.re.FindStringSubmatch(h); m != nil {
+		if m := r.re.FindStringSubmatch(r.re.in(h, "")); m != nil {
 			if len(m) > 1 {
 				region = m[1]
 			}
@@ -3674,21 +3710,27 @@ var pathVendors = []struct {
 // regionLabelRe: a two-letter geo or a cloud region as the first host label.
 var regionLabelRe = regexp.MustCompile(`^([a-z]{2}(?:-[a-z]+-\d)?)\.`)
 
-// literalStarts: the offset of each literals(s) match, at its opening quote.
-func literalStarts(s string) []int {
-	var out []int
-	for _, m := range literalRe.FindAllStringIndex(s, -1) {
-		out = append(out, m[0])
-	}
-	return out
+func literals(s string) []string {
+	lits, _ := literalsAt(s)
+	return lits
 }
 
-func literals(s string) []string {
-	var out []string
-	for _, m := range literalRe.FindAllStringSubmatch(s, -1) {
-		out = append(out, m[1]+m[2]+m[3])
+// literalsAt: the string literals in s and the offset of each, at its
+// opening quote. One regex pass, none on a line without a quote.
+func literalsAt(s string) (lits []string, at []int) {
+	if !strings.ContainsAny(s, "\"'`") {
+		return nil, nil
 	}
-	return out
+	for _, m := range literalRe.FindAllStringSubmatchIndex(s, -1) {
+		lit := ""
+		for g := 2; g < len(m); g += 2 {
+			if m[g] >= 0 {
+				lit += s[m[g]:m[g+1]]
+			}
+		}
+		lits, at = append(lits, lit), append(at, m[0])
+	}
+	return lits, at
 }
 
 // classifyModel recognizes a model id literal. The returned finding has
