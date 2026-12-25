@@ -1,0 +1,27 @@
+# Maintainer replies on issues/PRs, posted as github-actions[bot].
+# Only people with write access can run workflow_dispatch.
+name: reply
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Issue or PR number
+        required: true
+      body:
+        description: Comment text
+        required: true
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ inputs.number }}
+          BODY: ${{ inputs.body }}
+        run: |
+          case "$NUM" in (''|*[!0-9]*) echo "bad number"; exit 1;; esac
+          printf '%s' "$BODY" > body.md
+          gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file body.md
