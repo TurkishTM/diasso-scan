@@ -196,6 +196,30 @@ func isTestFile(rel string) bool {
 // keeps its row (DB-GPT's JinaEmbeddings posts to api.jina.ai).
 var declRe = regexp.MustCompile(`\b(?:record|class|struct|interface|enum|fun|func|public|private|protected|internal)\s+$`)
 
+// cljLines drops Clojure ; comments (outside "strings"); docstrings stay.
+func cljLines(raw []string) []string {
+	out := make([]string, len(raw))
+	for i, l := range raw {
+		q := false
+		for j := 0; j < len(l); j++ {
+			if c := l[j]; c == '\\' {
+				j++
+			} else if c == '"' {
+				q = !q
+			} else if c == ';' && !q {
+				l = l[:j]
+				break
+			}
+		}
+		out[i] = l
+	}
+	return out
+}
+
+// fnDeclRe: "function" / "def" right before the name declares the app's own
+// function (Dub's icon component `export function OpenAI(props)`), any language.
+var fnDeclRe = regexp.MustCompile(`\b(?:function|def)\s+$`)
+
 // methodDeclRe: modifiers and a return type before the name (public static
 // IKernelBuilder AddOpenAIChatCompletion(): the app's own method, #59.
 var methodDeclRe = regexp.MustCompile(`\b(?:public|private|protected|internal|static)\s[\w<>\[\]?, .]*\s$`)
@@ -476,10 +500,12 @@ func fileKind(rel string) string {
 		return "gomod"
 	case low == "cargo.toml":
 		return "cargo"
-	case low == "pom.xml", low == "build.gradle", low == "build.gradle.kts", strings.HasSuffix(low, ".versions.toml"):
+	case low == "pom.xml", low == "build.gradle", low == "build.gradle.kts", strings.HasSuffix(low, ".versions.toml"), low == "deps.edn", low == "project.clj":
 		return "jvm"
 	case pipRequirements(rel, low), low == "pipfile", low == "setup.cfg", low == "pyproject.toml":
 		return "pip"
+	case strings.HasSuffix(low, "constraints.txt"): // pins, not dependencies: only a LiteLLM pin is read (litePinRe)
+		return "pin"
 	case strings.HasSuffix(low, "-lock.json"), strings.HasSuffix(low, ".lock"), low == "pnpm-lock.yaml", low == "go.sum", strings.HasSuffix(low, ".min.js"):
 		return ""
 	// Committed env templates only: a developer's real .env / .env.local is
@@ -499,7 +525,7 @@ func fileKind(rel string) string {
 		return "py"
 	case ".go":
 		return "go"
-	case ".java", ".kt", ".kts", ".cs", ".php", ".swift":
+	case ".java", ".kt", ".kts", ".cs", ".php", ".swift", ".clj", ".cljs", ".cljc":
 		// ponytail: no parser for these; they get the language-neutral line
 		// rules (hosts, base URLs, env names, model ids, vendor calls) with Go's
 		// comment handling. The upgrade is a per-language import table.
@@ -1074,6 +1100,13 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 	lines := make([]string, len(raw))
 	var packages map[string]string
 	switch kind {
+	case "pin":
+		for _, l := range raw {
+			if litePinRe.MatchString(l) {
+				return []Finding{{File: rel, Kind: "lite-pin"}}, false // read by resolve; never output
+			}
+		}
+		return nil, false
 	case "nuget":
 		lines, packages = nugetNames(raw), nugetProviders
 	case "mix":
@@ -1096,11 +1129,17 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		packages = gemProviders
 		lines = gemNames(raw, strings.HasSuffix(strings.ToLower(rel), ".lock"))
 	case "jvm":
+		if e := path.Ext(rel); e == ".edn" || e == ".clj" { // deps.edn, project.clj: ; comments
+			raw = cljLines(raw)
+		}
 		lines = jvmNames(raw)
 	case "js":
 		lines = blankSampleCode(stripBlockComments(raw))
 	case "go":
 		lines = stripBlockComments(raw)
+		if e := path.Ext(rel); e == ".clj" || e == ".cljs" || e == ".cljc" {
+			lines = cljLines(raw)
+		}
 	case "rs":
 		lines = rustLines(raw)
 	case "cargo":
@@ -1667,8 +1706,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				continue
 			}
 			if loc := vc.re.FindStringIndex(line); loc != nil && !vseen[vc.id] {
-				if kind == "go" && (declRe.MatchString(line[:loc[0]]) || methodDeclRe.MatchString(line[:loc[0]])) {
-					continue // public record ElasticsearchVectorStore(...): the app declares its own type or method
+				if kind == "go" && (declRe.MatchString(line[:loc[0]]) || methodDeclRe.MatchString(line[:loc[0]])) || fnDeclRe.MatchString(line[:loc[0]]) {
+					continue // public record ElasticsearchVectorStore(...), function OpenAI(props) (Dub's SVG icon): the app declares its own type or function
 				}
 				m := line[loc[0]:loc[1]]
 				if jsonFile && strings.HasSuffix(m, "(") {
@@ -1738,8 +1777,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 		if code {
 			for _, loc := range carrierCtorRe.FindAllStringSubmatchIndex(carrierCtorRe.in(line, low), -1) {
 				name := line[loc[2]:loc[3]]
-				if own[name] || strings.HasSuffix(name, "Provider") && sdk[name] == "" {
-					continue // import OpenAI from './models/openai': the app's own class
+				if own[name] || strings.HasSuffix(name, "Provider") && sdk[name] == "" || fnDeclRe.MatchString(line[:loc[0]]) {
+					continue // import OpenAI from './models/openai', function OpenAI(props): the app's own class or function
 				}
 				w := window(lines, i, loc[1]-1)
 				if strings.Contains(line[loc[3]:loc[1]], "::") { // Ruby: OpenAI::Client.new(...) or without parentheses
@@ -2006,6 +2045,11 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 
 // skEndpointRe: an endpoint argument, named or a positional new Uri(...).
 var skEndpointRe = regexp.MustCompile(`\bendpoint\s*:\s*|,\s*new\s+Uri\(`)
+
+// litePinRe: a LiteLLM pin in a pip constraints file. OpenHands' launcher
+// installs its agent-server with config/python-constraints.txt, the only
+// place the repo names LiteLLM, and its UI picks "openai/..." model ids.
+var litePinRe = regexp.MustCompile(`(?i)^\s*litellm\s*(?:[=<>~!\[;]|$)`)
 
 // liteDefRe: the text up to a LiteLLM-style match that defines a function or
 // class of that name (def completion(, class LLM() rather than calling it.
@@ -4192,7 +4236,7 @@ func resolve(all []Finding) []Finding {
 	for _, f := range all {
 		mastraFile[f.File] = mastraFile[f.File] || f.Kind == "import" && f.Provider == "mastra" && !f.Dev
 		pydRepo = pydRepo || f.Kind == "import" && !f.Dev && strings.HasPrefix(f.Match, "pydantic_ai")
-		liteRepo = liteRepo || f.Kind == "import" && f.Provider == "litellm" && !f.Dev
+		liteRepo = liteRepo || (f.Kind == "import" || f.Kind == "dependency") && f.Provider == "litellm" && !f.Dev || f.Kind == "lite-pin" && !f.Dev
 		lcRepo = lcRepo || f.Kind == "call" && !f.Dev && (f.Match == "init_chat_model" || f.Match == "initChatModel")
 		lcSplit = lcSplit || f.Kind == "lc-split" && !f.Dev
 	}

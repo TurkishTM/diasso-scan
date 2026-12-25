@@ -2,6 +2,20 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.13 (2026-12-26)
+
+Three fixes: LiteLLM model ids in repos that declare LiteLLM, a false vendor row from an app's own function named after a vendor, and Clojure support. Rules are at version 19, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.13
+```
+
+- LiteLLM `provider/model` ids (`openai/gpt-4o`, `gemini/gemini-2.0-flash`) were routed to their vendor only when the code imported `litellm`. They now also route when the repo lists `litellm` in `requirements*.txt` or `pyproject.toml`, or pins it in a pip `*constraints.txt`. An app that runs LiteLLM as a proxy from config, or from a launcher that pins it, now gets those vendors as called instead of mentioned.
+- `function OpenAI(` or `def OpenAI(` is the app's own declaration, not a call to the vendor. An SVG icon component named `OpenAI` made a called OpenAI row. Declarations no longer count as calls.
+- Clojure is read. `.clj`, `.cljs` and `.cljc` files get the language-neutral line rules (with `;` comments skipped), and `deps.edn` and `project.clj` are matched against the JVM artifact table.
+
+We reran the 104 pinned apps of our AI supply chain report with v0.5.12 and v0.5.13. 99 reports are byte-for-byte the same. DeepTutor, airi and pentagi lose declaration findings but keep the same vendor rows. openui gains Gemini and Mistral as called, through its LiteLLM proxy config. langflow reads one more file, so only its counts change.
+
 ## v0.5.12 (2026-12-25)
 
 Scans now use about a third of the CPU time, and two fixes from @TurkishTM find vendors that v0.5.11 missed. Rules are at version 18, so a diff against an older baseline prints a rules note.
