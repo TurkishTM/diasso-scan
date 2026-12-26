@@ -10,8 +10,8 @@
   "truncated": [
     "scripts/pattern_descriptions/pattern_extracts.json: skipped, data file larger than 256 KB"
   ],
-  "tool_version": "v0.5.14",
-  "rules_version": 20,
+  "tool_version": "v0.5.15",
+  "rules_version": 21,
   "providers": [
     {
       "id": "aimlapi",
@@ -1410,28 +1410,6 @@
       "flags": [],
       "files": [
         "internal/plugins/ai/openai_compatible/providers_config.go"
-      ],
-      "evidence_count": 1
-    },
-    {
-      "id": "endpoint:api.digitalocean.com",
-      "name": "Unlisted AI endpoint api.digitalocean.com",
-      "kind": "llm",
-      "subprocessor": false,
-      "tier": "unlisted-endpoint",
-      "note": "An OpenAI / Anthropic-compatible client is pointed at this host, which is not in the scanner's vendor table. Name the company that operates it.",
-      "purposes": [
-        "LLM API (purpose not determined from code)"
-      ],
-      "models": [],
-      "regions": [],
-      "endpoints": [
-        "api.digitalocean.com"
-      ],
-      "data_categories": [],
-      "flags": [],
-      "files": [
-        "internal/plugins/ai/digitalocean/digitalocean.go"
       ],
       "evidence_count": 1
     },
@@ -3112,8 +3090,7 @@
     {
       "file": "internal/plugins/ai/digitalocean/digitalocean.go",
       "line": 20,
-      "provider": "endpoint:api.digitalocean.com",
-      "kind": "endpoint",
+      "kind": "outbound-host",
       "match": "api.digitalocean.com"
     },
     {

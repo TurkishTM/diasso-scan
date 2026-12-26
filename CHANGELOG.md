@@ -2,6 +2,23 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.15 (2026-12-26)
+
+Two new vendors, more Go SDKs, and fewer false endpoints. Rules are at version 21, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.15
+```
+
+- Amazon SageMaker AI endpoints is a new row. It comes from the npm package `@aws-sdk/client-sagemaker-runtime`, the Go `sagemakerruntime` packages (SDK v1 and v2), `runtime.sagemaker.<region>.amazonaws.com` hosts, `boto3.client("sagemaker-runtime")`, LangChain `SagemakerEndpoint` and `SageMakerRuntimeClient`.
+- OCI Generative AI (Oracle Cloud) is a new row. It comes from the Python modules `oci.generative_ai_inference` and `langchain_oci`, the npm package `oci-generativeaiinference`, the Go module `oci-go-sdk/v65/generativeaiinference`, `inference.generativeai.<region>.oci.oraclecloud.com` hosts and `ChatOCIGenAI`. The vendor table now has 114 model APIs, up from 112.
+- More Go and Kotlin clients count. Go: the `charm.land/fantasy` providers (OpenAI, Azure, Anthropic, Google, Bedrock, Vercel and OpenRouter), `github.com/IBM/watsonx-go`, `github.com/hupe1980/go-huggingface` and the v1 SDK's `aws-sdk-go/service/bedrockruntime`. Kotlin: the `BedrockRuntimeClient { }` builder.
+- `codestral.mistral.ai` is Mistral. It used to show up as an unlisted endpoint.
+- Code split over lines is read. That covers a Python `base_url` default chain (`cfg.url` then `or os.getenv(...)` then `or "https://..."`, one per line), a lazy load whose call spans lines (`await loadPeer(` ... `import("x")` ... `)`) and a URL ternary with `? "https://..."` and `: "https://..."` on their own lines.
+- Some URLs are no longer read as AI endpoints. A link to a vendor's web page (`ollama.com/library`, `/download`, `/blog`, `/pricing`, `/install.sh`) is not an API call, and neither is a `modelsUrl` link. An OAuth, token or userinfo URL is a login, so it no longer makes an unlisted AI endpoint row.
+
+We found these by checking 12 AI repos by hand that are not in our report. We reran the 104 pinned apps of our AI supply chain report with v0.5.14 and v0.5.15. 80 reports are the same apart from the version line. In 10 apps only the evidence changes, and the rows stay the same. 14 apps change rows. Seven lose unlisted endpoint rows that were login or token URLs (jcode, Decepticon, hermes-agent, goose, gitdiagram, orca and zeroclaw). In meetily, DB-GPT and OpenMausBot, Ollama Cloud goes from called to mentioned, because the only evidence was a link to the ollama.com download or library page. The You.com row in anything-llm and the Serper row in SillyTavern go from mentioned to called. promptfoo gains a called SageMaker row. In cline the unlisted Oracle host becomes a called OCI Generative AI row, and goose gains that row as mentioned.
+
 ## v0.5.14 (2026-12-26)
 
 Chroma is now found from its client packages. Rules are at version 20, so a diff against an older baseline prints a rules note.

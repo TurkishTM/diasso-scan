@@ -111,12 +111,13 @@ func TestV052F3VendorSiteHosts(t *testing.T) {
 		"AUTH_BASE = \"https://auth.openai.com\"\nclient = OpenAI()\n" +
 		"tok = requests.post(\"https://auth.openai.com/oauth/token\", data={\"code\": code})\n" +
 		"keys = requests.get(\"https://console.anthropic.com/settings/keys\")\n" +
-		"r = requests.post(\"https://codestral.mistral.ai/v1/fim/completions\", json={\"model\": \"codestral-latest\", \"prompt\": p})\n"})
+		"r = requests.post(\"https://api.inference.wandb.ai/v1/chat/completions\", json={\"model\": \"m\", \"messages\": p})\n"})
 	// Another host under a vendor's domain may be another product (W&B
 	// Inference under wandb.ai, where the table has W&B Weave): it stays an
-	// unlisted endpoint for you to name.
+	// unlisted endpoint for you to name. (codestral.mistral.ai, the old
+	// example here, is in Mistral's row since 12-26: it is Mistral's API.)
 	wantTiers(t, inv, map[string]string{"openai": TierCalled, "endpoint:auth.openai.com": "", "endpoint:console.anthropic.com": "",
-		"endpoint:codestral.mistral.ai": TierUnlisted, "mistral": ""})
+		"endpoint:api.inference.wandb.ai": TierUnlisted, "wandb-weave": ""})
 	if got := tierOf(inv, "anthropic"); got == TierCalled {
 		t.Errorf("console.anthropic.com made Anthropic %q", got)
 	}

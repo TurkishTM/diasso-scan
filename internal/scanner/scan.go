@@ -1520,21 +1520,24 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 			// URL, never through a url: key in a listing (leads QA T5). Nor does a
 			// vendor's bare site root (url: 'https://metaso.cn/' in a mini-app
 			// list, bench run 7 W4); a cluster host's root (x.cloud.qdrant.io) still does.
+			// A web page on a vendor's API host (fetch("https://ollama.com/library")
+			// reads the model catalog page, continue fetchModels.ts) is not its API.
+			cs := canSend && !(id != "" && vendorPageRe.MatchString(m[3]))
 			siteRoot := strings.Trim(m[3], "/") == "" && strings.TrimPrefix(h, "www.") == regDomain(h)
-			sent, name := canSend && sentAt(lines, i, tline, mi[0], (id != "" && !siteRoot || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
+			sent, name := cs && sentAt(lines, i, tline, mi[0], (id != "" && !siteRoot || apiURLRe.MatchString(h+m[3])) && !webHost(h)), ""
 			sent = sent || jsonBase && id != "" && baseKeyRe.MatchString(valuePrefix(tline, mi[0])) ||
 				camundaREST && id != "" && camundaValueRe.MatchString(valuePrefix(tline, mi[0]))
 			// addr: set under a base-URL key. The slot of an address parameter
 			// (W1) sends the value but is not addr: a helper's endpoint
 			// parameter takes any URL, weather and billing APIs too.
 			addr := sent && (baseKeyRe.MatchString(ctxPrefix(lines, i, valuePrefix(tline, mi[0]))) || endpointCtorRe.MatchString(valuePrefix(tline, mi[0])))
-			if code && canSend && urlGetterRe.MatchString(argParam(params, valuePrefix(tline, mi[0]))) {
+			if code && cs && urlGetterRe.MatchString(argParam(params, valuePrefix(tline, mi[0]))) {
 				sent = true
 			}
-			if canSend && !sent && code && id != "" && !webHost(h) && returnRe.MatchString(tline[:mi[0]]) && urlGetter(lines, i) {
+			if cs && !sent && code && id != "" && !webHost(h) && returnRe.MatchString(tline[:mi[0]]) && urlGetter(lines, i) {
 				sent = true // AIProvider::Groq => Ok("https://api.groq.com/..."), in fn get_base_url
 			}
-			if canSend && !sent {
+			if cs && !sent {
 				name = assignedName(lines, i, tline, mi[0])
 			}
 			if id != "" && !sent && name == "" && webHost(h) {
@@ -1549,6 +1552,8 @@ func scanFile(rel, kind string, raw []string) (out []Finding, cut bool) {
 				// router.tetrate.ai/auth is a signup page (50-app re-run 12-22).
 				if v, ws := vendorHost(h); v != "" && ws {
 					id, site, vend = v, true, true
+				} else if authPathRe.MatchString(m[3]) {
+					id = "" // an OAuth / token / userinfo URL is a login, not an AI endpoint (lobe-chat's Google userinfo probe)
 				}
 			}
 			if id != "" && !hosts[h] {
@@ -2458,7 +2463,7 @@ var (
 	// docKeyRe: a url key named for a web page (docsUrl, docs_url, helpUrl,
 	// signupUrl, apiKeyUrl): a link shown to a person, never a request
 	// target, even on a vendor's API host (report-50 hand check).
-	docKeyRe = regexp.MustCompile(`(?i)(?:docs?|help|sign[_-]?up|register|registration|keys?|console|dashboard|home(?:page)?|website|learn[_-]?more|pricing|terms|privacy|logo|icon|avatar|support|status|faq|info|portal)[_-]?(?:page[_-]?)?ur[il]["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
+	docKeyRe = regexp.MustCompile(`(?i)(?:docs?|models?|help|sign[_-]?up|register|registration|keys?|console|dashboard|home(?:page)?|website|learn[_-]?more|pricing|terms|privacy|logo|icon|avatar|support|status|faq|info|portal)[_-]?(?:page[_-]?)?ur[il]["']?\s*(?::\s*[\w\[\]., |&'<>]+?\s*=|:=|=>|=|:)\s*` + valueDefault + `$`)
 	// fmtFnRe: string builders that wrap a URL without sending it
 	// (BaseURL: fmt.Sprintf("https://...", model)): read through them.
 	// new URL(...) only parses: it is read through like a builder, never a request.
@@ -2719,9 +2724,11 @@ func inLiteral(pre string) bool {
 }
 
 func ctxPrefix(lines []string, i int, pre string) string {
-	if strings.TrimSpace(pre) != "" {
+	if t := strings.TrimSpace(pre); t != "" && !ternaryArmRe.MatchString(t) {
 		return pre
 	}
+	// "? " / ": " alone: a ternary arm under its assignment (prettier's
+	// const url = cond\n  ? `https://...`\n  : `...`; continue Cloudflare.ts).
 	// The 3 lines above, after skipping the blank (comment-stripped) lines right
 	// above the value: comments between fetch( and its URL argument hid the call
 	// (bench run 8 X9).
@@ -3185,6 +3192,7 @@ func wrapClasses(kind string, lines []string) []string {
 // so are type-only modules.
 // joinJSImports puts a named import written over several lines (prettier's
 // "import {\n  A,\n  B,\n} from 'x'") on one line (bench run 9, lightdash).
+// So is a lazy load whose call is split over lines (up to 10).
 // ponytail: up to 50 lines per import; line numbers are not kept.
 func joinJSImports(lines []string) []string {
 	out := make([]string, 0, len(lines))
@@ -3192,6 +3200,11 @@ func joinJSImports(lines []string) []string {
 		l := lines[i]
 		if jsOpenImportRe.MatchString(l) {
 			for end := i + 50; i+1 < len(lines) && i < end && !strings.Contains(l, "}"); {
+				i++
+				l += " " + strings.TrimSpace(lines[i])
+			}
+		} else if jsOpenDynRe.MatchString(l) { // const sdk = await loadPeer(\n "x",\n () => import("x"),\n); (mem0-ts)
+			for end := i + 10; i+1 < len(lines) && i < end && !jsDynSpec.MatchString(l) && !strings.HasPrefix(strings.TrimSpace(lines[i]), ")"); {
 				i++
 				l += " " + strings.TrimSpace(lines[i])
 			}
@@ -3203,6 +3216,7 @@ func joinJSImports(lines []string) []string {
 
 var (
 	jsOpenImportRe = regexp.MustCompile(`^\s*import\s+(?:\w+\s*,\s*)?\{[^}]*$`)
+	jsOpenDynRe    = regexp.MustCompile(`^\s*(?:const|let|var)\s+[^=]+=\s*await\s+(?:import|[\w.$]*(?:[lL]oad|[rR]equire|[iI]mport)[\w$]*)\(\s*$`) // await import( / loadPeer( / requireOptional(
 	sdkHelperRe    = regexp.MustCompile(`_tool$|Context$`)
 )
 
@@ -3468,12 +3482,25 @@ func argValue(s string) string {
 			depth++
 		case (c == ')' || c == ']' || c == '}') && depth > 0:
 			depth--
+		case depth == 0 && c == '\n' && contLineRe.MatchString(s[i+1:]):
+			// black / prettier split an "or" / "??" default chain over lines:
+			// base_url=cfg.url\n or os.getenv("X")\n or "https://..." (mem0)
 		case depth == 0 && (c == ',' || c == ')' || c == '}' || c == '\n'):
 			return strings.TrimSpace(s[:i])
 		}
 	}
 	return strings.TrimSpace(s[:min(len(s), 300)])
 }
+
+// vendorPageRe: a URL path that is a web page (catalog, download, blog,
+// pricing, installer), never an API call. ponytail: a short list.
+var vendorPageRe = regexp.MustCompile(`(?i)^/(?:library|download|blog|pricing|install\.sh)(?:[/?#]|$)`)
+
+// ternaryArmRe: the text before a value is only a ternary arm marker.
+var ternaryArmRe = regexp.MustCompile(`^[?:]$`)
+
+// contLineRe: a line that continues the expression above it.
+var contLineRe = regexp.MustCompile(`^\s*(?:or\b|\|\||\?\?)`)
 
 var (
 	// javaClientRe: Java / Kotlin SDK clients built with a builder. Group 1:
