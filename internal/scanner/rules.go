@@ -30,9 +30,9 @@ type provider struct {
 // 5 = v0.3.2,
 // 6 = v0.3.3, 7 = v0.3.4, 8 = v0.4.1, 9 = v0.4.2, 10 = v0.5.1, 11 = v0.5.2,
 // 12 = v0.5.3, 13 = v0.5.4, 14 = v0.5.7, 15 = v0.5.8, 16 = v0.5.10, 17 = v0.5.11,
-// 18 = v0.5.12, 19 = v0.5.13
+// 18 = v0.5.12, 19 = v0.5.13, 20 = v0.5.14
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 19
+const RulesVersion = 20
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
@@ -346,8 +346,11 @@ var providers = []provider{
 		Go: []string{"github.com/qdrant/go-client"}, Env: []string{"QDRANT_API_KEY"},
 		Hosts: []string{`[a-z0-9.-]+\.cloud\.qdrant\.io`},
 		Note:  "Can be self-hosted: a subprocessor only if you use Qdrant Cloud."},
-	{ID: "chroma-cloud", Name: "Chroma Cloud", Kind: "vector-db",
-		Env: []string{"CHROMA_API_KEY"}, Hosts: []string{`api\.trychroma\.com`}},
+	{ID: "chroma-cloud", Name: "Chroma", Kind: "vector-db",
+		Py: []string{"chromadb", "langchain_chroma", "llama_index.vector_stores.chroma"}, Pip: []string{"chromadb-client"},
+		NPM: []string{"chromadb", "chromadb-client"}, Go: []string{"github.com/amikos-tech/chroma-go"},
+		Env: []string{"CHROMA_API_KEY"}, Hosts: []string{`api\.trychroma\.com`},
+		Note: "Can be self-hosted: a subprocessor only if you use Chroma Cloud."},
 	{ID: "milvus", Name: "Milvus / Zilliz Cloud", Kind: "vector-db",
 		Py: []string{"pymilvus", "langchain_milvus", "llama_index.vector_stores.milvus"}, NPM: []string{"@zilliz/milvus2-sdk-node"},
 		Go: []string{"github.com/milvus-io/milvus-sdk-go", "github.com/milvus-io/milvus/client"}, Env: []string{"MILVUS_URI", "MILVUS_TOKEN", "ZILLIZ_URI", "ZILLIZ_TOKEN", "ZILLIZ_CLOUD_URI", "ZILLIZ_CLOUD_API_KEY"},

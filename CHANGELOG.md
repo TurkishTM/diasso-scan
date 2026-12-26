@@ -2,6 +2,18 @@
 
 All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions follow [semantic versioning](https://semver.org).
 
+## v0.5.14 (2026-12-26)
+
+Chroma is now found from its client packages. Rules are at version 20, so a diff against an older baseline prints a rules note.
+
+```
+go install github.com/diasso-dev/diasso-scan@v0.5.14
+```
+
+- Chroma got a row only from `CHROMA_API_KEY` or its cloud host `api.trychroma.com`. An app that used the client without either got no row at all. Now the Python imports count (`chromadb`, `langchain_chroma` and `llama_index.vector_stores.chroma`). So do the pip and npm packages `chromadb` and `chromadb-client` and the Go module `github.com/amikos-tech/chroma-go`. The row is named Chroma now, not Chroma Cloud. It has the same note as Qdrant and Weaviate: you can host Chroma yourself, so it's a subprocessor only if you use Chroma Cloud. Reported by @TurkishTM in #74.
+
+We reran the 104 pinned apps of our AI supply chain report with v0.5.13 and v0.5.14. 93 reports are the same apart from the version line. Eight apps gain a Chroma row. Seven of them call it (dify, open-webui, DB-GPT, LangBot, kotaemon, textgen and serviette) and promptfoo only mentions it. In anything-llm and n8n the Chroma row goes from mentioned to called. In langflow only the row name changes. In kotaemon one `llama_index.vector_stores.chroma` import moves from the LlamaIndex row to the Chroma row. No other finding changed.
+
 ## v0.5.13 (2026-12-26)
 
 Three fixes: LiteLLM model ids in repos that declare LiteLLM, a false vendor row from an app's own function named after a vendor, and Clojure support. Rules are at version 19, so a diff against an older baseline prints a rules note.
